@@ -1107,18 +1107,18 @@ class Round7(TmpCase):
 
     def test_02_cross_host_skill_reads_and_agy_slash_skills(self):
         r1 = EX.new_row("claude", "/x/s1.jsonl")
-        EX.tool_call(r1, "Read", {"file_path": "/Users/u/.agents/skills/my-skill/SKILL.md"})
+        EX.tool_call(r1, "Read", {"file_path": "/Users/you/.agents/skills/my-skill/SKILL.md"})
         EX.tool_call(r1, "Edit", {"file_path": "/w/app/a.py"})
         self.assertEqual(r1["tools"]["Skill:my-skill"], 1)
         self.assertIn("Skill:my-skill", EX.finish(r1)["pre_edit"])
         self.assertTrue(AG.has_concept(plain(r1), "skill"))
 
         r2 = EX.new_row("agy", "/x/s2.jsonl")
-        EX.tool_call(r2, "read_file", {"path": "/Users/u/.gemini/skills/read-skill/SKILL.md"})
-        EX.tool_call(r2, "view_file", {"Path": "/Users/u/repo/skills/view_skill/SKILL.md"})
-        EX.tool_call(r2, "run_command", {"CommandLine": 'cat "/Users/u/.agents/skills/quoted-skill/SKILL.md"'})
-        EX.tool_call(r2, "run_command", {"CommandLine": "head -n 5 /Users/u/.claude/skills/plain-skill/SKILL.md"})
-        EX.tool_call(r2, "run_command", {"CommandLine": 'echo "cat /Users/u/skills/fake-skill/SKILL.md"'})
+        EX.tool_call(r2, "read_file", {"path": "/Users/you/.gemini/skills/read-skill/SKILL.md"})
+        EX.tool_call(r2, "view_file", {"Path": "/Users/you/repo/skills/view_skill/SKILL.md"})
+        EX.tool_call(r2, "run_command", {"CommandLine": 'cat "/Users/you/.agents/skills/quoted-skill/SKILL.md"'})
+        EX.tool_call(r2, "run_command", {"CommandLine": "head -n 5 /Users/you/.claude/skills/plain-skill/SKILL.md"})
+        EX.tool_call(r2, "run_command", {"CommandLine": 'echo "cat /Users/you/skills/fake-skill/SKILL.md"'})
         for sk in ("read-skill", "view_skill", "quoted-skill", "plain-skill"):
             self.assertEqual(r2["tools"][f"Skill:{sk}"], 1)
         self.assertNotIn("Skill:fake-skill", r2["tools"])
@@ -1247,7 +1247,7 @@ class Round8(TmpCase):
              "content": "<USER_REQUEST>\n/code-review inspect diff\n</USER_REQUEST>"},
             {"type": "PLANNER_RESPONSE", "created_at": "2026-11-29T10:01:00Z", "model": "gemini-3-pro",
              "tool_calls": [
-                 {"name": "view_file", "args": {"AbsolutePath": "/Users/u/.agents/skills/demo/SKILL.md"}},
+                 {"name": "view_file", "args": {"AbsolutePath": "/Users/you/.agents/skills/demo/SKILL.md"}},
                  {"name": "write_to_file", "args": {"TargetFile": str(proj / "src" / "a.py")}},
                  {"name": "replace_file_content", "args": {"TargetFile": str(proj / "src" / "b.py")}},
                  {"name": "multi_replace_file_content", "args": {"TargetFile": str(proj / "src" / "c.py")}},
