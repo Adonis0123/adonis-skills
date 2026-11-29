@@ -1,0 +1,5 @@
+interface:
+  display_name: "Agent Practice Audit"
+  short_description: "Score coding-agent setup against official vendor practices"
+policy:
+  allow_implicit_invocation: false

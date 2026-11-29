@@ -231,8 +231,115 @@ def repo_instruction_files(repos: list[str]) -> list[dict]:
     return out
 
 
-def can_block(text: str) -> bool:
+def _agy_stop_blocks(text: str) -> bool:
+    """Whether an Antigravity Stop hook command/script emits top-level JSON `decision == continue`."""
+    parsed_spans: list[tuple[int, int]] = []
+    n = len(text)
+    i = 0
+    while i < n:
+        if text[i] != "{" or text[:i].rstrip().endswith(":"):
+            i += 1
+            continue
+        depth = 0
+        in_str = False
+        esc = False
+        j = i
+        jumped = False
+        while j < n:
+            ch = text[j]
+            if in_str:
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == '"':
+                    in_str = False
+            else:
+                if ch == '"':
+                    in_str = True
+                elif ch == "{":
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+                    if depth == 0:
+                        cand = text[i:j + 1]
+                        obj = None
+                        for raw_cand in (cand, cand.replace('\\"', '"')):
+                            try:
+                                loaded = json.loads(raw_cand)
+                                if isinstance(loaded, dict):
+                                    obj = loaded
+                                    break
+                            except ValueError:
+                                continue
+                        if obj is not None:
+                            if obj.get("decision") == "continue":
+                                return True
+                            parsed_spans.append((i, j + 1))
+                            i = j + 1
+                            jumped = True
+                        break
+            j += 1
+        if not jumped:
+            i += 1
+    if parsed_spans:
+        pieces: list[str] = []
+        pos = 0
+        for s, e in parsed_spans:
+            pieces.append(text[pos:s])
+            pieces.append(" ")
+            pos = e
+        pieces.append(text[pos:])
+        rem = "".join(pieces)
+    else:
+        rem = text
+    # Dynamic non-JSON code fallback: require outer object depth == 1 around `decision: continue`.
+    rx = re.compile(r"""(?:^|[{,;])\s*\\?['"]?decision\\?['"]?\s*:\s*\\?['"]continue\\?['"]""")
+    depth = 0
+    in_dq = False
+    in_sq = False
+    k = 0
+    while k < len(rem):
+        ch = rem[k]
+        if depth > 0 and in_sq:
+            if ch == "\\" and k + 1 < len(rem):
+                k += 2
+                continue
+            if ch == "'":
+                in_sq = False
+            k += 1
+            continue
+        if depth > 0 and in_dq:
+            if ch == "\\" and k + 1 < len(rem):
+                k += 2
+                continue
+            if ch == '"':
+                in_dq = False
+            k += 1
+            continue
+        if ch == "\\" and k + 1 < len(rem):
+            k += 2
+            continue
+        if depth > 0 and ch == "'":
+            in_sq = True
+        elif depth > 0 and ch == '"':
+            in_dq = True
+        elif ch == "{":
+            depth += 1
+            if depth == 1 and rx.match(rem[k:]):
+                return True
+        elif ch == "}":
+            depth = max(0, depth - 1)
+        elif depth == 1 and ch in ",;" and rx.match(rem[k:]):
+            return True
+        k += 1
+    return False
+
+
+def can_block(text: str, stop_mode: str = "") -> bool:
     """Whether a hook script or inline command can return a blocking answer (see BLOCK_SIGNALS)."""
+    if stop_mode == "agy":
+        return _agy_stop_blocks(text)
     return any(a.search(text) and (b is None or b.search(text)) for a, b in BLOCK_SIGNALS)
 
 
@@ -268,7 +375,7 @@ def hook_scripts(command: str, project_dir: str | None) -> tuple[list[str], int]
     return texts, missing
 
 
-def hook_counts(hooks, project_dir: str | None = None) -> tuple[int, int, int, list[str], int, list[str]]:
+def hook_counts(hooks, project_dir: str | None = None, host: str = "") -> tuple[int, int, int, list[str], int, list[str]]:
     """(events, hook entries, blocking entries, topics those blocking hooks cover judging by their matcher
     and command, commands whose scripts could not be read, topics of every hook on any event). A blocking entry
     is a hook on an event that can
@@ -302,7 +409,9 @@ def hook_counts(hooks, project_dir: str | None = None) -> tuple[int, int, int, l
                     scripts, missing = hook_scripts(cmd, project_dir)
                     if missing and not scripts:
                         unreadable += 1
-                    blocks = can_block(cmd) or any(can_block(s) for s in scripts)
+                    is_stop = event in ("Stop", "SubagentStop")
+                    stop_mode = ("agy" if host == "agy" else "claude") if is_stop else ""
+                    blocks = can_block(cmd, stop_mode=stop_mode) or any(can_block(s, stop_mode=stop_mode) for s in scripts)
                 if blocks:
                     enforcing += 1
                     text = ENV_NAME.sub(" ", f"{g.get('matcher') or ''} {cmd}")
@@ -369,12 +478,15 @@ def claude_settings(root: str, project_dir: str | None = None) -> dict:
             continue
         perms = as_dict(s.get("permissions"))
         deny = as_list(perms.get("deny"))
-        events, entries, enforcing, hook_topics, unreadable, all_topics = hook_counts(s.get("hooks"), project_dir)
+        hooks_cfg = as_dict(s.get("hooks"))
+        events, entries, enforcing, hook_topics, unreadable, all_topics = hook_counts(hooks_cfg, project_dir)
+        blocking_stop = hook_counts({"Stop": as_list(hooks_cfg.get("Stop"))}, project_dir)[2]
         sandbox = as_dict(s.get("sandbox"))
         out[name] = {
             "hook_events": events,
             "hook_entries": entries,
             "enforcing_hook_entries": enforcing,
+            "blocking_stop_hooks": blocking_stop,
             "enforcing_hook_topics": hook_topics,
             "hook_topics": all_topics,
             "unreadable_hook_commands": unreadable,
@@ -624,13 +736,15 @@ def agy_settings(root: str | None = None) -> dict:
                 enabled_groups += 1
                 for event, items in direct_events:
                     add_event_items(event, items)
-            events, entries, enforcing, hook_topics, unreadable, all_topics = hook_counts(merged)
+            events, entries, enforcing, hook_topics, unreadable, all_topics = hook_counts(merged, host="agy")
+            blocking_stop = hook_counts({"Stop": merged.get("Stop") or []}, host="agy")[2]
             out["hooks.json"] = {
                 "hook_groups": len(dict_groups) + (1 if direct_events else 0),
                 "enabled_hook_groups": enabled_groups,
                 "hook_events": events,
                 "hook_entries": entries,
                 "enforcing_hook_entries": enforcing,
+                "blocking_stop_hooks": blocking_stop,
                 "enforcing_hook_topics": hook_topics,
                 "hook_topics": all_topics,
                 "unreadable_hook_commands": unreadable,
@@ -650,6 +764,16 @@ def agy_settings(root: str | None = None) -> dict:
             out["mcp_config.json"] = {"mcp_servers": len(servers)}
 
     return out
+
+
+def _agy_skill_count(gemini: str, shared_roots: set[str]) -> int:
+    """Unique skill names for Antigravity across standard dirs and skills.json, deduped by realpath."""
+    shared_files = {
+        os.path.realpath(p)
+        for root in shared_roots if os.path.isdir(root)
+        for p in glob.glob(os.path.join(root, "*", "SKILL.md")) if os.path.isfile(p)
+    }
+    return sum(1 for rp in audit_common.agy_personal_skills(gemini).values() if rp not in shared_files)
 
 
 def scan(repos: list[str], crontab: bool = True) -> dict:
@@ -673,7 +797,9 @@ def scan(repos: list[str], crontab: bool = True) -> dict:
         "agents": len(glob.glob(os.path.join(HOME, ".agents", "skills", "*", "SKILL.md"))),
     }
     if os.path.isdir(gemini):
-        other_skills["agy"] = len(glob.glob(os.path.join(gemini, "config", "skills", "*", "SKILL.md")))
+        shared_skills = {os.path.realpath(os.path.join(HOME, ".agents", "skills"))}
+        shared_skills.update(os.path.realpath(os.path.join(r, "skills")) for r in claude_roots + codex_roots)
+        other_skills["agy"] = _agy_skill_count(gemini, shared_skills)
     notes = ["Values are sizes, counts and allowlisted keys only; secrets are never read into the output.",
              "Paths outside home are reduced to (outside ~)/<name>.",
              ("Blocking hooks: a hook on a blocking event counts only when its inline command or script can return "

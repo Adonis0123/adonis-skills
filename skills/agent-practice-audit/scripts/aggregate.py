@@ -102,6 +102,8 @@ def tool_total(r: dict) -> int:
 def has_concept(r: dict, concept: str) -> bool:
     if concept == "plan_mode" and "plan" in (r.get("modes") or {}):
         return True
+    if concept == "skill" and any(k.startswith("Skill:") and v for k, v in r["tools"].items()):
+        return True
     return any(r["tools"].get(n) for n in CONCEPTS[concept])
 
 
@@ -236,6 +238,10 @@ def cohorts(hs: list[dict], rules: dict) -> dict:
         out["long"] = {"n": len(long_), "cleared": count(long_, lambda r: r.get("_cleared")),
                        "compact": count(long_, lambda r: r["compactions"]),
                        "corr_per100": per100(long_)}
+    rv = need(rules, "verify-fresh-review", "min_edited_files")
+    if rv:
+        multi = [r for r in hs if is_coding(r) and num(r.get("edited_files")) >= rv["min_edited_files"]]
+        out["review"] = {"n": len(multi), "fresh_review": count(multi, lambda r: bool(r.get("fresh_review")))}
     return out
 
 
@@ -424,7 +430,8 @@ def aggregate(rows: list[dict], errors: int = 0, rules: dict | None = None) -> d
         "kinds": dict(collections.Counter(f"{r['host']}/{r['kind']}" for r in rows)),
         "entries": dict(collections.Counter(f"{r['host']}/{r.get('entry')}" for r in rows)),
         "cohort_params": {k: rules.get(k) for k in ("plan-mode-first", "ctx-subagent-offload",
-                                                    "ctx-clear-between-tasks", "auto-worktrees", "auto-headless")},
+                                                    "ctx-clear-between-tasks", "auto-worktrees", "auto-headless",
+                                                    "verify-fresh-review")},
         "hosts": {},
     }
     human = [r for r in rows if r["kind"] == "human" and r["prompts"] > 0]

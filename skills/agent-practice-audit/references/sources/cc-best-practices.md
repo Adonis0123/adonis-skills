@@ -41,3 +41,5 @@ finalUrl:
 - "When you have separate pieces of work going at once, give each its own checkout so the edits can't collide." (auto-worktrees)
 - "runs once and exits, which is how Claude Code ends up in CI jobs, git hooks, and shell loops." (auto-headless)
 - "What stops it? --max-turns, --max-budget-usd, a spend limit." (auto-headless-limits)
+- "/code-review reviews the diff in a fresh subagent that never saw your conversation." (verify-fresh-review)
+- "A fresh reviewer does help, because it hasn’t seen your reasoning, which is a different thing from delegating." (verify-fresh-review)

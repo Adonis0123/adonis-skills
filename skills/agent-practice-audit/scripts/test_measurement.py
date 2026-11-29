@@ -426,7 +426,7 @@ class H_JudgeInput(unittest.TestCase):
             self.assertTrue(p.get("detect"), p["id"])
             self.assertTrue(p.get("rule"), p["id"])
         self.assertTrue(any(p["draft"] for p in doc["practices"]))
-        self.assertLess(len(PJ.render(doc).encode("utf-8")), 13 * 1024)
+        self.assertLess(len(PJ.render(doc).encode("utf-8")), 15 * 1024)
 
 
 # ---------------------------------------------------------------- round 3 re-review items
@@ -879,7 +879,7 @@ class Round5(TmpCase):
         self.assertNotIn("guard.py", json.dumps(cfg))  # command text is never reported
         doc = PJ.prejudge(summary_with({"claude": {"sessions": 100, "accounts": [[".claude", 100]]}}), cfg, PRACTICES)
         item = next(p for p in doc["practices"] if p["id"] == "safe-small-enforced-set")
-        self.assertEqual(item["metrics"]["setups"][0]["hooks"], 7)  # the enforced set counts every hook
+        self.assertEqual(item["metrics"]["setups"][0]["hooks"], 3)  # only blocking hooks count toward the enforced set
         # A token variable in a blocking hook does not make it a secrets hook; a real secrets matcher does.
         self.assertEqual(CS.hook_counts({"PreToolUse": [{"matcher": "Read", "hooks": [
             {"type": "command", "command": 'GITHUB_TOKEN=x sh -c "exit 2"'}]}]})[3], [])
@@ -1091,6 +1091,489 @@ class Round6(TmpCase):
         self.assertEqual(status_of(doc, "doc-test-commands"), "ok")
         doc = PJ.prejudge(summary_with({"claude": {"sessions": 100}}), {"repo_instructions": repos[2:]}, PRACTICES)
         self.assertEqual(status_of(doc, "doc-test-commands"), "no")
+
+
+class Round7(TmpCase):
+    def test_01_quote_aware_shell_comment_stripping(self):
+        self.assertEqual(EX._strip_shell_comments("# pytest -q\necho ok"), "\necho ok")
+        self.assertEqual(EX._strip_shell_comments("# don't run pytest\necho 'ok'"), "\necho 'ok'")
+        self.assertEqual(EX._strip_shell_comments('echo "fix #123" && pytest -q'), 'echo "fix #123" && pytest -q')
+        self.assertEqual(EX._strip_shell_comments(r"echo '$#' \"${#x}\" \#not && pytest -q"),
+                         r"echo '$#' \"${#x}\" \#not && pytest -q")
+        self.assertNotIn("bash:test", tags(("Bash", {"command": "# pytest -q"})))
+        self.assertNotIn("bash:test", tags(("Bash", {"command": "# don't run pytest\necho 'ok'"})))
+        self.assertEqual(tags(("Bash", {"command": 'echo "fix #123" && pytest -q'})).get("bash:test"), 1)
+        self.assertEqual(tags(("Bash", {"command": "echo $# && pytest -q"})).get("bash:test"), 1)
+
+    def test_02_cross_host_skill_reads_and_agy_slash_skills(self):
+        r1 = EX.new_row("claude", "/x/s1.jsonl")
+        EX.tool_call(r1, "Read", {"file_path": "/Users/u/.agents/skills/my-skill/SKILL.md"})
+        EX.tool_call(r1, "Edit", {"file_path": "/w/app/a.py"})
+        self.assertEqual(r1["tools"]["Skill:my-skill"], 1)
+        self.assertIn("Skill:my-skill", EX.finish(r1)["pre_edit"])
+        self.assertTrue(AG.has_concept(plain(r1), "skill"))
+
+        r2 = EX.new_row("agy", "/x/s2.jsonl")
+        EX.tool_call(r2, "read_file", {"path": "/Users/u/.gemini/skills/read-skill/SKILL.md"})
+        EX.tool_call(r2, "view_file", {"Path": "/Users/u/repo/skills/view_skill/SKILL.md"})
+        EX.tool_call(r2, "run_command", {"CommandLine": 'cat "/Users/u/.agents/skills/quoted-skill/SKILL.md"'})
+        EX.tool_call(r2, "run_command", {"CommandLine": "head -n 5 /Users/u/.claude/skills/plain-skill/SKILL.md"})
+        EX.tool_call(r2, "run_command", {"CommandLine": 'echo "cat /Users/u/skills/fake-skill/SKILL.md"'})
+        for sk in ("read-skill", "view_skill", "quoted-skill", "plain-skill"):
+            self.assertEqual(r2["tools"][f"Skill:{sk}"], 1)
+        self.assertNotIn("Skill:fake-skill", r2["tools"])
+
+        home = self.tmp / "home"
+        (home / ".gemini" / "antigravity-cli" / "skills" / "demo-skill").mkdir(parents=True)
+        (home / ".gemini" / "antigravity-cli" / "skills" / "demo-skill" / "SKILL.md").write_text("# Demo\n")
+        agy_log = write_jsonl(home / "ag.jsonl", [
+            {"type": "SYSTEM_MESSAGE", "created_at": "2026-11-29T10:00:00Z",
+             "content": f"Command Working Directory: {home / 'app'}\n"},
+            {"type": "USER_INPUT", "created_at": "2026-11-29T10:00:01Z",
+             "content": "<USER_REQUEST>\n/demo-skill please audit\n</USER_REQUEST>"},
+        ])
+        with mock.patch.dict(os.environ, {"HOME": str(home)}), mock.patch.object(EX, "_AGY_SKILLS_CACHE", None):
+            row = EX.agy(agy_log)
+        self.assertEqual(row["tools"]["Skill:demo-skill"], 1)
+        self.assertIn("Skill:demo-skill", row["pre_edit"])
+        self.assertTrue(AG.has_concept(plain(row), "skill"))
+
+    def test_03_pick_agy_workspace_recovers_git_root_from_edits(self):
+        proj = self.tmp / "work" / "proj"
+        (proj / ".git").mkdir(parents=True)
+        (proj / "src").mkdir()
+        tmp_ign = self.tmp / "tmp_dir"
+        tmp_ign.mkdir()
+        with mock.patch.object(EX, "_is_temp_dir", lambda p: str(p).startswith(str(tmp_ign))):
+            recovered = EX._pick_agy_workspace(
+                [str(self.tmp / ".gemini" / "antigravity" / "scratchpad")],
+                {str(proj / "src" / "main.py"), str(tmp_ign / "scratch.py")},
+            )
+            self.assertEqual(recovered, str(proj))
+            self.assertIsNone(EX._pick_agy_workspace([], {str(tmp_ign / "scratch.py")}))
+
+    def test_04_stop_hook_blocking_and_agy_skill_dedup(self):
+        gemini = self.tmp / ".gemini"
+        (gemini / "config").mkdir(parents=True)
+        (gemini / "antigravity-cli" / "skills" / "cli-only").mkdir(parents=True)
+        (gemini / "antigravity-cli" / "skills" / "cli-only" / "SKILL.md").write_text("# CLI\n")
+        (gemini / "skills" / "gem-only").mkdir(parents=True)
+        (gemini / "skills" / "gem-only" / "SKILL.md").write_text("# Gem\n")
+        (gemini / "config" / "skills" / "cfg-only").mkdir(parents=True)
+        (gemini / "config" / "skills" / "cfg-only" / "SKILL.md").write_text("# Cfg\n")
+        shared_dir = self.tmp / "shared_skills"
+        (shared_dir / "shared-a").mkdir(parents=True)
+        (shared_dir / "shared-a" / "SKILL.md").write_text("# Shared\n")
+        custom_dir = self.tmp / "custom_skills"
+        for name in ("keep-me", "drop-me"):
+            (custom_dir / name).mkdir(parents=True)
+            (custom_dir / name / "SKILL.md").write_text(f"# {name}\n")
+        (gemini / "config" / "skills.json").write_text(json.dumps({
+            "exclude": ["drop-me"],
+            "entries": [{"path": str(shared_dir)}, {"path": str(custom_dir)}],
+        }), encoding="utf-8")
+        count = CS._agy_skill_count(str(gemini), {os.path.realpath(str(shared_dir))})
+        self.assertEqual(count, 4)  # cli-only, gem-only, cfg-only, keep-me
+
+        (gemini / "config" / "hooks.json").write_text(json.dumps({
+            "continue_stop": {"enabled": True, "Stop": [{"hooks": [{"type": "command",
+                                                                      "command": "echo '{\"decision\":\"continue\"}'"}]}]},
+            "allow_stop": {"enabled": True, "Stop": [{"hooks": [{"type": "command",
+                                                                   "command": "echo '{\"decision\":\"allow\"}'"}]}]},
+            "exit2_stop": {"enabled": True, "Stop": [{"hooks": [{"type": "command", "command": "exit 2"}]}]},
+        }), encoding="utf-8")
+        with mock.patch.object(CS, "HOME", str(self.tmp)):
+            agy_h = CS.agy_settings(str(self.tmp))["hooks.json"]
+        self.assertEqual((agy_h["hook_entries"], agy_h["enforcing_hook_entries"], agy_h["blocking_stop_hooks"]),
+                         (3, 1, 1))
+
+        claude_root = self.tmp / ".claude"
+        claude_root.mkdir()
+        (claude_root / "settings.json").write_text(json.dumps({
+            "hooks": {
+                "Stop": [
+                    {"hooks": [{"type": "command", "command": "echo '{\"decision\":\"block\"}'"}]},
+                    {"hooks": [{"type": "command", "command": "echo '{\"decision\":\"continue\"}'"}]},
+                ]
+            }
+        }), encoding="utf-8")
+        claude_s = CS.claude_settings(str(claude_root))["settings.json"]
+        self.assertEqual((claude_s["enforcing_hook_entries"], claude_s["blocking_stop_hooks"]), (1, 1))
+
+    def test_05_fresh_review_extraction_and_review_cohort(self):
+        counter = [0]
+
+        def make_edit_row(prompt="/code-review", extra_tools=()):
+            counter[0] += 1
+            tools = tuple(("Edit", {"file_path": f"/w/f{i}.py"}) for i in range(3)) + tuple(extra_tools)
+            return plain(EX.claude(write_jsonl(
+                self.tmp / f"rev_{counter[0]}.jsonl",
+                claude_session(prompt=prompt, tools=tools),
+            )))
+
+        rows = [
+            make_edit_row(prompt="/code-review"),
+            make_edit_row(prompt="/plugin:code-review check"),
+            make_edit_row(prompt="/review"),  # plain /review excluded
+            make_edit_row(prompt="check", extra_tools=(("Agent", {"subagent_type": "code-reviewer"}),)),
+            make_edit_row(prompt="check", extra_tools=(
+                ("Agent", {"subagent_type": "general-purpose", "prompt": "Review the diff read-only without edits"}),
+            )),
+            make_edit_row(prompt="check", extra_tools=(
+                ("Agent", {"subagent_type": "fork", "prompt": "Review the diff read-only"}),
+            )),
+            make_edit_row(prompt="check", extra_tools=(("Bash", {"command": "codex review --base main"}),)),
+            make_edit_row(prompt="check", extra_tools=(
+                ("Bash", {"command": "sideby run codex:main -- exec -s read-only --add-dir ~/.agents/skills/open-code-review-delegate -"}),
+            )),
+            make_edit_row(prompt="check", extra_tools=(("Bash", {"command": "# codex review --base main"}),)),
+            make_edit_row(prompt="check", extra_tools=(
+                ("Bash", {"command": "# open-code-review-delegate\ncodex exec - \"say hi\""}),
+            )),
+        ]
+        expected = [True, True, False, True, True, False, True, True, False, False]
+        self.assertEqual([bool(r.get("fresh_review")) for r in rows], expected)
+        rev = AG.aggregate(rows)["hosts"]["claude"]["cohorts"]["review"]
+        self.assertEqual(rev, {"n": 10, "fresh_review": 6})
+
+
+class Round8(TmpCase):
+    def test_01_agy_real_tool_params_and_edit_tools(self):
+        proj = self.tmp / "repo"
+        (proj / ".git").mkdir(parents=True)
+        (proj / "src").mkdir()
+        rows = [
+            {"type": "USER_INPUT", "created_at": "2026-11-29T10:00:00Z",
+             "content": "<USER_REQUEST>\n/code-review inspect diff\n</USER_REQUEST>"},
+            {"type": "PLANNER_RESPONSE", "created_at": "2026-11-29T10:01:00Z", "model": "gemini-3-pro",
+             "tool_calls": [
+                 {"name": "view_file", "args": {"AbsolutePath": "/Users/u/.agents/skills/demo/SKILL.md"}},
+                 {"name": "write_to_file", "args": {"TargetFile": str(proj / "src" / "a.py")}},
+                 {"name": "replace_file_content", "args": {"TargetFile": str(proj / "src" / "b.py")}},
+                 {"name": "multi_replace_file_content", "args": {"TargetFile": str(proj / "src" / "c.py")}},
+             ]},
+        ]
+        p = write_jsonl(self.tmp / "agy_real.jsonl", rows)
+        with mock.patch.object(EX, "_is_temp_dir", lambda _p: False):
+            out = plain(EX.agy(p))
+        self.assertEqual(out["tools"]["Skill:demo"], 1)
+        self.assertEqual(out["edited_files"], 3)
+        self.assertTrue(out.get("fresh_review"))
+        self.assertEqual(out["cwd"], EX.tilde(str(proj)))
+        co = AG.aggregate([out])["hosts"]["agy"]["cohorts"]["review"]
+        self.assertEqual(co, {"n": 1, "fresh_review": 1})
+
+    def test_02_quoted_semicolons_do_not_split_commands(self):
+        self.assertNotIn("bash:test", tags(("Bash", {"command": "printf '%s\\n' 'sample; pytest -q; text'"})))
+        self.assertNotIn("bash:lint", tags(("Bash", {"command": 'echo "a && eslint ." | sed "s/a/b/"'})))
+        self.assertEqual(tags(("Bash", {"command": "FOO=${#x} && pytest -q >/dev/null 2>&1"})).get("bash:test"), 1)
+
+    def test_03_headless_review_scoped_to_segment_and_excludes_resume(self):
+        for cmd in (
+            "codex exec - 'say hi'; printf '%s\\n' 'ocr delegate'",
+            "codex exec resume 123 'run open-code-review-delegate'",
+            "claude --resume abc -p 'run open-code-review-delegate'",
+            "codex exec - <<'EOF'\nrun open-code-review-delegate\nEOF",
+        ):
+            r = EX.new_row("claude", "/x/s.jsonl")
+            EX.tool_call(r, "Bash", {"command": cmd})
+            self.assertFalse(r.get("_fresh_review"), cmd)
+        r_ok = EX.new_row("claude", "/x/s.jsonl")
+        EX.tool_call(r_ok, "Bash", {"command": "codex exec - 'run open-code-review-delegate'"})
+        self.assertTrue(r_ok.get("_fresh_review"))
+
+    def test_04_codex_spawn_agent_fork_and_v2_isolation(self):
+        cases = (
+            ({"agent_type": "explorer", "fork_context": True, "message": "Review the diff read-only"}, False),
+            ({"task_name": "r1", "fork_turns": "all", "message": "Review the diff read-only"}, False),
+            ({"task_name": "r2", "message": "Review the diff read-only"}, False),
+            ({"task_name": "r3", "fork_turns": "none", "message": "Review the diff read-only"}, True),
+            ({"task_name": "r4", "fork_context": False, "message": "Review the diff read-only"}, False),
+            ({"agent_type": "explorer", "message": "Review the diff read-only"}, True),
+        )
+        for args, want in cases:
+            r = EX.new_row("codex", "/x/s.jsonl")
+            EX.tool_call(r, "spawn_agent", args)
+            self.assertEqual(bool(r.get("_fresh_review")), want, args)
+
+    def test_05_shell_skill_reads_ignore_backups_and_output_redirs(self):
+        r = EX.new_row("claude", "/x/s.jsonl")
+        EX.tool_call(r, "Bash", {"command": "head -n 1 skills/demo/SKILL.md.bak"})
+        EX.tool_call(r, "Bash", {"command": "cat > skills/demo/SKILL.md"})
+        EX.tool_call(r, "Bash", {"command": "cat 1> skills/demo/SKILL.md"})
+        EX.tool_call(r, "Bash", {"command": "head -n 5 -o skills/demo/SKILL.md a.txt"})
+        self.assertNotIn("Skill:demo", r["tools"])
+        EX.tool_call(r, "Bash", {"command": "cat < skills/demo/SKILL.md"})
+        EX.tool_call(r, "Bash", {"command": 'cat "skills/demo/SKILL.md"'})
+        self.assertEqual(r["tools"]["Skill:demo"], 2)
+
+    def test_06_agy_slash_skills_manifest_and_generic_slash_cmd(self):
+        home = self.tmp / "home"
+        extra_dir = self.tmp / "ext_skills"
+        (extra_dir / "manifest-skill").mkdir(parents=True)
+        (extra_dir / "manifest-skill" / "SKILL.md").write_text("# Manifest\n")
+        (home / ".gemini" / "config").mkdir(parents=True)
+        (home / ".gemini" / "config" / "skills.json").write_text(
+            json.dumps({"entries": [{"path": str(extra_dir)}]}), encoding="utf-8"
+        )
+        log = write_jsonl(home / "agy_cmd.jsonl", [
+            {"type": "USER_INPUT", "created_at": "2026-11-29T10:00:00Z",
+             "content": "<ADDITIONAL_METADATA>\n/skills is a [Slash Command]: Manage skills\n</ADDITIONAL_METADATA>\n"
+                        "<USER_REQUEST>\n/skills reload\n</USER_REQUEST>"},
+            {"type": "USER_INPUT", "created_at": "2026-11-29T10:01:00Z",
+             "content": "<USER_REQUEST>\n/manifest-skill check\n</USER_REQUEST>"},
+        ])
+        with mock.patch.dict(os.environ, {"HOME": str(home)}), mock.patch.object(EX, "_AGY_SKILLS_CACHE", None):
+            out = EX.agy(log)
+        self.assertEqual(out["cmds"]["skills"], 1)
+        self.assertNotIn("Skill:skills", out["tools"])
+        self.assertEqual(out["tools"]["Skill:manifest-skill"], 1)
+
+    def test_07_other_skills_agy_inherits_dedup_and_cli_exclude(self):
+        gemini = self.tmp / ".gemini"
+        (gemini / "config").mkdir(parents=True)
+        (gemini / "antigravity-cli" / "skills" / "cli-keep").mkdir(parents=True)
+        (gemini / "antigravity-cli" / "skills" / "cli-keep" / "SKILL.md").write_text("# CLI Keep\n")
+        (gemini / "config" / "skills" / "cfg-drop").mkdir(parents=True)
+        (gemini / "config" / "skills" / "cfg-drop" / "SKILL.md").write_text("# Cfg Drop\n")
+
+        shared_dir = self.tmp / "shared_skills"
+        (shared_dir / "shared-one").mkdir(parents=True)
+        (shared_dir / "shared-one" / "SKILL.md").write_text("# Shared One\n")
+
+        team = self.tmp / "team"
+        for name in ("inherited-skill", "skip-me"):
+            (team / "tools" / name).mkdir(parents=True)
+            (team / "tools" / name / "SKILL.md").write_text(f"# {name}\n")
+        (team / ".agents").mkdir(parents=True)
+        (team / ".agents" / "skills.json").write_text(json.dumps({
+            "entries": [{"path": "tools"}]
+        }), encoding="utf-8")
+
+        (gemini / "config" / "skills.json").write_text(json.dumps({
+            "exclude": ["cli-keep", "cfg-drop"],
+            "entries": [{"path": str(shared_dir / "shared-one")}],
+            "inherits": [{"path": str(team / ".agents" / "skills.json"), "exclude": ["skip-me"]}],
+        }), encoding="utf-8")
+        count = CS._agy_skill_count(str(gemini), {os.path.realpath(str(shared_dir))})
+        self.assertEqual(count, 2)  # cli-keep (immune to exclude) + inherited-skill; shared-one deduped
+
+    def test_08_stop_hook_top_level_json_decision(self):
+        self.assertFalse(CS.can_block(
+            'echo \'{"decision":"allow","reason":"never emit \\"decision\\": \\"continue\\""}\'',
+            stop_mode="agy",
+        ))
+        self.assertFalse(CS.can_block(
+            'echo \'{"decision":"allow","reason":"example {\\"decision\\": \\"continue\\"}"}\'',
+            stop_mode="agy",
+        ))
+        self.assertTrue(CS.can_block(
+            'if [ "$x" = 1 ]; then echo \'{"decision":"continue"}\'; else echo \'{"decision":"allow"}\'; fi',
+            stop_mode="agy",
+        ))
+        self.assertTrue(CS.can_block('python3 -c \'print({"decision":"continue", "reason": msg})\'', stop_mode="agy"))
+
+    def test_09_pick_agy_workspace_deterministic_tie_break(self):
+        repo_a = self.tmp / "a_repo"
+        repo_b = self.tmp / "b_repo"
+        (repo_a / ".git").mkdir(parents=True)
+        (repo_b / ".git").mkdir(parents=True)
+        fa, fb = str(repo_a / "a.py"), str(repo_b / "b.py")
+        with mock.patch.object(EX, "_is_temp_dir", lambda _p: False):
+            w1 = EX._pick_agy_workspace([str(repo_b), str(repo_a)], {fb, fa})
+            w2 = EX._pick_agy_workspace([str(repo_a), str(repo_b)], {fa, fb})
+            self.assertEqual(w1, str(repo_a))
+            self.assertEqual(w2, str(repo_a))
+            self.assertEqual(EX._pick_agy_workspace([], {fb, fa}), str(repo_a))
+
+    def test_10_cohort_params_contains_verify_fresh_review(self):
+        s = AG.aggregate([])
+        self.assertEqual(s["cohort_params"]["verify-fresh-review"],
+                         {"min_edited_files": 3, "min_cohort": 10, "ok_pct": 25, "part_pct": 5})
+
+
+class Round9(TmpCase):
+    def test_01_malformed_skills_json_does_not_crash(self):
+        gemini = self.tmp / ".gemini"
+        (gemini / "config" / "skills" / "ok-skill").mkdir(parents=True)
+        (gemini / "config" / "skills" / "ok-skill" / "SKILL.md").write_text("# OK\n")
+        (gemini / "config" / "skills.json").write_text(
+            json.dumps({"entries": True, "exclude": 1, "inherits": 42}), encoding="utf-8"
+        )
+        self.assertEqual(CS._agy_skill_count(str(gemini), set()), 1)
+
+    def test_02_shell_c_allows_redirections_and_trailing_args(self):
+        for cmd in (
+            "bash -lc 'pytest -q' >/dev/null",
+            "bash -lc 'pytest -q' bash",
+            "bash -o pipefail -lc 'pytest -q' 2>&1",
+        ):
+            self.assertEqual(tags(("Bash", {"command": cmd})).get("bash:test"), 1, cmd)
+
+    def test_03_codex_exec_quoted_resume_and_review_prompt(self):
+        r_res = EX.new_row("claude", "/x/s.jsonl")
+        EX.tool_call(r_res, "Bash", {"command": 'codex exec "resume" 123 \'run ocr delegate\''})
+        self.assertFalse(r_res.get("_fresh_review"))
+
+        r_ok = EX.new_row("claude", "/x/s.jsonl")
+        EX.tool_call(r_ok, "Bash", {"command": "codex exec 'Review the diff read-only'"})
+        self.assertTrue(r_ok.get("_fresh_review"))
+
+    def test_04_codex_v2_rejected_and_failed_tool_calls_excluded(self):
+        for args in (
+            {"task_name": "r_fc", "fork_context": False, "message": "Review the diff read-only"},
+            {"task_name": "r_zero", "fork_turns": "0", "message": "Review the diff read-only"},
+        ):
+            r = EX.new_row("codex", "/x/s.jsonl")
+            EX.tool_call(r, "spawn_agent", args)
+            self.assertFalse(r.get("_fresh_review"), args)
+
+        meta = {"type": "session_meta", "timestamp": "2026-11-29T10:00:00Z",
+                "payload": {"originator": "codex_cli_rs", "cwd": "/w/app"}}
+        msg = {"type": "event_msg", "timestamp": "2026-11-29T10:00:01Z",
+               "payload": {"type": "user_message", "message": "review"}}
+        call = {"type": "response_item", "timestamp": "2026-11-29T10:00:02Z",
+                "payload": {"type": "function_call", "name": "spawn_agent", "call_id": "c1",
+                            "arguments": json.dumps({"task_name": "rev", "fork_turns": "none",
+                                                     "message": "Review the diff read-only"})}}
+        err_out = {"type": "response_item", "timestamp": "2026-11-29T10:00:03Z",
+                   "payload": {"type": "function_call_output", "call_id": "c1",
+                               "output": json.dumps({"error": "invalid fork_context"})}}
+        ok_out = {"type": "response_item", "timestamp": "2026-11-29T10:00:03Z",
+                  "payload": {"type": "function_call_output", "call_id": "c1",
+                              "output": json.dumps({"agent_id": "a1"})}}
+        p_fail = write_jsonl(self.tmp / "c_fail.jsonl", [meta, msg, call, err_out])
+        p_ok = write_jsonl(self.tmp / "c_ok.jsonl", [meta, msg, call, ok_out])
+        self.assertFalse(EX.codex(p_fail).get("fresh_review"))
+        self.assertTrue(EX.codex(p_ok).get("fresh_review"))
+
+    def test_05_heredoc_full_line_delimiter(self):
+        for cmd in (
+            "cat <<EOF\nintro\nEOF example\ncodex exec 'run ocr delegate'\nEOF",
+            "cat <<-EOF\n\tcodex exec 'run ocr delegate'\n\tEOF",
+        ):
+            r = EX.new_row("claude", "/x/s.jsonl")
+            EX.tool_call(r, "Bash", {"command": cmd})
+            self.assertFalse(r.get("_fresh_review"), cmd)
+
+    def test_06_here_string_and_sed_script_ignored(self):
+        r = EX.new_row("claude", "/x/s.jsonl")
+        EX.tool_call(r, "Bash", {"command": 'cat <<< "skills/demo/SKILL.md"'})
+        EX.tool_call(r, "Bash", {"command": "sed -n '1w /tmp/skills/demo/SKILL.md' demo.txt"})
+        EX.tool_call(r, "Bash", {"command": "sed -n -e '1w /tmp/skills/demo/SKILL.md' demo.txt"})
+        self.assertNotIn("Skill:demo", r["tools"])
+        EX.tool_call(r, "Bash", {"command": "sed -n '1,10p' skills/demo/SKILL.md"})
+        self.assertEqual(r["tools"]["Skill:demo"], 1)
+
+    def test_07_direct_skill_md_entry_and_workspace_manifest_skills(self):
+        home = self.tmp / "home"
+        extra = self.tmp / "extra" / "demo"
+        extra.mkdir(parents=True)
+        (extra / "SKILL.md").write_text("# Demo\n")
+        (home / ".gemini" / "config").mkdir(parents=True)
+        (home / ".gemini" / "config" / "skills.json").write_text(
+            json.dumps({"entries": [{"path": str(extra / "SKILL.md")}]}), encoding="utf-8"
+        )
+        self.assertEqual(CS._agy_skill_count(str(home / ".gemini"), set()), 1)
+
+        ws = self.tmp / "ws"
+        (ws / ".git").mkdir(parents=True)
+        (ws / "ext" / "ws-manifest").mkdir(parents=True)
+        (ws / "ext" / "ws-manifest" / "SKILL.md").write_text("# WS\n")
+        (ws / ".agents").mkdir(parents=True)
+        (ws / ".agents" / "skills.json").write_text(
+            json.dumps({"entries": [{"path": "ext"}]}), encoding="utf-8"
+        )
+        log = write_jsonl(home / "ws_agy.jsonl", [
+            {"type": "SYSTEM_MESSAGE", "created_at": "2026-11-29T10:00:00Z",
+             "content": f"Command Working Directory: {ws}\n"},
+            {"type": "USER_INPUT", "created_at": "2026-11-29T10:00:01Z",
+             "content": "<USER_REQUEST>\n/ws-manifest run\n</USER_REQUEST>"},
+        ])
+        with mock.patch.dict(os.environ, {"HOME": str(home)}), mock.patch.object(EX, "_AGY_SKILLS_CACHE", None):
+            out = EX.agy(log)
+        self.assertEqual(out["tools"]["Skill:ws-manifest"], 1)
+
+    def test_08_stop_hook_nested_metadata_not_blocking(self):
+        self.assertFalse(CS.can_block('echo \'{"metadata":{"decision":"continue"}}\'', stop_mode="agy"))
+        self.assertFalse(CS.can_block(
+            'python3 -c \'print({"metadata":{"decision":"continue"}, "reason": msg})\'',
+            stop_mode="agy",
+        ))
+
+    def test_09_pick_agy_workspace_prefers_deeper_nested_repo(self):
+        outer = self.tmp / "example"
+        sub = outer / "sub"
+        (outer / ".git").mkdir(parents=True)
+        (sub / ".git").mkdir(parents=True)
+        edits = {str(sub / "a.py"), str(sub / "b.py"), str(sub / "c.py")}
+        with mock.patch.object(EX, "_is_temp_dir", lambda _p: False):
+            self.assertEqual(EX._pick_agy_workspace([str(outer), str(sub)], edits), str(sub))
+            self.assertEqual(EX._pick_agy_workspace([str(sub), str(outer)], edits), str(sub))
+
+
+class Round10(TmpCase):
+    def test_01_codex_exec_config_flag_review_subcmd_and_fork(self):
+        cases = (
+            ("codex exec -c model_reasoning_effort=high 'Review the diff read-only'", True),
+            ("codex exec review --uncommitted", True),
+            ("codex exec fork 'Review the diff read-only'", False),
+            ("claude -c -p 'run open-code-review-delegate'", False),
+        )
+        for cmd, want in cases:
+            r = EX.new_row("claude", "/x/s.jsonl")
+            EX.tool_call(r, "Bash", {"command": cmd})
+            self.assertEqual(bool(r.get("_fresh_review")), want, cmd)
+
+    def test_02_codex_code_mode_and_chunk_exit_code_failures_revoke(self):
+        meta = {"type": "session_meta", "timestamp": "2026-11-29T10:00:00Z",
+                "payload": {"originator": "codex_cli_rs", "cwd": "/w/app"}}
+        msg = {"type": "event_msg", "timestamp": "2026-11-29T10:00:01Z",
+               "payload": {"type": "user_message", "message": "review"}}
+        cm_call = {"type": "response_item", "timestamp": "2026-11-29T10:00:02Z",
+                   "payload": {"type": "custom_tool_call", "name": "exec", "call_id": "cm1",
+                               "input": 'await tools.exec_command({cmd: "codex exec \'Review the diff read-only\'"});'}}
+        cm_fail = {"type": "response_item", "timestamp": "2026-11-29T10:00:03Z",
+                   "payload": {"type": "custom_tool_call_output", "call_id": "cm1", "status": "failed"}}
+        p1 = write_jsonl(self.tmp / "cm_fail.jsonl", [meta, msg, cm_call, cm_fail])
+        self.assertFalse(EX.codex(p1).get("fresh_review"))
+
+        sh_call = {"type": "response_item", "timestamp": "2026-11-29T10:00:02Z",
+                   "payload": {"type": "function_call", "name": "exec_command", "call_id": "sh1",
+                               "arguments": json.dumps({"cmd": "codex exec 'Review the diff read-only'"})}}
+        sh_fail = {"type": "response_item", "timestamp": "2026-11-29T10:00:03Z",
+                   "payload": {"type": "function_call_output", "call_id": "sh1",
+                               "output": "Chunk ID: 12\nWall time: 0.1 seconds\nProcess exited with code 127"}}
+        p2 = write_jsonl(self.tmp / "sh_fail.jsonl", [meta, msg, sh_call, sh_fail])
+        self.assertFalse(EX.codex(p2).get("fresh_review"))
+
+    def test_03_agy_invoke_subagent_subagents_array(self):
+        r = EX.new_row("agy", "/x/s.jsonl")
+        EX.tool_call(r, "invoke_subagent", {
+            "Subagents": [{"TypeName": "research", "Role": "Code Reviewer", "Prompt": "Review diff read-only"}]
+        })
+        self.assertEqual(r["tools"]["Agent:research"], 1)
+        self.assertTrue(r.get("_fresh_review"))
+
+    def test_04_nested_heredoc_and_list_cmd_with_dollar0(self):
+        r_hd = EX.new_row("claude", "/x/s.jsonl")
+        EX.tool_call(r_hd, "Bash", {"command": "bash -lc \"cat <<'EOF'\ncodex exec 'Review the diff read-only'\nEOF\""})
+        self.assertFalse(r_hd.get("_fresh_review"))
+
+        r_lst = EX.new_row("claude", "/x/s.jsonl")
+        EX.shell_command(r_lst, ["bash", "-lc", "pytest -q", "bash"])
+        self.assertEqual(r_lst["tools"]["bash:test"], 1)
+
+    def test_05_is_skill_file_and_edited_path_dedup(self):
+        r = EX.new_row("agy", "/x/s.jsonl")
+        r["cwd"] = "/repo"
+        EX.tool_call(r, "view_file", {"AbsolutePath": "/repo/tools/agent-skills/demo/SKILL.md", "IsSkillFile": True})
+        EX.tool_call(r, "edit_file", {"Path": "src/app.py"})
+        EX.tool_call(r, "edit_file", {"Path": "./src/app.py"})
+        EX.tool_call(r, "edit_file", {"Path": "/repo/src/app.py"})
+        out = EX.finish(r)
+        self.assertEqual(out["tools"]["Skill:demo"], 1)
+        self.assertEqual(out["edited_files"], 1)
 
 
 if __name__ == "__main__":

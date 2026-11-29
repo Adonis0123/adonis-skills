@@ -2,6 +2,17 @@
 
 Newest first. Refresh mode adds one section per run with these headings as needed: Added, Changed, 未采纳 (not adopted: each candidate with every verifier's verdict and reason), Pending (pending-consensus, too few verifiers), Flagged (dead, redirected or unreachable links; never deleted automatically), and the `check_practices.py --fetch` result line.
 
+## 2026-11-29
+
+Targeted `verify` refresh (`cc-best-practices`) plus cross-host measurement fixes. Verifiers: `codex` and `grok` (`basis: "live"`).
+
+- Sources: updated 4 Antigravity documentation URLs in `references/sources.md` (`/docs/cli/{skills,rules,hooks,permissions}.md` -> `/docs/{skills,rules,hooks,permissions}.md`) and added `verification-and-guardrails.md` and `customization-discovery.md`.
+- Added: `verify-fresh-review` (2/2, `codex` + `grok`). Counts `cohorts.review.fresh_review` across human coding sessions editing >=3 files (`/code-review`, non-forked review subagents, and separate headless review CLI calls; plain in-session `/review` excluded). `prejudge.py` adds `p_verify_fresh_review` (`ok >= 25%`, `part >= 5%`, else `na`). Judge-input size budget in `test_measurement.py` raised from 13 KB to 15 KB (`~15 KB` in `SKILL.md`).
+- Changed (measurement): `extract.py` strips POSIX shell comments before matching checks/headless runs/reviews (`_strip_shell_comments`), tracks cross-host `SKILL.md` reads and `agy` slash-skill commands as `Skill:<name>`, recovers `agy` repository roots upward to `.git` from edited paths, and adds `fresh_review`; `aggregate.py` counts `Skill:*` in `has_concept(r, "skill")` and adds `cohorts.review`; `config_scan.py` adds Antigravity `Stop` `"decision": "continue"` support, `blocking_stop_hooks`, and deduplicated `agy` custom/declared skill counting across `~/.gemini/{config/skills,antigravity-cli/skills,skills}` and `skills.json`.
+- 未采纳:
+  - `verify-stop-hook` 1/2 (grok: accept; codex: reject — static Stop hook configuration cannot prove stopping blocks on a failing check; round 1 was 0/2 for both candidates, tightened once before round 2).
+- `check_practices.py --fetch`: `schema ok: 22 practices, 47 sources, 0 pending, awaiting consensus: 11` / `live: 47/47 ok, digest-verified: 0, failed: 0`.
+
 ## 2026-11-11
 
 Refresh from the nine newest Claude Code usage articles on `claude.com/resources/articles` (2026-06-18 to 2026-09-24). Newer posts (October-November) were product, enterprise or customer stories with no checkable individual practice. Proposer: claude (subagent). Verifiers: codex (isolated) and grok (`isolated: false`, no isolation flags). Three consensus rounds: all candidates and seeds; revised seeds and added sources; a rerun of two seeds where grok had timed out (`--timeout 1500`).

@@ -40,17 +40,17 @@
   {
     "slug": "agent-practice-audit",
     "name": "agent-practice-audit",
-    "description": "Score how someone uses coding agents (Claude Code, Codex, Grok, WorkBuddy and Antigravity/agy session logs, instruction files, hooks, permissions, Codex/agy config) against practices quoted from official vendor docs, and write a local HTML report with coverage, trend and suggestions; also refresh or verify that practice list from official docs with multi-model consensus. Use when the user asks how far their agent usage is from official practice, wants an agent usage check-up or grade, or wants the practice list refreshed, its links checked, or either run on a schedule. Not for whether a tool, MCP or skill is worth keeping (dev-environment-roi-audit), for writing or reviewing one CLAUDE.md or AGENTS.md, for general best-practice questions, or for Cursor or standalone Gemini CLI logs, which it does not read. Never edits the user's config.",
+    "description": "Score local coding-agent usage (Claude/Codex/Grok/WorkBuddy/agy) against official docs into HTML report. Triggers: agent 用法体检、实践评分. Never edits config.",
     "metadata": {
       "author": "Adonis0123",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     "files": {
       "hasReferences": true,
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-11-27T00:00:00.000Z",
+    "updatedAt": "2026-11-29T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Agent Practice Check-up",

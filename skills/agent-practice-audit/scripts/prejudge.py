@@ -34,8 +34,8 @@ SECRET_KEYS = ("key_files", "ssh", "aws", "cloud_credentials")  # secret paths b
 CHECK_TAGS = ("test", "lint", "typecheck", "screenshot")
 # Practices drafted from session logs: with only low-sample hosts they get no verdict.
 LOG_BASED = {"ctx-clear-between-tasks", "ctx-subagent-offload", "ctx-compact-focus", "ctx-compact-before-break",
-             "safe-low-risk-preset", "plan-mode-first", "plan-interview", "verify-runnable-checks", "auto-worktrees",
-             "auto-headless"}
+             "safe-low-risk-preset", "plan-mode-first", "plan-interview", "verify-runnable-checks",
+             "verify-fresh-review", "auto-worktrees", "auto-headless"}
 
 
 # ---------------------------------------------------------------- helpers
@@ -185,7 +185,7 @@ def agy_setup(config: dict, active: bool = True) -> tuple[dict | None, int]:
         "hook_topics": hook_topics,
         "deny_topics": deny_topics,
         "sandbox": False,
-        "enforced": hooks + deny,
+        "enforced": enforcing + deny,
     }, 0
 
 
@@ -227,8 +227,8 @@ def claude_setups(config: dict, key: str = "claude", active: set | None = None) 
                                                                else f.get("enforcing_hook_topics")) or []})
         s["deny_topics"] = sorted({t for f in files for t in f.get("deny_topics") or []})
         s["sandbox"] = any(f.get("sandbox_enabled") for f in files)
-        # Size of the enforced set: every hook entry and every deny rule, as the page counts them.
-        s["enforced"] = s["hooks"] + s["deny"]
+        # Size of the enforced set: blocking hooks plus deny rules (status/notifier hooks excluded).
+        s["enforced"] = s["enforcing"] + s["deny"]
         gkey = json.dumps(s, sort_keys=True)
         g = groups.setdefault(gkey, dict(s, roots=0, accounts=[], example=tilde_only(r.get("root"))))
         g["roots"] += 1
@@ -469,7 +469,7 @@ def p_safe_small_set(ctx: Ctx):
     setups, _ = claude_setups(ctx.config, active=ctx.active)
     agy_s, _ = agy_setup(ctx.config, active=("agy" in ctx.hosts or not ctx.hosts))
     all_setups = setups + ([dict(agy_s, example="~/.gemini")] if agy_s else [])
-    m = {"setups": [{"roots": s["roots"], "hooks": s["hooks"], "deny": s["deny"], "enforced": s["enforced"]}
+    m = {"setups": [{"roots": s["roots"], "hooks": s["enforcing"], "deny": s["deny"], "enforced": s["enforced"]}
                     for s in all_setups]}
     if inactive_roots(ctx.config, ctx.active):
         m["inactive_roots"] = inactive_roots(ctx.config, ctx.active)
@@ -477,7 +477,7 @@ def p_safe_small_set(ctx: Ctx):
         return m, draft("na", "no Claude or Antigravity settings/hooks files in active roots", ctx), None
     worst = max(all_setups, key=lambda s: s["enforced"])
     n = worst["enforced"]
-    reason = f"{n} enforced rules ({worst['hooks']} hooks + {worst['deny']} deny) in {worst['example']}"
+    reason = f"{n} enforced rules ({worst['enforcing']} blocking hooks + {worst['deny']} deny) in {worst['example']}"
     status = "ok" if n < r["ok_below"] else ("part" if n < r["no_from"] else "no")
     return m, draft(status, reason, ctx), None
 
@@ -688,6 +688,22 @@ def p_verify_revert(ctx: Ctx):
     return {}, draft("na", "no single log signal for revert-and-retry (git, /rewind or manual edits)", ctx), None
 
 
+def p_verify_fresh_review(ctx: Ctx):
+    r = ctx.p("verify-fresh-review")
+    m, early, n = cohort_draft(ctx, ctx.cohort("review", "fresh_review"), r["min_cohort"],
+                                  f"coding sessions editing >={r['min_edited_files']} files",
+                                  "too few to judge fresh review")
+    if early:
+        return early
+    k = int(m["all"]["fresh_review"])
+    share = pct(k, n)
+    reason = f"fresh review in {k}/{n} ({share}%) coding sessions editing >={r['min_edited_files']} files"
+    status = "ok" if share >= r["ok_pct"] else ("part" if share >= r["part_pct"] else "na")
+    if status == "na":
+        reason += "; outside reviews not logged"
+    return m, draft(status, reason, ctx), None
+
+
 def p_auto_worktrees(ctx: Ctx):
     r = ctx.p("auto-worktrees")
     par = ctx.summary.get("parallel")
@@ -776,6 +792,7 @@ PRACTICES = {
     "plan-done-when": p_plan_done_when,
     "verify-runnable-checks": p_verify_checks,
     "verify-revert-retry": p_verify_revert,
+    "verify-fresh-review": p_verify_fresh_review,
     "auto-worktrees": p_auto_worktrees,
     "auto-headless": p_auto_headless,
     "auto-headless-limits": p_auto_headless_limits,

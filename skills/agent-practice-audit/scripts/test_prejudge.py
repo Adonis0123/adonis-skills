@@ -100,10 +100,11 @@ class Thresholds(unittest.TestCase):
         self.assertEqual(item(doc, "safe-small-enforced-set")["metrics"]["setups"],
                          [{"roots": 2, "hooks": 15, "deny": 6, "enforced": 21}])
 
-    def test_every_hook_counts_toward_the_set(self):
-        s = dict(settings(30, 5), enforcing_hook_entries=10)  # 20 SessionStart/Notification-type hooks count too
+    def test_only_blocking_hooks_count_toward_the_set(self):
+        s = dict(settings(30, 5), enforcing_hook_entries=10)  # 20 SessionStart/Notification-type hooks excluded
         doc = run(config_=config(claude=[{"root": "~/.claude", "settings.json": s}]))
-        self.assertEqual(status(doc, "safe-small-enforced-set"), "part")  # 30 + 5 = 35
+        self.assertEqual(status(doc, "safe-small-enforced-set"), "ok")  # 10 + 5 = 15
+        self.assertEqual(item(doc, "safe-small-enforced-set")["metrics"]["setups"][0]["hooks"], 10)
 
     def test_secret_denies_count_toward_the_set(self):
         s = dict(settings(15, 10), secret_deny_count=6)
@@ -371,6 +372,14 @@ class ReviewRegressions(unittest.TestCase):
         raised = config(repos=small, codex=[{"present": True, "instruction_chain_bytes_max": 40000,
                                             "project_doc_max_bytes": 65536}])
         self.assertEqual(status(run(config_=raised), "doc-short-instructions"), "ok")
+
+    def test_verify_fresh_review(self):
+        rev = lambda n, k: {"review": {"n": n, "fresh_review": k}}  # noqa: E731
+        self.assertEqual(status(run(summary({"claude": host(cohorts=rev(20, 5))})), "verify-fresh-review"), "ok")
+        self.assertEqual(status(run(summary({"claude": host(cohorts=rev(20, 1))})), "verify-fresh-review"), "part")
+        self.assertEqual(status(run(summary({"claude": host(cohorts=rev(30, 1))})), "verify-fresh-review"), "na")
+        self.assertEqual(status(run(summary({"claude": host(cohorts=rev(9, 5))})), "verify-fresh-review"), "na")
+        self.assertIsNone(item(run(summary({"codex": host(5, cohorts=rev(20, 10))})), "verify-fresh-review")["draft"])
 
 
 def claude_session(cwd: str) -> str:

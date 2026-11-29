@@ -7,6 +7,7 @@ they live only in references/practices.json (`rule.params`).
 
 from __future__ import annotations
 
+import glob
 import json
 import os
 import re
@@ -16,6 +17,7 @@ LOW_SAMPLE = 10  # hosts with fewer human sessions get a caveat, not a verdict
 
 # File-edit tools (any host); a session that edits files or commits counts as a coding session.
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch", "write_file", "edit_file",
+              "write_to_file", "replace_file_content", "multi_replace_file_content",
               "search_replace", "write", "create_file", "str_replace_based_edit_tool", "append_to_file"}
 CHECK_TAGS = ("bash:test", "bash:lint", "bash:typecheck", "bash:screenshot")
 # Tools (any host) that put a question to the user; extract.py also notes which came before the first edit.
@@ -214,3 +216,165 @@ def load_practices(path: str = PRACTICES_PATH) -> list:
 
 def load_rules(path: str = PRACTICES_PATH) -> dict:
     return rules_from(load_practices(path))
+
+
+def _str_list(val) -> list[str]:
+    return [x for x in val if isinstance(x, str)] if isinstance(val, list) else []
+
+
+def _dict_list(val) -> list[dict]:
+    return [x for x in val if isinstance(x, dict)] if isinstance(val, list) else []
+
+
+def _read_skills_manifest(path: str, active: set[str], extra_exclude: set[str]) -> dict[str, tuple[str, str]]:
+    """Return {slug: (realpath, rel_key)} loaded from an Antigravity skills.json manifest."""
+    real_m = os.path.realpath(path)
+    if real_m in active or not os.path.isfile(path):
+        return {}
+    active.add(real_m)
+    try:
+        try:
+            with open(path, encoding="utf-8") as f:
+                cfg = json.load(f)
+        except (OSError, ValueError):
+            return {}
+        if not isinstance(cfg, dict):
+            return {}
+        m_dir = os.path.dirname(path)
+        rel_base = os.path.dirname(m_dir) if os.path.basename(m_dir) in (".agents", "_agents", ".agent", "_agent") else m_dir
+        top_excl = extra_exclude | set(_str_list(cfg.get("exclude")))
+
+        items: dict[str, tuple[str, str]] = {}
+
+        def record(slug: str, skill_md: str, rel_key: str, excl: set[str]) -> None:
+            if not slug or slug in excl or rel_key in excl or not os.path.isfile(skill_md):
+                return
+            items.setdefault(slug, (os.path.realpath(skill_md), rel_key))
+
+        for ent in _dict_list(cfg.get("entries")):
+            if not isinstance(ent.get("path"), str):
+                continue
+            raw_p = os.path.expanduser(ent["path"])
+            base = raw_p if os.path.isabs(raw_p) else os.path.normpath(os.path.join(rel_base, raw_p))
+            ent_excl = top_excl | set(_str_list(ent.get("exclude")))
+            incl = [x.strip("/") for x in _str_list(ent.get("include_only")) if x.strip("/")]
+            if incl:
+                for rel in incl:
+                    clean_rel = rel[:-len("/SKILL.md")] if rel.endswith("/SKILL.md") else ("" if rel == "SKILL.md" else rel)
+                    if clean_rel:
+                        slug = clean_rel.rsplit("/", 1)[-1]
+                        b_norm = base.rstrip(os.sep)
+                        cand = (base if (b_norm.endswith("/" + clean_rel) or os.path.basename(b_norm) == clean_rel)
+                                else os.path.join(base, clean_rel))
+                        record(slug, os.path.join(cand, "SKILL.md"), clean_rel, ent_excl)
+                    else:
+                        slug = os.path.basename(base.rstrip(os.sep))
+                        record(slug, os.path.join(base, "SKILL.md"), rel, ent_excl)
+            elif os.path.isfile(base) and os.path.basename(base) == "SKILL.md":
+                slug = os.path.basename(os.path.dirname(base))
+                record(slug, base, slug, ent_excl)
+            elif os.path.isfile(os.path.join(base, "SKILL.md")):
+                slug = os.path.basename(base.rstrip(os.sep))
+                record(slug, os.path.join(base, "SKILL.md"), slug, ent_excl)
+            else:
+                for p in sorted(glob.glob(os.path.join(base, "*", "SKILL.md"))):
+                    slug = os.path.basename(os.path.dirname(p))
+                    record(slug, p, slug, ent_excl)
+
+        for inh in _dict_list(cfg.get("inherits")):
+            if not isinstance(inh.get("path"), str):
+                continue
+            raw_p = os.path.expanduser(inh["path"])
+            child_p = raw_p if os.path.isabs(raw_p) else os.path.normpath(os.path.join(rel_base, raw_p))
+            child_items = _read_skills_manifest(child_p, active, top_excl)
+            incl_set = {x.strip("/") for x in _str_list(inh.get("include_only")) if x.strip("/")}
+            excl_set = top_excl | set(_str_list(inh.get("exclude")))
+            for slug, (rp, rel_key) in child_items.items():
+                if incl_set and slug not in incl_set and rel_key not in incl_set:
+                    continue
+                if slug in excl_set or rel_key in excl_set:
+                    continue
+                items.setdefault(slug, (rp, rel_key))
+
+        return items
+    finally:
+        active.discard(real_m)
+
+
+def agy_personal_skills(gemini_dir: str) -> dict[str, str]:
+    """Return {slug: realpath_of_SKILL_md} for personal Antigravity skills across CLI/app dirs and skills.json."""
+    out: dict[str, str] = {}
+    for prio_dir in (os.path.join(gemini_dir, "antigravity-cli", "skills"), os.path.join(gemini_dir, "skills")):
+        for p in sorted(glob.glob(os.path.join(prio_dir, "*", "SKILL.md"))):
+            if os.path.isfile(p):
+                out.setdefault(os.path.basename(os.path.dirname(p)), os.path.realpath(p))
+    cfg_dir = os.path.join(gemini_dir, "config")
+    cfg_path = os.path.join(cfg_dir, "skills.json")
+    top_excl: set[str] = set()
+    if os.path.isfile(cfg_path):
+        try:
+            with open(cfg_path, encoding="utf-8") as f:
+                cfg = json.load(f)
+            if isinstance(cfg, dict):
+                top_excl = set(_str_list(cfg.get("exclude")))
+        except (OSError, ValueError):
+            pass
+    for p in sorted(glob.glob(os.path.join(cfg_dir, "skills", "*", "SKILL.md"))):
+        slug = os.path.basename(os.path.dirname(p))
+        if os.path.isfile(p) and slug not in top_excl:
+            out.setdefault(slug, os.path.realpath(p))
+    for slug, (rp, _) in _read_skills_manifest(cfg_path, set(), set()).items():
+        out.setdefault(slug, rp)
+    return out
+
+
+def agy_workspace_skills(workspaces: list[str]) -> dict[str, str]:
+    """Return {slug: realpath_of_SKILL_md} discovered in workspace `.agents/` dirs & manifests up to repo root."""
+    out: dict[str, str] = {}
+    seen_dirs: set[str] = set()
+    for raw_ws in workspaces:
+        if not raw_ws:
+            continue
+        ws = os.path.normpath(os.path.expanduser(raw_ws))
+        if not os.path.isdir(ws):
+            continue
+        levels: list[str] = []
+        cur = ws
+        found_git = False
+        while cur:
+            levels.append(cur)
+            if os.path.exists(os.path.join(cur, ".git")):
+                found_git = True
+                break
+            parent = os.path.dirname(cur)
+            if parent == cur:
+                break
+            cur = parent
+        if not found_git:
+            levels = [ws]
+        for lvl in levels:
+            real_lvl = os.path.realpath(lvl)
+            if real_lvl in seen_dirs:
+                continue
+            seen_dirs.add(real_lvl)
+            for sub in (".agents", ".agent", "_agents", "_agent"):
+                sub_dir = os.path.join(lvl, sub)
+                if not os.path.isdir(sub_dir):
+                    continue
+                m_path = os.path.join(sub_dir, "skills.json")
+                top_excl: set[str] = set()
+                if os.path.isfile(m_path):
+                    try:
+                        with open(m_path, encoding="utf-8") as f:
+                            cfg = json.load(f)
+                        if isinstance(cfg, dict):
+                            top_excl = set(_str_list(cfg.get("exclude")))
+                    except (OSError, ValueError):
+                        pass
+                for p in sorted(glob.glob(os.path.join(sub_dir, "skills", "*", "SKILL.md"))):
+                    slug = os.path.basename(os.path.dirname(p))
+                    if os.path.isfile(p) and slug not in top_excl:
+                        out.setdefault(slug, os.path.realpath(p))
+                for slug, (rp, _) in _read_skills_manifest(m_path, set(), set()).items():
+                    out.setdefault(slug, rp)
+    return out

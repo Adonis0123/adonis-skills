@@ -19,34 +19,36 @@ Refresh mode searches only these official domains. A page outside the list is ne
 
 Start here, then follow in-site links and the vendor's own search. Seeds marked _verified_ back at least one practice in `practices.json` (checked live on the date in `changelog.md`). Seeds marked _seed_ are starting points that refresh has not yet confirmed; fetch them before relying on them.
 
-| Vendor    | URL                                                            | State                             |
-| --------- | -------------------------------------------------------------- | --------------------------------- |
-| Anthropic | https://code.claude.com/docs/en/best-practices                 | verified                          |
-| Anthropic | https://code.claude.com/docs/en/memory                         | verified                          |
-| Anthropic | https://code.claude.com/docs/en/costs                          | verified                          |
-| Anthropic | https://code.claude.com/docs/en/common-workflows               | verified                          |
-| Anthropic | https://code.claude.com/docs/en/hooks-guide                    | seed                              |
-| Anthropic | https://code.claude.com/docs/en/settings                       | seed                              |
-| Anthropic | https://code.claude.com/docs/en/sub-agents                     | seed                              |
-| Anthropic | https://www.anthropic.com/engineering                          | seed (index of engineering posts) |
-| OpenAI    | https://learn.chatgpt.com/guides/best-practices                | verified                          |
-| OpenAI    | https://learn.chatgpt.com/docs/sandboxing.md                   | verified                          |
-| OpenAI    | https://learn.chatgpt.com/docs/non-interactive-mode            | verified                          |
-| OpenAI    | https://learn.chatgpt.com/docs/agent-configuration/agents-md   | verified                          |
-| OpenAI    | https://developers.openai.com/codex                            | seed                              |
-| Google    | https://antigravity.google/docs/cli/best-practices.md          | seed                              |
-| Google    | https://antigravity.google/docs/cli/skills.md                  | seed                              |
-| Google    | https://antigravity.google/docs/cli/rules.md                   | seed                              |
-| Google    | https://antigravity.google/docs/cli/hooks.md                   | seed                              |
-| Google    | https://antigravity.google/docs/cli/permissions.md             | seed                              |
-| Google    | https://geminicli.com/docs/                                    | seed                              |
-| Google    | https://github.com/google-gemini/gemini-cli/tree/main/docs     | seed                              |
-| Google    | https://developers.googleblog.com/ (search "Gemini CLI")       | seed                              |
-| Cursor    | https://cursor.com/blog/agent-best-practices                   | verified                          |
-| Cursor    | https://cursor.com/docs                                        | seed                              |
-| xAI       | https://docs.x.ai/                                             | seed                              |
-| Tencent   | https://www.codebuddy.ai/docs                                  | seed                              |
-| Tencent   | https://cloud.tencent.com/document/product (CodeBuddy section) | seed                              |
+| Vendor    | URL                                                                  | State                             |
+| --------- | -------------------------------------------------------------------- | --------------------------------- |
+| Anthropic | https://code.claude.com/docs/en/best-practices                       | verified                          |
+| Anthropic | https://code.claude.com/docs/en/memory                               | verified                          |
+| Anthropic | https://code.claude.com/docs/en/costs                                | verified                          |
+| Anthropic | https://code.claude.com/docs/en/common-workflows                     | verified                          |
+| Anthropic | https://code.claude.com/docs/en/hooks-guide                          | seed                              |
+| Anthropic | https://code.claude.com/docs/en/settings                             | seed                              |
+| Anthropic | https://code.claude.com/docs/en/sub-agents                           | seed                              |
+| Anthropic | https://www.anthropic.com/engineering                                | seed (index of engineering posts) |
+| OpenAI    | https://learn.chatgpt.com/guides/best-practices                      | verified                          |
+| OpenAI    | https://learn.chatgpt.com/docs/sandboxing.md                         | verified                          |
+| OpenAI    | https://learn.chatgpt.com/docs/non-interactive-mode                  | verified                          |
+| OpenAI    | https://learn.chatgpt.com/docs/agent-configuration/agents-md         | verified                          |
+| OpenAI    | https://developers.openai.com/codex                                  | seed                              |
+| Google    | https://antigravity.google/docs/cli/best-practices.md                | seed                              |
+| Google    | https://antigravity.google/docs/skills.md                            | seed                              |
+| Google    | https://antigravity.google/docs/rules.md                             | seed                              |
+| Google    | https://antigravity.google/docs/hooks.md                             | seed                              |
+| Google    | https://antigravity.google/docs/permissions.md                       | seed                              |
+| Google    | https://antigravity.google/docs/learn/verification-and-guardrails.md | seed                              |
+| Google    | https://antigravity.google/docs/customization-discovery.md           | seed                              |
+| Google    | https://geminicli.com/docs/                                          | seed                              |
+| Google    | https://github.com/google-gemini/gemini-cli/tree/main/docs           | seed                              |
+| Google    | https://developers.googleblog.com/ (search "Gemini CLI")             | seed                              |
+| Cursor    | https://cursor.com/blog/agent-best-practices                         | verified                          |
+| Cursor    | https://cursor.com/docs                                              | seed                              |
+| xAI       | https://docs.x.ai/                                                   | seed                              |
+| Tencent   | https://www.codebuddy.ai/docs                                        | seed                              |
+| Tencent   | https://cloud.tencent.com/document/product (CodeBuddy section)       | seed                              |
 
 ## Offline digests
 

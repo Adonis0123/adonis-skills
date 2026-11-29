@@ -29,9 +29,9 @@ from urllib.parse import unquote, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from safe_output import UnsafeOutput, safe_file_target  # noqa: E402
-from audit_common import (ASK_USER_TOOLS, EDIT_TOOLS, OWN_RUN, checkout_root, file_checkout,  # noqa: E402
-                          load_rules, main_checkout, project_identity, remote_identity, repo_identity, tilde,
-                          worktree_root)
+from audit_common import (ASK_USER_TOOLS, EDIT_TOOLS, OWN_RUN, agy_personal_skills, agy_workspace_skills,  # noqa: E402
+                          checkout_root, file_checkout, load_rules, main_checkout, project_identity, remote_identity,
+                          repo_identity, tilde, worktree_root)
 
 HOME = os.path.expanduser("~")
 
@@ -120,22 +120,28 @@ HEAD_TAGS = {
     "test": re.compile(r"^(?:vitest|jest|pytest|py\.test|unittest|playwright test|go test|cargo (?:test|nextest)"
                        r"|deno test|node --test|(?:pnpm|npm|yarn|bun) (?:test|t)\b|make (?:test|check)\b|mvn test"
                        r"|\S*gradlew? test|rspec|phpunit|tox\b|nox\b|ctest|swift test|xcodebuild test|dotnet test"
-                       r"|mix test|(?:python[\d.]*|node|bun|deno|tsx|ts-node) \S*(?:test_|_test\.|\.test\.|\.spec\.)\S*)"),
+                       r"|mix test|(?:python[\d.]*|node|bun|deno|tsx|ts-node) \S*(?:test_|_test\.|\.test\.|\.spec\.)\S*"
+                       r"|(?:zsh|bash|sh)\s+\S*(?:test_|_test\.|\.test\.)\S*|(?:\./|\S+/)?\S+\.test\.(?:zsh|sh)\b)"),
     "lint": re.compile(r"^(?:eslint|biome (?:check|lint|ci)|ruff\b|golangci-lint|cargo clippy|clippy|stylelint|shellcheck"
-                       r"|flake8|pylint|oxlint|prettier (?:--check|-c)\b|(?:pnpm|npm|yarn|bun) lint\b|make lint\b"
-                       r"|swiftlint|rubocop)"),
+                       r"|flake8|pylint|oxlint|prettier (?:--check|-c)\b|(?:pnpm|npm|yarn|bun) (?:lint|check(?::[\w-]+)?)\b|make lint\b"
+                       r"|swiftlint|rubocop|(?:python[\d.]*\s+)?\S*(?:agents-md-lint|plain-language-check)\.py\b"
+                       r"|(?:zsh\s+)?\S*agents-md-eval\.zsh\b)"),
     "typecheck": re.compile(r"^(?:tsc|vue-tsc|mypy|pyright|basedpyright|cargo check|go vet|make typecheck"
                             r"|(?:pnpm|npm|yarn|bun) (?:typecheck|type-check|tsc|check-types)\b)"),
     "worktree": re.compile(r"^(?:git worktree add\b|claude\b.*\s--worktree\b)"),
     "git_diff": re.compile(r"^git (?:diff|show)\b"),
     "commit": re.compile(r"^git commit\b"),
     "headless": re.compile(r"^(?:claude\b.*\s(?:-p|--print)\b|codex (?:exec|e)\b|gemini\b.*\s(?:-p|--prompt)\b"
-                           r"|agy\b.*\s(?:-p|--prompt)\b|grok\b.*\s(?:-p|--print)\b|cursor-agent\b.*\s(?:-p|--print)\b)"),
-    "screenshot": re.compile(r"^(?:screencapture\b|(?!(?:echo|printf|cat|grep|rg|git|sed|awk|ls|find|head|tail|open)\b)"
+                           r"|agy\b.*\s(?:-p|--prompt)\b|grok\b.*\s(?:-p|--print)\b|cursor-agent\b.*\s(?:-p|--print)\b"
+                           r"|sideby\s+run\s+\S+\s+--\s+(?:exec|e|-p|--print|--prompt)\b"
+                           r"|(?:(?:zsh|bash|sh)\s+)?\S*claude-p\.zsh\b)"),
+    "screenshot": re.compile(r"^(?:screencapture\b|ego-browser\s+(?:screenshot|snap|capture)\b"
+                             r"|(?:zsh|bash|sh)\s+\S*check-html-render\.sh\b"
+                             r"|(?!(?:echo|printf|cat|grep|rg|git|sed|awk|ls|find|head|tail|open)\b)"
                              r"\S+\s(?:\S+\s)*?(?:screenshot|--screenshot)\b)"),
 }
 EXPLORE_HEAD = re.compile(r"^(?:rg|grep|egrep|ag|ack|fd|find|ls|tree|cat|head|tail|sed -n|wc|bat|nl)\b")
-HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?\n\s*\1\b", re.S)
+HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?([^\n]*)\n.*?\n\s*\1\b", re.S)
 SHELL_C = re.compile(r"""\b(?:bash|zsh|sh)\s+-[a-z]*c[a-z]*\s+(?:'([^']*)'|"((?:[^"\\]|\\.)*)")""")
 QUOTED = re.compile(r"'[^'\n]*'|\"(?:[^\"\\\n]|\\.)*\"")
 SEGMENT = re.compile(r"&&|\|\||[;|\n&]|\$\(|[`(){}]")
@@ -146,6 +152,73 @@ PM_VALUE_FLAGS = {"--filter", "-F", "-C", "--dir", "--prefix", "--cwd", "--works
 XARGS_VALUE_FLAGS = {"-I", "-n", "-P", "-L", "-d", "-s", "-E"}
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp")
 OUTPUT_FLAGS = {"-o", "--out", "--output", "--path", "--filename", "--file", ">"}
+SKILL_PATH_RX = re.compile(r"(?:^|/)(?:skills|\.agents/skills)/([A-Za-z0-9][A-Za-z0-9._-]{0,39})/SKILL\.md$")
+FILE_READ_HEAD = re.compile(r"^(?:cat|head|tail|sed -n|bat|nl)\b")
+REVIEW_AGENT_RX = re.compile(r"(?:^|[:/_ -])(?:code[- ]?review|reviewer|verifier|review)(?:$|[:/_ -])", re.I)
+REVIEW_PROMPT_RX = re.compile(
+    r"\b(?:code[- ]?review|review\s+(?:the\s+)?(?:diff|changes|code|commits?|workspace|pr)|ocr\s+delegate)\b"
+    r"|代码审查|独立复审|跨产品复审|复审.*改动",
+    re.I,
+)
+REVIEW_RO_RX = re.compile(r"read[- ]only|只读|不改文件|不修改|open-code-review-delegate|SPEC\.md", re.I)
+HEADLESS_REVIEW_RX = re.compile(
+    r"\b(?:codex\s+review|review-loop\.mjs|open-code-review-loop|agentic-review-handoff"
+    r"|open-code-review-delegate|ocr\s+delegate|review-schema\.json)\b"
+)
+
+
+def _record_skill(r: dict, slug: str) -> None:
+    key = "Skill:" + slug[:40]
+    r["tools"][key] += 1
+    if not r.get("_edit_seen"):
+        r["_pre_edit"].add(key)
+
+
+def _strip_shell_comments(cmd: str) -> str:
+    """Strip unquoted POSIX shell comments while preserving `#` inside quotes, escapes, `$#`, and `${#x}`."""
+    out_lines = []
+    in_sq = in_dq = False
+    for line in cmd.split("\n"):
+        out = []
+        i, n, at_word_start = 0, len(line), not (in_sq or in_dq)
+        while i < n:
+            ch = line[i]
+            if in_sq:
+                out.append(ch)
+                if ch == "'":
+                    in_sq = False
+                i += 1
+            elif in_dq:
+                if ch == "\\" and i + 1 < n:
+                    out.append(line[i:i + 2])
+                    i += 2
+                else:
+                    out.append(ch)
+                    if ch == '"':
+                        in_dq = False
+                    i += 1
+            elif ch == "\\" and i + 1 < n:
+                out.append(line[i:i + 2])
+                i += 2
+                at_word_start = False
+            elif ch == "'":
+                in_sq = True
+                out.append(ch)
+                at_word_start = False
+                i += 1
+            elif ch == '"':
+                in_dq = True
+                out.append(ch)
+                at_word_start = False
+                i += 1
+            elif ch == "#" and at_word_start:
+                break
+            else:
+                out.append(ch)
+                at_word_start = ch in " \t;|&()"
+                i += 1
+        out_lines.append("".join(out))
+    return "\n".join(out_lines)
 
 
 def skip_flags(t: list[str], value_flags=()) -> list[str]:
@@ -188,32 +261,512 @@ def peel(t: list[str]) -> list[str]:
     return t
 
 
+_OUT_REDIR_TOK = re.compile(r"^(?:\d*>>?|\d*>&|\d*>\||&>>?)$")
+
+
+def _collapse_quotes(seg: str) -> str:
+    """Replace single/double quoted literals (multiline-safe) with `''` while preserving unquoted text."""
+    out: list[str] = []
+    in_sq = in_dq = False
+    i, n = 0, len(seg)
+    while i < n:
+        ch = seg[i]
+        if in_sq:
+            if ch == "'":
+                in_sq = False
+                out.append("''")
+            i += 1
+        elif in_dq:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+            elif ch == '"':
+                in_dq = False
+                out.append("''")
+                i += 1
+            else:
+                i += 1
+        elif ch == "\\" and i + 1 < n:
+            out.append(seg[i:i + 2])
+            i += 2
+        elif ch == "'":
+            in_sq = True
+            i += 1
+        elif ch == '"':
+            in_dq = True
+            i += 1
+        else:
+            out.append(ch)
+            i += 1
+    if in_sq or in_dq:
+        out.append("''")
+    return "".join(out)
+
+
+def _split_shell_segments(cmd: str) -> list[str]:
+    """Split shell command on unquoted separators/subshells while preserving quoted and `${...}` text."""
+    segs: list[str] = []
+    buf: list[str] = []
+    in_sq = in_dq = False
+    i, n = 0, len(cmd)
+    while i < n:
+        ch = cmd[i]
+        if in_sq:
+            buf.append(ch)
+            if ch == "'":
+                in_sq = False
+            i += 1
+        elif in_dq:
+            if ch == "\\" and i + 1 < n:
+                buf.append(cmd[i:i + 2])
+                i += 2
+            else:
+                buf.append(ch)
+                if ch == '"':
+                    in_dq = False
+                i += 1
+        elif ch == "\\" and i + 1 < n:
+            buf.append(cmd[i:i + 2])
+            i += 2
+        elif ch == "'":
+            in_sq = True
+            buf.append(ch)
+            i += 1
+        elif ch == '"':
+            in_dq = True
+            buf.append(ch)
+            i += 1
+        elif ch == "$" and i + 1 < n and cmd[i + 1] == "{":
+            buf.append("${")
+            i += 2
+            depth = 1
+            while i < n and depth > 0:
+                c = cmd[i]
+                buf.append(c)
+                if c == "\\" and i + 1 < n and i + 1 < n:
+                    i += 1
+                    buf.append(cmd[i])
+                elif c == "{":
+                    depth += 1
+                elif c == "}":
+                    depth -= 1
+                i += 1
+        elif cmd.startswith(("&&", "||", "$("), i):
+            segs.append("".join(buf))
+            buf.clear()
+            i += 2
+        elif ch in ";|\n`(){}":
+            segs.append("".join(buf))
+            buf.clear()
+            i += 1
+        elif ch == "&" and not (i > 0 and cmd[i - 1] in "<>") and not (i + 1 < n and cmd[i + 1] == ">"):
+            segs.append("".join(buf))
+            buf.clear()
+            i += 1
+        else:
+            buf.append(ch)
+            i += 1
+    if buf:
+        segs.append("".join(buf))
+    return segs
+
+
+def _shell_tokenize(seg: str) -> list[tuple[str, bool]]:
+    """Tokenize one shell segment respecting quotes/escapes and splitting redirection operators."""
+    tokens: list[tuple[str, bool]] = []
+    buf: list[str] = []
+    in_sq = in_dq = had_quote = False
+    i, n = 0, len(seg)
+
+    def flush() -> None:
+        nonlocal had_quote
+        if buf or had_quote:
+            tokens.append(("".join(buf), had_quote))
+            buf.clear()
+            had_quote = False
+
+    while i < n:
+        ch = seg[i]
+        if in_sq:
+            if ch == "'":
+                in_sq = False
+            else:
+                buf.append(ch)
+            i += 1
+        elif in_dq:
+            if ch == "\\" and i + 1 < n:
+                nxt = seg[i + 1]
+                buf.append(nxt if nxt in ('"', "\\", "$", "`") else "\\" + nxt)
+                i += 2
+            elif ch == '"':
+                in_dq = False
+                i += 1
+            else:
+                buf.append(ch)
+                i += 1
+        elif ch in " \t\r\n":
+            flush()
+            i += 1
+        elif ch == "\\" and i + 1 < n:
+            buf.append(seg[i + 1])
+            i += 2
+        elif ch == "'":
+            in_sq = True
+            had_quote = True
+            i += 1
+        elif ch == '"':
+            in_dq = True
+            had_quote = True
+            i += 1
+        elif ch in "<>" or (ch.isdigit() and i + 1 < n and seg[i + 1] in "<>") or (ch == "&" and i + 1 < n and seg[i + 1] == ">"):
+            flush()
+            j = i + 1
+            while j < n and seg[j] in "<>&|":
+                j += 1
+            tokens.append((seg[i:j], False))
+            i = j
+        else:
+            buf.append(ch)
+            i += 1
+    flush()
+    return tokens
+
+
+_HEADLESS_VALUE_FLAGS = {
+    "-C", "-m", "-s", "-c", "-p", "-i", "-o", "--cd", "--model", "--sandbox", "--config",
+    "--profile", "--image", "--output-last-message", "--add-dir", "--color",
+}
+
+
+def _strip_heredocs(cmd: str) -> str:
+    """Drop POSIX heredoc bodies strictly using full-line delimiters (`<<-` allows leading tabs only)."""
+    op_rx = re.compile(r"""(?<!<)<<(?!<)(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|([A-Za-z0-9_.-]+))""")
+    lines = cmd.split("\n")
+    out: list[str] = []
+    i, n = 0, len(lines)
+    in_sq = in_dq = False
+    while i < n:
+        line = lines[i]
+        pending: list[tuple[str, str]] = []
+        buf: list[str] = []
+        j, m = 0, len(line)
+        while j < m:
+            ch = line[j]
+            if in_sq:
+                buf.append(ch)
+                if ch == "'":
+                    in_sq = False
+                j += 1
+            elif in_dq:
+                if ch == "\\" and j + 1 < m:
+                    buf.append(line[j:j + 2])
+                    j += 2
+                else:
+                    buf.append(ch)
+                    if ch == '"':
+                        in_dq = False
+                    j += 1
+            elif ch == "\\" and j + 1 < m:
+                buf.append(line[j:j + 2])
+                j += 2
+            elif ch == "'":
+                in_sq = True
+                buf.append(ch)
+                j += 1
+            elif ch == '"':
+                in_dq = True
+                buf.append(ch)
+                j += 1
+            elif ch == "<":
+                hm = op_rx.match(line, j)
+                if hm:
+                    dash = hm.group(1)
+                    delim = hm.group(2) or hm.group(3) or hm.group(4) or ""
+                    if delim:
+                        pending.append((dash, delim))
+                    buf.append(" ")
+                    j = hm.end()
+                    continue
+                buf.append(ch)
+                j += 1
+            else:
+                buf.append(ch)
+                j += 1
+        out.append("".join(buf))
+        i += 1
+        for dash, delim in pending:
+            while i < n:
+                body_line = lines[i].rstrip("\r")
+                i += 1
+                cand = body_line.lstrip("\t") if dash == "-" else body_line
+                if cand == delim:
+                    break
+    return "\n".join(out)
+
+
+def _shell_skill_reads(raw_seg: str) -> list[str]:
+    """Return skill slugs referenced as exact input file arguments of a read command segment."""
+    tokens = _shell_tokenize(raw_seg)
+    slugs: list[str] = []
+    idx = 0
+    while idx < len(tokens):
+        tok, is_q = tokens[idx]
+        if not is_q and (re.match(r"^[A-Za-z_]\w*=", tok) or tok in PREFIX_WORDS):
+            idx += 1
+            if not is_q and tok == "timeout" and idx < len(tokens):
+                idx += 1
+            continue
+        break
+    cmd_name = ""
+    if idx < len(tokens):
+        cmd_name = os.path.basename(tokens[idx][0])
+        idx += 1  # skip command token itself (cat, head, tail, sed, bat, nl)
+    is_sed = cmd_name == "sed"
+    saw_sed_script = False
+    skip_next = False
+    while idx < len(tokens):
+        tok, is_q = tokens[idx]
+        idx += 1
+        if skip_next:
+            skip_next = False
+            continue
+        if not is_q:
+            if _OUT_REDIR_TOK.match(tok) or tok in ("<<<", "<<", "-o", "--out", "--output"):
+                skip_next = True
+                continue
+            if tok == "<":
+                continue
+            if is_sed and tok in ("-e", "--expression", "-f", "--file"):
+                saw_sed_script = True
+                skip_next = True
+                continue
+            if is_sed and (tok.startswith(("--expression=", "--file=")) or (len(tok) > 2 and tok[:2] in ("-e", "-f"))):
+                saw_sed_script = True
+                continue
+            if tok.startswith("-"):
+                continue
+        if is_sed and not saw_sed_script:
+            saw_sed_script = True
+            continue
+        m_sk = SKILL_PATH_RX.search(tok.replace("\\", "/"))
+        if m_sk:
+            slugs.append(m_sk.group(1))
+    return slugs
+
+
+def _unwrap_shell_c(raw_seg: str) -> str | None:
+    """Return the script string passed to `bash|zsh|sh -*c ...`, allowing flags, trailing args and redirections."""
+    tokens = _shell_tokenize(raw_seg)
+    idx = 0
+    while idx < len(tokens):
+        tok, is_q = tokens[idx]
+        if not is_q and (re.match(r"^[A-Za-z_]\w*=", tok) or tok in PREFIX_WORDS):
+            idx += 1
+            if not is_q and tok == "timeout" and idx < len(tokens):
+                idx += 1
+            continue
+        break
+    if idx >= len(tokens):
+        return None
+    cmd_tok, cmd_q = tokens[idx]
+    if cmd_q or os.path.basename(cmd_tok) not in ("bash", "zsh", "sh"):
+        return None
+    idx += 1
+    skip_next = False
+    c_mode = False
+    while idx < len(tokens):
+        tok, is_q = tokens[idx]
+        idx += 1
+        if skip_next:
+            skip_next = False
+            continue
+        if not is_q and (_OUT_REDIR_TOK.match(tok) or tok in ("<", "<<", "<<<")):
+            skip_next = True
+            continue
+        if c_mode:
+            return tok
+        if not is_q:
+            if tok == "--":
+                return None
+            if tok in ("-o", "+o", "-O", "+O"):
+                skip_next = True
+                continue
+            if tok.startswith("-") and not tok.startswith("--"):
+                if "c" in tok[1:]:
+                    c_mode = True
+                continue
+            if tok.startswith("--"):
+                continue
+        return None
+    return None
+
+
+def _command_segments(cmd: str, depth: int = 0) -> list[tuple[list[str], str]]:
+    """Return (peeled_tokens, raw_segment) pairs with heredocs, comments, and quoted splits handled safely."""
+    cmd = _strip_heredocs(cmd)
+    cmd = _strip_shell_comments(cmd)
+    segs: list[tuple[list[str], str]] = []
+    for raw_seg in _split_shell_segments(cmd):
+        if depth < 3:
+            inner = _unwrap_shell_c(raw_seg)
+            if inner is not None:
+                segs.extend(_command_segments(inner, depth + 1))
+                continue
+        toks = peel(_collapse_quotes(raw_seg).split())
+        if toks:
+            segs.append((toks, raw_seg))
+    return segs
+
+
 def command_heads(cmd: str) -> list[list[str]]:
     """Token lists, one per command in a shell string, wrappers peeled; quoted text and heredocs dropped
     (except the script of `bash -c '...'`, which is unwrapped first)."""
-    cmd = SHELL_C.sub(lambda m: "\n" + (m.group(1) if m.group(1) is not None else m.group(2)) + "\n", HEREDOC.sub(" ", cmd))
-    cmd = QUOTED.sub("''", cmd)
-    return [t for t in (peel(seg.split()) for seg in SEGMENT.split(cmd)) if t]
+    return [toks for toks, _ in _command_segments(cmd)]
 
 
-def shell_command(r: dict, cmd) -> None:
+def _segment_args(raw_seg: str) -> list[tuple[str, bool]]:
+    args_only: list[tuple[str, bool]] = []
+    skip_next = False
+    for tok, is_q in _shell_tokenize(raw_seg):
+        if skip_next:
+            skip_next = False
+            continue
+        if not is_q and (_OUT_REDIR_TOK.match(tok) or tok in ("<", "<<", "<<<")):
+            skip_next = True
+            continue
+        args_only.append((tok, is_q))
+    return args_only
+
+
+def _headless_context(args_only: list[tuple[str, bool]]) -> tuple[int, bool]:
+    idx = 0
+    while idx < len(args_only):
+        tok, is_q = args_only[idx]
+        if not is_q and (re.match(r"^[A-Za-z_]\w*=", tok) or tok in PREFIX_WORDS):
+            idx += 1
+            continue
+        break
+    sideby_target = ""
+    if idx + 3 < len(args_only) and args_only[idx][0] == "sideby" and args_only[idx + 1][0] == "run":
+        for j in range(idx + 2, len(args_only)):
+            if not args_only[j][1] and args_only[j][0] == "--":
+                sideby_target = " ".join(t for t, _ in args_only[idx + 2:j])
+                idx = j + 1
+                break
+    is_codex_cli = (
+        (idx < len(args_only) and os.path.basename(args_only[idx][0]) == "codex")
+        or "codex" in sideby_target.lower()
+    )
+    return idx, is_codex_cli
+
+
+def _exec_subcmd(args_only: list[tuple[str, bool]], idx: int) -> str | None:
+    for k in range(idx, len(args_only)):
+        tok, _ = args_only[k]
+        if tok in ("exec", "e") and (k == idx or (k == idx + 1 and os.path.basename(args_only[idx][0]) == "codex")):
+            j = k + 1
+            skip_val = False
+            while j < len(args_only):
+                sub, _ = args_only[j]
+                j += 1
+                if skip_val:
+                    skip_val = False
+                    continue
+                if sub in _HEADLESS_VALUE_FLAGS:
+                    skip_val = True
+                    continue
+                if sub.startswith("-"):
+                    continue
+                return sub
+    return None
+
+
+def _is_resumed_headless(args_only: list[tuple[str, bool]]) -> bool:
+    idx, is_codex_cli = _headless_context(args_only)
+    resume_flags = ("--resume", "--continue", "-r") if is_codex_cli else ("--resume", "--continue", "-r", "-c")
+    for k in range(idx, len(args_only)):
+        tok, is_q = args_only[k]
+        if not is_q and (tok in resume_flags or tok.startswith("--resume=")):
+            return True
+    sub = _exec_subcmd(args_only, idx)
+    return sub in ("resume", "fork")
+
+
+def _has_headless_review_intent(args_only: list[tuple[str, bool]], is_direct_rev: bool) -> bool:
+    if is_direct_rev:
+        return True
+    text = " ".join(tok for tok, _ in args_only)
+    return bool(HEADLESS_REVIEW_RX.search(text) or (REVIEW_PROMPT_RX.search(text) and REVIEW_RO_RX.search(text)))
+
+
+def _add_rev_reason(r: dict, key: str) -> None:
+    reasons = r.setdefault("_rev_reasons", set())
+    reasons.add(key)
+    r["_fresh_review"] = True
+
+
+def fail_tool_call(r: dict, call_id: str | None) -> None:
+    if not call_id:
+        return
+    reasons = r.get("_rev_reasons")
+    if isinstance(reasons, set):
+        reasons.discard(f"call:{call_id}")
+        if not reasons:
+            r.pop("_fresh_review", None)
+
+
+def shell_command(r: dict, cmd, call_id: str | None = None) -> None:
     if isinstance(cmd, list):
         parts = [str(x) for x in cmd]
-        # ["bash", "-lc", "pytest -q"] -> the script itself
-        cmd = parts[-1] if len(parts) >= 3 and os.path.basename(parts[0]) in ("bash", "zsh", "sh") \
-            and parts[1].startswith("-") and "c" in parts[1] else " ".join(parts)
+        extracted = None
+        if len(parts) >= 3 and os.path.basename(parts[0]) in ("bash", "zsh", "sh"):
+            j = 1
+            while j < len(parts):
+                pt = parts[j]
+                if pt == "--":
+                    break
+                if pt in ("-o", "+o", "-O", "+O"):
+                    j += 2
+                    continue
+                if pt.startswith("-") and not pt.startswith("--") and "c" in pt[1:]:
+                    if j + 1 < len(parts):
+                        extracted = parts[j + 1]
+                    break
+                if pt.startswith("-"):
+                    j += 1
+                    continue
+                break
+        cmd = extracted if extracted is not None else " ".join(parts)
     if not isinstance(cmd, str) or not cmd:
         return
     found = set()
-    if OWN_RUN.search(cmd[:4000]):
+    snippet = cmd[:4000]
+    clean = _strip_shell_comments(snippet)
+    if OWN_RUN.search(clean):
         r["self_audit"] = True
-    for toks in command_heads(cmd[:4000]):
+    segs = _command_segments(clean)
+    seen_skills: set[str] = set()
+    for toks, raw_seg in segs:
         head = " ".join(toks)
         for k, rx in HEAD_TAGS.items():
             if k not in found and rx.match(head):
                 found.add(k)
         if EXPLORE_HEAD.match(head):
             r["explore"] += 1
+        if FILE_READ_HEAD.match(head):
+            for slug in _shell_skill_reads(raw_seg):
+                if slug not in seen_skills:
+                    seen_skills.add(slug)
+                    _record_skill(r, slug)
+        is_seg_headless = bool(HEAD_TAGS["headless"].match(head))
+        args_only = _segment_args(raw_seg) if is_seg_headless else []
+        idx_h = _headless_context(args_only)[0] if args_only else 0
+        is_exec_review = bool(args_only and _exec_subcmd(args_only, idx_h) == "review")
+        is_seg_direct_rev = is_exec_review or bool(re.match(r"^(?:codex review|(?:\S+\s+)?review-loop\.mjs)\b", head))
+        if is_seg_headless or is_seg_direct_rev:
+            if not args_only:
+                args_only = _segment_args(raw_seg)
+            if not _is_resumed_headless(args_only) and _has_headless_review_intent(args_only, is_seg_direct_rev):
+                _add_rev_reason(r, f"call:{call_id}" if call_id else "shell")
         if HEAD_TAGS["screenshot"].match(head) or any(t in OUTPUT_FLAGS for t in toks):
             r["_images"].update(os.path.basename(t) for t in toks if t.lower().endswith(IMAGE_EXT))
     for k in found:
@@ -254,7 +807,36 @@ def parse_args(args) -> dict:
     return args if isinstance(args, dict) else {}
 
 
-def tool_call(r: dict, name: str, args) -> None:
+def _is_isolated_subagent(name: str, args: dict, stype: str) -> bool:
+    """True only when a spawned subagent starts without inheriting parent conversation context."""
+    if stype.strip().lower() == "fork":
+        return False
+    fork_val = args.get("fork")
+    if isinstance(fork_val, bool):
+        if fork_val:
+            return False
+    elif isinstance(fork_val, str) and fork_val.strip().lower() not in ("", "false", "0", "none"):
+        return False
+    if name in ("spawn_agent", "spawn_subagent"):
+        if "task_name" in args or "target_name" in args:
+            # Codex multi_agents_v2 rejects fork_context and fork_turns:"0"; only fork_turns="none" is isolated.
+            if "fork_context" in args:
+                return False
+            ft = args.get("fork_turns")
+            return isinstance(ft, str) and ft.strip().lower() == "none"
+        # Codex v1 rejects fork_turns; isolated only when fork_context is omitted or False.
+        if "fork_turns" in args:
+            return False
+        return args.get("fork_context") in (None, False)
+    fc = args.get("fork_context")
+    if fc is True or (isinstance(fc, str) and fc.strip().lower() == "true"):
+        return False
+    if "fork_turns" in args and args.get("fork_turns") is not None:
+        return str(args.get("fork_turns")).strip().lower() == "none"
+    return True
+
+
+def tool_call(r: dict, name: str, args, call_id: str | None = None) -> None:
     """Count one tool call; tag shell commands, edits, exploration, screenshots and worktrees."""
     r["tools"][name] += 1
     args = parse_args(args)
@@ -274,23 +856,49 @@ def tool_call(r: dict, name: str, args) -> None:
     if name in ("Agent", "Task"):
         r["tools"]["Agent:" + str(args.get("subagent_type", "general"))[:30]] += 1
     elif name == "invoke_subagent":
-        r["tools"]["Agent:" + str(args.get("TypeName") or "general")[:30]] += 1
+        sub_specs = [x for x in (args.get("Subagents") or []) if isinstance(x, dict)] or [args]
+        for spec in sub_specs:
+            r["tools"]["Agent:" + str(spec.get("TypeName") or "general")[:30]] += 1
+    if name in ("Agent", "Task", "invoke_subagent", "spawn_agent", "spawn_subagent"):
+        spec_list = (
+            ([x for x in (args.get("Subagents") or []) if isinstance(x, dict)] or [args])
+            if name == "invoke_subagent" else [args]
+        )
+        for spec in spec_list:
+            stype = str(spec.get("subagent_type") or spec.get("TypeName") or spec.get("Role")
+                        or spec.get("agent_type") or spec.get("role") or "")
+            sprompt = str(spec.get("prompt") or spec.get("Prompt") or spec.get("message") or "")
+            if _is_isolated_subagent(name, spec, stype) and (
+                REVIEW_AGENT_RX.search(stype) or (REVIEW_PROMPT_RX.search(sprompt) and REVIEW_RO_RX.search(sprompt))
+            ):
+                _add_rev_reason(r, f"call:{call_id}" if call_id else "subagent")
     if name in SHELL_TOOLS:
-        shell_command(r, args.get("command") or args.get("cmd") or args.get("CommandLine") or args.get("_raw"))
+        shell_command(r, args.get("command") or args.get("cmd") or args.get("CommandLine") or args.get("_raw"),
+                      call_id=call_id)
     elif name == "apply_patch":
         r["_edited"].update(patch_files(str(args.get("_raw") or args.get("input") or args.get("patch") or "")))
     if name == "EnterWorktree":
         r["tools"]["bash:worktree"] += 1
-    target = str(args.get("file_path") or args.get("path") or args.get("Path") or args.get("target_file")
-                 or args.get("notebook_path") or "")
+    target = str(args.get("file_path") or args.get("path") or args.get("Path") or args.get("AbsolutePath")
+                 or args.get("TargetFile") or args.get("target_file") or args.get("notebook_path") or "")
     if name in EDIT_TOOLS and target:
         r["_edited"].add(target)
     if name in EXPLORE_TOOLS:
         r["explore"] += 1
+        if name not in EDIT_TOOLS and target:
+            norm_t = target.replace("\\", "/")
+            m_sk = SKILL_PATH_RX.search(norm_t)
+            if m_sk:
+                _record_skill(r, m_sk.group(1))
+            elif args.get("IsSkillFile") is True and os.path.basename(norm_t) == "SKILL.md":
+                slug = os.path.basename(os.path.dirname(norm_t))
+                if re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$", slug):
+                    _record_skill(r, slug)
     if is_screenshot_call(name, args):
         r["tools"]["bash:screenshot"] += 1
         r["_images"].update(os.path.basename(str(v)) for k, v in args.items()
-                            if k in ("path", "Path", "filePath", "file_path", "filename", "savePath", "output")
+                            if k in ("path", "Path", "AbsolutePath", "TargetFile", "filePath", "file_path",
+                                     "filename", "savePath", "output")
                             and str(v).lower().endswith(IMAGE_EXT))
     elif target.lower().endswith(IMAGE_EXT) and os.path.basename(target) in r["_images"]:
         r["tools"]["bash:screenshot"] += 1  # reading back an image this session produced
@@ -317,7 +925,7 @@ def js_call_args(code: str, start: int) -> dict:
     return {k: js_string(v) for k, v in JS_KV.findall(seg)}
 
 
-def codex_code_cell(r: dict, code: str) -> None:
+def codex_code_cell(r: dict, code: str, call_id: str | None = None) -> None:
     """Codex code mode: one `exec` call runs JS that calls tools.<name>(...). Each nested call goes through
     tool_call, so shell tags, exploration, edits and screenshots are counted as for a direct call."""
     calls = list(JS_TOOL.finditer(code))
@@ -328,7 +936,7 @@ def codex_code_cell(r: dict, code: str) -> None:
         name, args = m.group(1), js_call_args(code, m.end())
         if name == "apply_patch":
             args = {"_raw": code}
-        tool_call(r, name, args)
+        tool_call(r, name, args, call_id=call_id)
 
 
 def new_row(host: str, path: str) -> dict:
@@ -336,7 +944,8 @@ def new_row(host: str, path: str) -> dict:
                 start=None, end=None, prompts=0, prompt_chars=0, corrections=0, compactions=0, interrupts=0,
                 denials=0, tools=collections.Counter(), cmds=collections.Counter(), efforts=collections.Counter(),
                 models=collections.Counter(), modes=collections.Counter(), corr_cats=collections.Counter(),
-                explore=0, shape=None, first_done_when=False, _edited=set(), _images=set(), _pre_edit=set())
+                explore=0, shape=None, first_done_when=False, _edited=set(), _images=set(), _pre_edit=set(),
+                _rev_reasons=set())
 
 
 def add_prompt(r: dict, s: str) -> None:
@@ -351,6 +960,8 @@ def add_prompt(r: dict, s: str) -> None:
         head = s.lstrip()
         if (SELF_MARKER and head.startswith(SELF_MARKER)) or OWN_RUN.search(head[:400]):
             r["self_audit"] = True
+        if re.match(r"^/(?:[\w.-]+:)?code-review(?:\s|$)", head):
+            _add_rev_reason(r, "prompt:code-review")
     if CORRECT.search(s[:400]):
         r["corrections"] += 1
         r["corr_cats"][next((k for k, rx in CORR_CATS.items() if rx.search(s[:400])), "other")] += 1
@@ -370,9 +981,22 @@ def finish(r: dict) -> dict:
     `repo` is the reduced repository label; `cwd_id` and `repo_id` are short hashes of the full working
     directory and repository identity, so equal names in different places stay apart."""
     edited = r.pop("_edited", ()) or ()
-    r["edited_files"] = len(edited)
+    cwd_raw = r.get("cwd")
+    cwd_exp = os.path.expanduser(str(cwd_raw)) if cwd_raw else None
+    norm_edited = set()
+    for f in edited:
+        p = os.path.expanduser(str(f)).strip()
+        if not p:
+            continue
+        if cwd_exp and not os.path.isabs(p):
+            p = os.path.join(cwd_exp, p)
+        norm_edited.add(os.path.normpath(p))
+    r["edited_files"] = len(norm_edited)
     r.pop("_images", None)
     r.pop("_edit_seen", None)
+    r.pop("_rev_reasons", None)
+    if r.pop("_fresh_review", False):
+        r["fresh_review"] = True
     r["pre_edit"] = sorted(r.pop("_pre_edit", ()) or ())[:20]
     cwd = r.get("cwd")
     if cwd:
@@ -559,7 +1183,7 @@ def claude(path: str) -> dict:
                     r["models"][msg["model"]] += 1
                 for b in msg.get("content") or []:
                     if isinstance(b, dict) and b.get("type") == "tool_use":
-                        tool_call(r, b.get("name", ""), b.get("input") or {})
+                        tool_call(r, b.get("name", ""), b.get("input") or {}, call_id=b.get("id"))
                 continue
             if d.get("isCompactSummary") or d.get("isMeta"):
                 continue
@@ -568,8 +1192,11 @@ def claude(path: str) -> dict:
                 for b in c:
                     if isinstance(b, dict) and b.get("type") == "tool_result":
                         txt = json.dumps(b.get("content"), ensure_ascii=False)[:300]
-                        if "user doesn't want to proceed" in txt or ("permission" in txt and "denied" in txt):
+                        denied = "user doesn't want to proceed" in txt or ("permission" in txt and "denied" in txt)
+                        if denied:
                             r["denials"] += 1
+                        if b.get("is_error") is True or denied:
+                            fail_tool_call(r, b.get("tool_use_id"))
             s = claude_human_text(c)
             if s is None:
                 continue
@@ -578,17 +1205,20 @@ def claude(path: str) -> dict:
                 continue
             m = CMD.search(s)
             if m:
-                r["cmds"][m.group(1)] += 1
+                cmd_name = m.group(1)
+                r["cmds"][cmd_name] += 1
                 if not r.get("_edit_seen"):
-                    r["_pre_edit"].add("cmd:" + m.group(1)[:40])
-                if m.group(1) == "compact":
+                    r["_pre_edit"].add("cmd:" + cmd_name[:40])
+                if cmd_name == "code-review" or cmd_name.endswith(":code-review"):
+                    _add_rev_reason(r, "cmd:code-review")
+                if cmd_name == "compact":
                     a = CMD_ARGS.search(s)
                     if a and a.group(1).strip():
                         r["compact_focus"] = r.get("compact_focus", 0) + 1  # /compact <what to keep>
                     if last_asst is not None:
                         compact_at, by_user = epoch(iso(d.get("timestamp"))) or compact_at, True
                 if r["prompts"] == 0 and "started_by" not in r:
-                    r["started_by"] = m.group(1)  # /clear and /new open a fresh transcript
+                    r["started_by"] = cmd_name  # /clear and /new open a fresh transcript
                 continue
             now = epoch(iso(d.get("timestamp")))
             if gap and last_asst is not None and now is not None and now - last_asst >= gap:
@@ -622,6 +1252,34 @@ def claude(path: str) -> dict:
 CODEX_HUMAN = ("codex-tui", "codex_cli_rs", "codex_vscode", "Codex Desktop", "codex_work_desktop")
 # Script, SDK and host-delegation originators; any other originator is "unknown", as for Claude.
 CODEX_HEADLESS = ("codex_exec", "codex_sdk_ts", "codex_sdk_py", "Claude Code")
+
+
+_CODEX_ERR_PREFIX = re.compile(
+    r"(?is)^\s*(?:error\s*:|failed\b|invalid\b|unknown field\b|missing field\b|unsupported\b|permission denied|rejected\b)"
+)
+
+
+def _codex_call_failed(p: dict) -> bool:
+    if p.get("status") in ("failed", "error", "incomplete"):
+        return True
+    out = p.get("output")
+    if isinstance(out, dict):
+        return out.get("is_error") is True or out.get("success") is False or bool(out.get("error"))
+    if isinstance(out, str):
+        txt = out.strip()
+        if txt.startswith("{"):
+            try:
+                loaded = json.loads(txt)
+                if isinstance(loaded, dict):
+                    return (
+                        loaded.get("is_error") is True
+                        or loaded.get("success") is False
+                        or bool(loaded.get("error"))
+                    )
+            except ValueError:
+                pass
+        return bool(_CODEX_ERR_PREFIX.match(txt) or re.search(r"Process exited with code (?!0\b)\d+", txt))
+    return False
 
 
 def codex(path: str) -> dict:
@@ -674,9 +1332,19 @@ def codex(path: str) -> dict:
                     r["compactions"] += 1
             elif t == "response_item" and p.get("type") == "custom_tool_call" and p.get("name") == "exec" \
                     and isinstance(p.get("input"), str):
-                codex_code_cell(r, p["input"])
+                cid = p.get("call_id") or p.get("id")
+                codex_code_cell(r, p["input"], call_id=cid)
+                if p.get("status") in ("failed", "error", "incomplete"):
+                    fail_tool_call(r, cid)
             elif t == "response_item" and p.get("type") in ("function_call", "custom_tool_call", "local_shell_call"):
-                tool_call(r, p.get("name") or p.get("type", ""), p.get("arguments") or p.get("input") or p.get("action") or "")
+                cid = p.get("call_id") or p.get("id")
+                tool_call(r, p.get("name") or p.get("type", ""),
+                          p.get("arguments") or p.get("input") or p.get("action") or "", call_id=cid)
+                if p.get("status") in ("failed", "error", "incomplete"):
+                    fail_tool_call(r, cid)
+            elif t == "response_item" and p.get("type") in ("function_call_output", "custom_tool_call_output"):
+                if _codex_call_failed(p):
+                    fail_tool_call(r, p.get("call_id"))
             elif t == "response_item" and p.get("type") == "message" and p.get("role") == "user":
                 txt = "\n".join(b.get("text", "") for b in p.get("content") or [] if isinstance(b, dict)).strip()
                 if txt and not txt.startswith(CODEX_INJECTED):
@@ -815,9 +1483,13 @@ def workbuddy(path: str) -> dict:
                 model = (x.get("providerData") or {}).get("model")
                 if model:
                     r["models"][model] += 1
-                tool_call(r, x.get("name", ""), x.get("arguments") or "")
-            elif t == "function_call_result" and x.get("status") in ("cancelled", "canceled", "rejected", "denied"):
-                r["denials" if x.get("status") in ("rejected", "denied") else "interrupts"] += 1
+                tool_call(r, x.get("name", ""), x.get("arguments") or "", call_id=x.get("call_id") or x.get("id"))
+            elif t == "function_call_result":
+                st = x.get("status")
+                if st in ("cancelled", "canceled", "rejected", "denied"):
+                    r["denials" if st in ("rejected", "denied") else "interrupts"] += 1
+                if st in ("cancelled", "canceled", "rejected", "denied", "error", "failed") or x.get("is_error"):
+                    fail_tool_call(r, x.get("call_id") or x.get("id"))
             elif t == "message" and x.get("role") == "user":
                 c = x.get("content")
                 blocks = c if isinstance(c, list) else [{"type": "input_text", "text": str(c or "")}]
@@ -851,7 +1523,7 @@ AGY_STRIP_SYS = re.compile(
 AGY_SLASH_CMD = re.compile(r"^/([A-Za-z][\w:.-]*)(?:\s+(.*))?$", re.S)
 AGY_KNOWN_CMDS = {
     "goal", "plan", "compact", "clear", "new", "reset", "help", "status", "model", "models",
-    "mcp", "plugin", "plugins", "resume", "review", "init", "exit", "quit",
+    "mcp", "plugin", "plugins", "skills", "agents", "hooks", "resume", "review", "init", "exit", "quit",
     "boost", "teamwork", "learn", "schedule", "browser", "grill-me", "gp",
 }
 _AGY_DB_CACHE: dict[tuple[str, float], dict[str, tuple[list[str], str | None]]] = {}
@@ -863,14 +1535,11 @@ def _agy_installed_skills() -> set[str]:
     home = os.path.expanduser("~")
     if _AGY_SKILLS_CACHE and _AGY_SKILLS_CACHE[0] == home:
         return _AGY_SKILLS_CACHE[1]
-    slugs: set[str] = set()
-    for base in (
-        os.path.join(home, ".gemini", "config", "skills"),
-        os.path.join(home, ".agents", "skills"),
-        os.path.join(home, ".claude", "skills"),
-    ):
+    slugs: set[str] = set(agy_personal_skills(os.path.join(home, ".gemini")).keys())
+    for base in (os.path.join(home, ".agents", "skills"), os.path.join(home, ".claude", "skills")):
         for p in glob.glob(os.path.join(base, "*", "SKILL.md")):
-            slugs.add(os.path.basename(os.path.dirname(p)))
+            if os.path.isfile(p):
+                slugs.add(os.path.basename(os.path.dirname(p)))
     _AGY_SKILLS_CACHE = (home, slugs)
     return slugs
 
@@ -953,6 +1622,23 @@ def _is_temp_dir(p: str) -> bool:
 def _pick_agy_workspace(candidates: list[str], edited: set[str]) -> str | None:
     # Never promote an Antigravity/Claude scratchpad folder into a workspace/repository identity.
     pool = [os.path.expanduser(c) for c in candidates if c and not _is_scratchpad_path(c)]
+    if not pool and edited:
+        seen_roots: set[str] = set()
+        for e in sorted(x for x in edited if isinstance(x, str) and x):
+            p = os.path.normpath(os.path.expanduser(e))
+            if not os.path.isabs(p) or _is_scratchpad_path(p) or _is_temp_dir(p):
+                continue
+            cur = p if os.path.isdir(p) else os.path.dirname(p)
+            while cur and cur not in ("/", HOME):
+                if os.path.exists(os.path.join(cur, ".git")):
+                    if cur not in seen_roots:
+                        seen_roots.add(cur)
+                        pool.append(cur)
+                    break
+                parent = os.path.dirname(cur)
+                if parent == cur:
+                    break
+                cur = parent
     if not pool:
         return None
     if edited:
@@ -962,12 +1648,14 @@ def _pick_agy_workspace(candidates: list[str], edited: set[str]) -> str | None:
             if any(e == w or e.startswith(w.rstrip(os.sep) + os.sep) for e in norm_edits)
         ]
         if matched:
-            return max(
+            return min(
                 matched,
                 key=lambda w: (
-                    sum(1 for e in norm_edits if e == w or e.startswith(w.rstrip(os.sep) + os.sep)),
-                    not _is_temp_dir(w),
-                    os.path.exists(os.path.join(w, ".git")),
+                    -sum(1 for e in norm_edits if e == w or e.startswith(w.rstrip(os.sep) + os.sep)),
+                    _is_temp_dir(w),
+                    not os.path.exists(os.path.join(w, ".git")),
+                    -len(os.path.normpath(w).rstrip(os.sep).split(os.sep)),
+                    w,
                 ),
             )
     non_tmp = [c for c in pool if not _is_temp_dir(c)]
@@ -990,6 +1678,21 @@ def _agy_text(content) -> str:
                 parts.append(str(b.get("text") or b.get("content") or ""))
         return "\n".join(parts)
     return ""
+
+
+def _unquote_agy_val(val):
+    if isinstance(val, str):
+        s = val.strip()
+        if (len(s) >= 2 and s[0] == '"' and s[-1] == '"') or (s.startswith(("{", "[")) and s.endswith(("}", "]"))):
+            try:
+                return _unquote_agy_val(json.loads(s))
+            except ValueError:
+                return val
+    elif isinstance(val, dict):
+        return {k: _unquote_agy_val(v) for k, v in val.items()}
+    elif isinstance(val, list):
+        return [_unquote_agy_val(v) for v in val]
+    return val
 
 
 def agy(path: str) -> dict:
@@ -1049,13 +1752,14 @@ def agy(path: str) -> dict:
                 saw_user_input = True
                 text = _agy_text(d.get("content"))
                 m_req = AGY_USER_REQ.search(text)
-                trusted_meta_cmds: set[str] = set()
+                trusted_slash_cmds: set[str] = set()
+                trusted_skill_cmds: set[str] = set()
                 if m_req:
                     # Only parse host-injected <ADDITIONAL_METADATA> outside <USER_REQUEST>, never pasted user text.
                     host_envelope = AGY_USER_REQ.sub("", text)
                     for mb in AGY_META_BLOCK.findall(host_envelope):
-                        trusted_meta_cmds.update(AGY_META_SLASH.findall(mb))
-                        trusted_meta_cmds.update(AGY_META_SKILL.findall(mb))
+                        trusted_slash_cmds.update(AGY_META_SLASH.findall(mb))
+                        trusted_skill_cmds.update(AGY_META_SKILL.findall(mb))
                     saw_user_request = True
                     s = m_req.group(1).strip()
                 else:
@@ -1068,21 +1772,31 @@ def agy(path: str) -> dict:
                     continue
                 m_cmd = AGY_SLASH_CMD.match(s)
                 token0 = s.split(None, 1)[0] if s else ""
+                cmd_cand = m_cmd.group(1) if m_cmd else ""
+                ws_skills: set[str] = set()
+                if m_cmd and "/" not in token0[1:] and cmd_cand not in known_skills:
+                    ws_skills = set(agy_workspace_skills(db_ws + sys_ws).keys())
+                all_skills = known_skills | ws_skills
                 is_known_cmd = bool(
                     m_cmd
                     and "/" not in token0[1:]
                     and (
-                        m_cmd.group(1) in trusted_meta_cmds
-                        or m_cmd.group(1).lower() in AGY_KNOWN_CMDS
-                        or m_cmd.group(1) in known_skills
+                        cmd_cand in trusted_slash_cmds
+                        or cmd_cand in trusted_skill_cmds
+                        or cmd_cand.lower() in AGY_KNOWN_CMDS
+                        or cmd_cand in all_skills
                     )
                 )
                 if is_known_cmd and m_cmd:
-                    cmd = m_cmd.group(1)
+                    cmd = cmd_cand
                     rest = (m_cmd.group(2) or "").strip()
                     r["cmds"][cmd] += 1
                     if not r.get("_edit_seen"):
                         r["_pre_edit"].add("cmd:" + cmd[:40])
+                    if (cmd in trusted_skill_cmds or cmd in all_skills) and cmd.lower() not in AGY_KNOWN_CMDS:
+                        _record_skill(r, cmd)
+                    if cmd == "code-review" or cmd.endswith(":code-review"):
+                        _add_rev_reason(r, "cmd:code-review")
                     if r["prompts"] == 0 and "started_by" not in r:
                         r["started_by"] = cmd
                     if cmd == "compact":
@@ -1101,7 +1815,10 @@ def agy(path: str) -> dict:
                         tname = tc.get("name") or ""
                         if tname == "finish":
                             saw_finish = True
-                        tool_call(r, tname, tc.get("args") or {})
+                        cid = tc.get("id") or tc.get("call_id")
+                        tool_call(r, tname, _unquote_agy_val(tc.get("args") or {}), call_id=cid)
+                        if tc.get("status") in ("error", "failed", "cancelled", "canceled", "rejected", "denied") or tc.get("error"):
+                            fail_tool_call(r, cid)
     r["cwd"] = _pick_agy_workspace(db_ws + sys_ws, r.get("_edited") or set())
     if r["end"] is None:
         for ts in sys_ts:

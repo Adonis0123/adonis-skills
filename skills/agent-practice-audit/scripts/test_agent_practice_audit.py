@@ -1799,7 +1799,7 @@ class AgyConfigScan(TmpCase):
 
         (gemini / "hooks" / "block.sh").write_text('#!/bin/sh\necho \'{"decision":"deny","reason":"blocked"}\'\n',
                                                  encoding="utf-8")
-        (gemini / "hooks" / "cont.sh").write_text('#!/bin/sh\necho \'{"decision":"continue"}\'\n',
+        (gemini / "hooks" / "cont.sh").write_text('#!/bin/sh\necho \'{"decision":"allow"}\'\n',
                                                 encoding="utf-8")
         (gemini / "config" / "hooks.json").write_text(json.dumps({
             "guard": {
@@ -1850,8 +1850,9 @@ class AgyConfigScan(TmpCase):
         self.assertFalse(s["deny_coverage"]["aws"])
 
         h = agy_cfg["hooks.json"]
-        self.assertEqual((h["hook_groups"], h["enabled_hook_groups"], h["hook_entries"], h["enforcing_hook_entries"]),
-                         (3, 2, 2, 1))
+        self.assertEqual((h["hook_groups"], h["enabled_hook_groups"], h["hook_entries"], h["enforcing_hook_entries"],
+                          h["blocking_stop_hooks"]),
+                         (3, 2, 2, 1, 0))
         self.assertEqual(h["enforcing_hook_topics"], ["secrets"])
         self.assertEqual(agy_cfg["mcp_config.json"], {"mcp_servers": 2})
         self.assertEqual(out["other_skills"]["agy"], 1)
@@ -1960,6 +1961,35 @@ class AgyAggregate(TmpCase):
         self.assertEqual(h["concepts_pct"]["ask_user"], 33.3)
         self.assertEqual(h["pct_session_bash_tags"]["test"], 33.3)
         self.assertEqual(h["agent_types_calls"], [["research", 1]])
+
+    def test_agy_unquotes_json_args_and_detects_local_checks(self):
+        r1 = EX.agy(write_jsonl(
+            self.tmp / ".gemini" / "antigravity-cli" / "brain" / "q1" / ".system_generated" / "logs" / "transcript.jsonl",
+            [agy_sys(), agy_user("check scripts", ts="2026-11-20T10:00:00Z"),
+             agy_planner([
+                 ("edit_file", {"Path": json.dumps("/w/app/a.py")}),
+                 ("run_command", {"CommandLine": json.dumps("zsh scripts/tests/demo.test.zsh")}),
+                 ("run_command", {"CommandLine": json.dumps("pnpm check")}),
+                 ("run_command", {"CommandLine": json.dumps("cat <<'EOF' | ego-browser screenshot /tmp/out.png\nEOF")}),
+                 ("run_command", json.dumps({"CommandLine": json.dumps("pytest -q")})),
+                 ("invoke_subagent", {"TypeName": json.dumps("research")}),
+             ], ts="2026-11-20T10:05:00Z")]))
+        self.assertEqual(r1["edited_files"], 1)
+        self.assertGreaterEqual(r1["tools"]["bash:test"], 2)
+        self.assertGreaterEqual(r1["tools"]["bash:lint"], 1)
+        self.assertGreaterEqual(r1["tools"]["bash:screenshot"], 1)
+        self.assertEqual(r1["tools"]["Agent:research"], 1)
+        self.assertNotIn('Agent:"research"', r1["tools"])
+
+        r2 = EX.agy(write_jsonl(
+            self.tmp / ".gemini" / "antigravity-cli" / "brain" / "q2" / ".system_generated" / "logs" / "transcript.jsonl",
+            [agy_sys(), agy_user("non-check commands", ts="2026-11-20T11:00:00Z"),
+             agy_planner([
+                 ("run_command", {"CommandLine": json.dumps("cat <<'EOF' | ego-browser nodejs\nconsole.log(1)\nEOF")}),
+                 ("run_command", {"CommandLine": json.dumps("cat <<'EOF' # ; pytest\nhi\nEOF")}),
+             ], ts="2026-11-20T11:01:00Z")]))
+        self.assertNotIn("bash:screenshot", r2["tools"])
+        self.assertNotIn("bash:test", r2["tools"])
 
 
 class AgyPracticesAllowlist(unittest.TestCase):

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updatedAt": "2026-11-11",
+  "updatedAt": "2026-11-29",
   "dimensions": {
     "ctx": {
       "en": "Context management",
@@ -317,9 +317,9 @@
           "fragment": "Whatever the scope, keep the enforced set small"
         }
       ],
-      "detect": "Config: hook_entries + deny_count per active setup.",
+      "detect": "Config: enforcing_hook_entries + deny_count per active setup.",
       "rule": {
-        "text": "Every hook entry plus every deny rule in the largest active setup. ok: <20; part: 20-39; no: >=40 (heuristic)",
+        "text": "Every blocking hook entry plus every deny rule in the largest active setup. ok: <20; part: 20-39; no: >=40 (heuristic)",
         "params": {
           "ok_below": 20,
           "no_from": 40
@@ -888,6 +888,47 @@
         "agree": 2,
         "total": 2,
         "checkedAt": "2026-11-11"
+      }
+    },
+    {
+      "id": "verify-fresh-review",
+      "dimension": "verify",
+      "title": "Use a fresh reviewer (/code-review or an isolated review subagent) that hasn't seen your conversation",
+      "title_zh": "用未看过原对话的独立审查者（/code-review 或全新上下文 subagent）复审",
+      "sources": [
+        {
+          "source": "cc-best-practices",
+          "page": "Claude Code best practices",
+          "url": "https://code.claude.com/docs/en/best-practices",
+          "quote": "/code-review reviews the diff in a fresh subagent that never saw your conversation.",
+          "fragment": "/code-review reviews the diff in a fresh subagent"
+        },
+        {
+          "source": "cc-best-practices",
+          "page": "Claude Code best practices",
+          "url": "https://code.claude.com/docs/en/best-practices",
+          "quote": "A fresh reviewer does help, because it hasn’t seen your reasoning, which is a different thing from delegating.",
+          "fragment": "because it hasn’t seen your reasoning"
+        }
+      ],
+      "detect": "Summary: cohorts.review (human coding sessions editing >=3 files that run /code-review, a non-forked review subagent starting its own context, or a separate headless review session; plain in-session /review and inline review skills excluded).",
+      "rule": {
+        "text": "Cohort: human coding sessions with >=3 edited files (>=10 in cohort). Fresh review = /code-review, a non-forked review subagent (fresh subagent context), or a separate headless review CLI call. Since fresh review is an optional option, ok: >=25%; part: >=5%; else na (cannot verify whether a separate review ran outside the session) (heuristic)",
+        "params": {
+          "min_edited_files": 3,
+          "min_cohort": 10,
+          "ok_pct": 25,
+          "part_pct": 5
+        }
+      },
+      "fix_kind": "habit",
+      "verifiedAt": "2026-11-29",
+      "basis": "live",
+      "consensus": {
+        "verifiers": ["codex", "grok"],
+        "agree": 2,
+        "total": 2,
+        "checkedAt": "2026-11-29"
       }
     }
   ],
