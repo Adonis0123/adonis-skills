@@ -78,10 +78,11 @@ Pause if: <credentials, payment, production data, destructive actions, regulated
 
 ## Antigravity (`agy-slash`) Notes
 
-Antigravity uses the Chinese or English `/goal` shape above (`agy` CLI TUI and Antigravity App composer accept `/goal <objective>`). Keep these host rules in mind when handing back a copyable prompt:
+Antigravity uses the Chinese or English `/goal` shape above (supported in Antigravity App composer, `agy` CLI interactive prompt, Antigravity IDE, and IDE extensions; `agy` CLI has no `--goal` flag). Keep these host rules in mind when handing back a copyable prompt:
 
 - Put a standalone, evidence-checkable objective on the `/goal` line so Antigravity's built-in goal stop hook and deliverable audit can verify done from surfaced transcript evidence.
-- Remind the user that starting a new `/goal` cancels any previous active goal in that conversation; never suggest emitting a replacement `/goal` silently while an active goal is still open.
+- Because Antigravity `/goal` has **no built-in iteration cap** and keeps normal tool/artifact permissions intact, state concrete completion evidence and pause conditions clearly (for big changes, suggest `/plan` or `/grill-me` first; for long-running check-ins, `/schedule` can pair with it).
+- Remind the user that only one goal is active at a time: starting a new `/goal` cancels any previous active goal in that conversation, and telling the agent to stop cancels the active goal. Never suggest emitting a replacement `/goal` silently while an active goal is still open.
 - Verify the drafted prompt passes `scripts/lint-goal-prompt.py`.
 
 ## Cursor CLI Shape

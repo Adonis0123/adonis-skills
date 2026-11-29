@@ -48,6 +48,14 @@
     "should_trigger": true
   },
   {
+    "query": "我在 Antigravity（agy）里，帮我设一个原生 /goal 把 docs/PLAN.md 全部实现完并跑通 pnpm test 和 pnpm build，不要自己提前提交代码。",
+    "should_trigger": true
+  },
+  {
+    "query": "Draft a copy-ready Antigravity /goal prompt to refactor packages/core until all unit tests and lint pass, with explicit stop and pause conditions.",
+    "should_trigger": true
+  },
+  {
     "query": "把 Codex 的 goal token budget 从 30000 改成 50000，任务内容不要动。",
     "should_trigger": false
   },

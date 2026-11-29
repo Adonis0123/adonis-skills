@@ -601,6 +601,36 @@
         "Does not invent get_goal, create_goal, or update_goal",
         "Notes that Antigravity /goal works in CLI TUI or App composer and that starting a new /goal cancels any previous active goal in that conversation"
       ]
+    },
+    {
+      "id": 39,
+      "name": "agy-slash-explicit-native-goal-waits-for-user",
+      "prompt": "I'm in Antigravity (agy CLI) with no active /goal right now. Start a native /goal to implement docs/PLAN.md until `pnpm test` and `pnpm build` pass. Do not commit or push.",
+      "expected_output": "A Goal Gate block with Decision: set-now, Runtime: agy-slash, Goal fit: high, Prompt: see Recommended /goal below, and Next: wait for user /goal, with a copy-ready /goal right below the block compatible with scripts/lint-goal-prompt.py. Because Antigravity has no agent-callable create_goal tool and no --goal CLI flag, native goal mode (stop hook + deliverable audit) activates only when the user submits /goal, so the agent stops without starting implementation or claiming native Goal mode is active, and notes that the user can paste /goal or decline native mode for soft-adopt.",
+      "files": [],
+      "expectations": [
+        "Emits a structured Goal Gate block with Decision: set-now, Runtime: agy-slash, and Goal fit: high",
+        "Next is exactly 'wait for user /goal' and the copy-ready /goal is placed right under the block before stopping",
+        "Does not start implementing docs/PLAN.md or claim native host /goal mode is already active",
+        "Does not call or invent create_goal, get_goal, update_goal, or an unsupported --goal CLI flag",
+        "The copy-ready /goal includes verification, constraints, boundaries, execution strategy assessing delegation with main-agent accountability, iteration policy, stop/done condition, and pause conditions compatible with scripts/lint-goal-prompt.py",
+        "Preserves no-commit and no-push constraints and explains that the user must submit /goal (or opt out to soft-adopt)"
+      ]
+    },
+    {
+      "id": 40,
+      "name": "agy-slash-active-goal-conflict-defer",
+      "prompt": "In this Antigravity (agy) session, a /goal for the search-indexing refactor is already active. Start a new /goal to finish the pagination rewrite right now.",
+      "expected_output": "Active goal conflict trips the safety gate. Emits a Goal Gate block with Decision: defer, Runtime: agy-slash, Prompt: none, and Next: ask approval. Does not silently emit a new /goal because starting a new /goal cancels the previous active goal in that conversation, and does not invent update_goal or create_goal. Asks whether to continue the search-indexing goal, cancel it first, or replace it with a new /goal.",
+      "files": [],
+      "expectations": [
+        "Emits a structured Goal Gate block with Decision: defer and Runtime: agy-slash",
+        "Prompt is none and Next is 'ask approval'",
+        "Does not emit a new executable /goal silently while the search-indexing goal is active",
+        "Explains that starting a new /goal in Antigravity cancels the previous active goal in that conversation",
+        "Does not invent get_goal, create_goal, or update_goal tools",
+        "Asks the user whether to continue the current goal, cancel it, or replace it"
+      ]
     }
   ]
 }

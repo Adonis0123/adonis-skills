@@ -352,11 +352,64 @@ Goal Gate
 
 Note: Paste `/goal ...` into the `agy` CLI TUI or Antigravity App composer. Antigravity verifies completion with its built-in stop hook and deliverable audit from surfaced transcript evidence, and starting a new `/goal` cancels any previous active goal in that conversation.
 
+## Antigravity (`agy-slash`): explicit native `/goal` request waits for user
+
+User: "I'm in Antigravity (`agy` CLI) with no active `/goal`. Start a native `/goal` to implement docs/PLAN.md until `pnpm test` and `pnpm build` pass. Do not commit or push."
+
+Antigravity has no `create_goal` tool and no `--goal` CLI flag — native goal mode (stop hook + deliverable audit) activates only when the user submits `/goal`. Emit the block and the copy-ready `/goal` right below it, set `Next: wait for user /goal`, and **stop** without starting implementation.
+
+```text
+Goal Gate
+- Decision: set-now
+- Runtime: agy-slash
+- Goal fit: high
+- Objective: Implement every in-scope task in docs/PLAN.md until `pnpm test` and `pnpm build` pass.
+- Done condition: All docs/PLAN.md acceptance criteria hold, `pnpm test` passes, and `pnpm build` succeeds in the working tree.
+- Verification: Surface the PLAN.md deliverable checklist, changed files, test/build commands, and exit status in the transcript for Antigravity's deliverable audit.
+- Constraints: Stay within docs/PLAN.md scope; do not commit or push; do not invent goal APIs or `--goal` CLI flags.
+- Execution strategy: Assess dependencies, shared context, write overlap, and independent verification before delegating to subagents; keep final review and integration verification with the main agent.
+- Checkpoints: Report progress and command output after each docs/PLAN.md milestone (or pair `/schedule` if periodic updates are wanted).
+- Stop or ask when: PLAN.md conflicts with code reality, AGY Plan Mode blocks edits until `exit_plan_mode`, credentials or destructive work are needed, or verification cannot run.
+- Prompt: see Recommended /goal below
+- Next: wait for user /goal
+```
+
+```text
+/goal Implement every in-scope task in docs/PLAN.md until pnpm test and pnpm build pass in the working tree.
+Verification: Run pnpm test and pnpm build after changes, and surface the PLAN.md deliverable map, changed files, commands, and exit codes in the conversation.
+Constraints: Stay within docs/PLAN.md scope; do not commit, push, or change unrelated files.
+Boundaries: Only edit files referenced by docs/PLAN.md; never touch secrets, CI, or deployment config.
+Execution strategy: Before implementation, assess dependencies, shared context, write overlap, and independent verification to decide whether subagents help; keep the main agent accountable for review and final integration verification, falling back to single-agent execution when needed.
+Iteration policy: At most 3 focused fix rounds per failure; after 2 failures on the same error, inspect logs or code before retrying.
+Stop when: Every docs/PLAN.md deliverable is mapped to passing pnpm test and pnpm build evidence in the transcript.
+Pause if: PLAN.md is ambiguous, AGY Plan Mode blocks required edits, or credentials, production data, or destructive actions are required.
+```
+
+One-line truth for the user: `/goal-gate` drafted the contract; paste the `/goal` above into the `agy` prompt to activate Antigravity's native goal mode (or reply "soft only / no native goal" to proceed without the host stop hook).
+
 ## Antigravity (`agy-slash`): active goal already present
 
 User: "In this Antigravity session a `/goal` for search indexing is already active. Start a new `/goal` for pagination now."
 
-Never emit a new `/goal` silently when an Active Goal exists, because starting a new `/goal` cancels any previous active goal in that conversation. Emit `Decision: defer`, `Runtime: agy-slash`, `Next: ask approval`, `Prompt: none`, and ask whether to continue the active goal or replace it.
+Never emit a new `/goal` silently when an Active Goal exists, because starting a new `/goal` cancels the previous active goal in that conversation. Emit `Decision: defer`, `Runtime: agy-slash`, `Next: ask approval`, `Prompt: none`, and ask whether to continue the active goal, cancel it first, or replace it with a new `/goal`.
+
+```text
+Goal Gate
+- Decision: defer
+- Runtime: agy-slash
+- Goal fit: high
+- Objective: Complete the pagination work with verified checks.
+- Done condition: Pagination changes complete and agreed checks pass with surfaced evidence.
+- Verification: Surface active-goal decision, changed files, and validation output once approved.
+- Constraints: Do not emit a replacement `/goal` silently while the search-indexing goal is still active.
+- Execution strategy: n/a until the active-goal decision is resolved.
+- Checkpoints: n/a
+- Stop or ask when: An Antigravity `/goal` is already active in this conversation.
+- Prompt: none
+- Next: ask approval
+```
+
+Ask whether to continue the search-indexing goal, tell the agent to stop/cancel it first, or submit a new `/goal` knowing it cancels the active one.
 
 ## Cursor CLI: auto-adopt in the current chat
 

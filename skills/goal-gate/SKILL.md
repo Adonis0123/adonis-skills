@@ -30,7 +30,7 @@ Apply the first matching rule — this order resolves overlapping host/tool name
 2. Prompt-only slash: user wants only text to copy/review → `grok-slash`/`codex-slash`/`claude-code-slash`/`agy-slash` (`Decision: suggest`, `Next: provide prompt`, copyable `/goal` passing `scripts/lint-goal-prompt.py`); Grok with `update_goal` is still `grok-slash` here (no product action asked).
 3. `codex-tooling`: `get_goal`/`create_goal` present, not prompt-only (status-only `update_goal` may coexist).
 4. `grok-tooling`: only Grok-style `update_goal`, not prompt-only — only user-run `/goal` activates it.
-5. Named host, no agent-callable goal tooling → its slash runtime (`claude-code-slash`, `codex-slash`, or `agy-slash` for Antigravity CLI `agy`/App/IDE; host wins over model name). Active Antigravity sessions expose user-run `/goal` (CLI TUI and App composer) with a built-in goal stop hook and deliverable audit, no `create_goal`/`get_goal`/`update_goal`, and starting a new `/goal` cancels any previous active goal in that conversation.
+5. Named host, no agent-callable goal tooling → its slash runtime (`claude-code-slash`, `codex-slash`, or `agy-slash` for Antigravity CLI `agy`/App/IDE/IDE extensions; host wins over model name). Active Antigravity sessions expose user-run `/goal` with a built-in goal stop hook, deliverable audit, and no iteration cap, provide no `create_goal`/`get_goal`/`update_goal` tool and no `--goal` CLI flag, and cancel any previous active goal when a new `/goal` starts or the user asks to stop.
 6. `unknown`: portable contract, never a command.
 
 Never borrow one runtime's fields for another; multiple requested runtimes each get their own block.
@@ -90,8 +90,8 @@ A contained checkpoint reports progress but leaves completion to the parent owne
 | `codex-tooling` (same/contained, not done)   | `continue active goal`                                      | Keep working; no `create_goal`, replacement, or terminal `update_goal`.                                                                              |
 | `codex-tooling` (Done proven / 3-turn block) | `report via update_goal`                                    | `status: "complete"` after evidence, or `"blocked"` after ≥3-turn persistent blocker; never Grok fields.                                             |
 | `claude-code-slash` / `codex-slash`          | `adopt goal and continue`                                   | Self-adopt and start now; `Prompt: none` unless asked; surface verification in transcript.                                                           |
-| `agy-slash` (not Active, explicit Goal)      | `wait for user /goal`                                       | Emit block + copy-ready `/goal`, then stop; no `create_goal` tool exists, so user must invoke `/goal`.                                               |
-| `agy-slash` (Active, same/contained)         | `continue active goal`                                      | Work the active `/goal`; `Prompt: none`; surface transcript evidence for AGY stop hook; never re-emit `/goal`.                                       |
+| `agy-slash` (not Active, explicit Goal)      | `wait for user /goal`                                       | Emit block + copy-ready `/goal`, then stop; no `create_goal` tool or `--goal` flag exists, so the user must submit `/goal`.                          |
+| `agy-slash` (Active, same/contained)         | `continue active goal`                                      | Work the active `/goal`; `Prompt: none`; surface transcript evidence for AGY stop hook and conclude on verified deliverables; never re-emit `/goal`. |
 | `agy-slash` (not Active, task-only)          | `adopt goal and continue`                                   | Self-adopt transcript contract (`Prompt: none`); do not claim host `/goal` stop hook is installed; state Plan Mode block if `exit_plan_mode` needed. |
 | `unknown`                                    | `ask approval`                                              | Portable contract only.                                                                                                                              |
 
@@ -128,7 +128,7 @@ Goal Gate
 - Next: <create goal | continue active goal | wait for user /goal | adopt goal and continue | continue adopted goal | report via update_goal | provide prompt | ask approval | continue without goal | route elsewhere>
 ```
 
-Keep it concise; a longer prompt gets `Prompt: see Recommended /goal below` under the block — on Grok's `wait for user /goal` it comes first, then stop.
+Keep it concise; a longer prompt gets `Prompt: see Recommended /goal below` under the block — on Grok or Antigravity `wait for user /goal`, put the copy-ready `/goal` right under the block, then stop.
 
 Chinese-first copy-ready prompts include `推荐执行版（中文，可直接复制）`, `默认选择理由` (when defaulting), and an `执行编排：` / `Execution strategy:` line; see `references/copy-ready-goals.md` for full templates.
 
