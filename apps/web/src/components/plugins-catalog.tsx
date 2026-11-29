@@ -343,6 +343,26 @@ export function PluginsCatalog({
               marketplace={marketplace}
               catalog
             />
+            {count === 0 && visibleNames.length > 0 && (
+              <button
+                type="button"
+                onClick={(event) =>
+                  commit(
+                    applySelectAll(selected, visibleNames, catalogNames),
+                    event.currentTarget,
+                  )
+                }
+                className="clay-focus-ring mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-[10px] border border-border bg-card text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-link"
+              >
+                <span
+                  className="icon-[lucide--check-check] size-3.5 text-link"
+                  aria-hidden
+                />
+                <Trans id="plugins.install.selectAllQuick">
+                  Select all ({visibleNames.length})
+                </Trans>
+              </button>
+            )}
           </div>
         </div>
       </aside>

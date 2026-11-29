@@ -89,7 +89,9 @@ export function FilterTransitionList({
         // popLayout positions exiting children absolutely against this box.
         style={{ position: "relative" }}
       >
-        <AnimatePresence mode="popLayout">{children}</AnimatePresence>
+        <AnimatePresence mode="popLayout" initial={false}>
+          {children}
+        </AnimatePresence>
       </Tag>
     </StaggerScope>
   );
@@ -128,8 +130,7 @@ export function FilterTransitionItem({
       className={className}
       layout="position"
       initial={entranceHidden}
-      whileInView={filterItemVisible}
-      viewport={{ once: true, amount: 0.15 }}
+      animate={filterItemVisible}
       exit={filterItemExit}
       transition={{ ...entranceTransition(delay), layout: layoutTransition }}
     >

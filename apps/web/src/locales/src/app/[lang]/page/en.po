@@ -64,6 +64,11 @@ msgstr ""
 #~ msgstr "Star on GitHub"
 
 #. js-lingui-explicit-id
+#: ../../src/app/%5Blang%5D/page.tsx:198
+#~ msgid "home.cta.browse"
+#~ msgstr "Browse skills"
+
+#. js-lingui-explicit-id
 #: ../../src/app/%5Blang%5D/page.tsx:86
 msgid "home.plugins.count"
 msgstr "{pluginCount, plural, one {# plugin} other {# plugins}}"
@@ -74,17 +79,12 @@ msgid "home.plugins.browse"
 msgstr "Browse all"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:198
-msgid "home.cta.browse"
-msgstr "Browse skills"
-
-#. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:274
+#: ../../src/app/%5Blang%5D/page.tsx:248
 msgid "home.install.lede"
-msgstr "Every skill works in Claude Code, Codex, Cursor and Hermes Agent. Install one, or the whole shelf."
+msgstr "Every skill works in Claude Code, Codex, Cursor, Antigravity, and Hermes Agent. Install one, or the whole shelf."
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:271
+#: ../../src/app/%5Blang%5D/page.tsx:245
 msgid "home.install.kicker"
 msgstr "Install"
 
@@ -94,12 +94,12 @@ msgid "home.plugins.lede"
 msgstr "Install a whole bundle in Claude Code or Codex; hooks stop or flag risky moves for you."
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:161
+#: ../../src/app/%5Blang%5D/page.tsx:163
 msgid "home.hero.art.alt"
 msgstr "Nika in a teal hoodie typing on a laptop, cross-legged, while blue little Kiki in a purple wizard hat sends paper planes off with a star wand"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:187
+#: ../../src/app/%5Blang%5D/page.tsx:192
 msgid "home.install.headline"
 msgstr "One line, any agent."
 
@@ -109,11 +109,11 @@ msgid "home.plugins.title"
 msgstr "Plugins"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:180
+#: ../../src/app/%5Blang%5D/page.tsx:185
 msgid "home.hero.headline"
 msgstr "Teach your coding agent how to <0>finish the job.</0>"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:224
+#: ../../src/app/%5Blang%5D/page.tsx:198
 msgid "home.hero.hostsLabel"
 msgstr "Works with"

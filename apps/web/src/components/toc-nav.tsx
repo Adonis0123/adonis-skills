@@ -12,6 +12,7 @@ export interface TocEntry {
 
 interface TocNavProps {
   title: React.ReactNode;
+  backToTopLabel?: React.ReactNode;
   entries: TocEntry[];
   /** The parent owns stickiness and height; the list scrolls inside the space left. */
   className?: string;
@@ -47,9 +48,15 @@ export function resolveActiveTocId(
   return activeId;
 }
 
-/** Table of contents that marks the section currently in view (aria-current). */
-export function TocNav({ title, entries, className }: TocNavProps) {
+/** Table of contents that marks the section currently in view (aria-current) and shows a Back to top control after scrolling. */
+export function TocNav({
+  title,
+  backToTopLabel,
+  entries,
+  className,
+}: TocNavProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
     const targets = entries
@@ -69,6 +76,7 @@ export function TocNav({ title, entries, className }: TocNavProps) {
         top: target.getBoundingClientRect().top,
       }));
       setActiveId(resolveActiveTocId(headings, TOC_ACTIVE_OFFSET_PX, atBottom));
+      setShowTop(window.scrollY > 400);
     };
     const schedule = () => {
       if (frame === 0) frame = window.requestAnimationFrame(update);
@@ -89,9 +97,29 @@ export function TocNav({ title, entries, className }: TocNavProps) {
       aria-labelledby="toc-title"
       className={cx("hidden min-h-0 flex-col lg:flex", className)}
     >
-      <h2 id="toc-title" className="kicker mb-3 text-muted-foreground">
-        {title}
-      </h2>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 id="toc-title" className="text-xs font-bold text-muted-foreground">
+          {title}
+        </h2>
+        {showTop && (
+          <button
+            type="button"
+            onClick={() => {
+              const reduced = window.matchMedia(
+                "(prefers-reduced-motion: reduce)",
+              ).matches;
+              window.scrollTo({
+                top: 0,
+                behavior: reduced ? "auto" : "smooth",
+              });
+            }}
+            className="clay-focus-ring inline-flex items-center gap-1 rounded-sm text-xs font-medium text-link underline-offset-4 hover:underline"
+          >
+            <span className="icon-[lucide--arrow-up] size-3" aria-hidden />
+            {backToTopLabel ?? "Top"}
+          </button>
+        )}
+      </div>
       <ol className="min-h-0 flex-1 space-y-0.5 overflow-y-auto border-l border-border pr-2 text-sm [scrollbar-width:thin]">
         {entries.map((entry) => {
           const active = entry.id === activeId;
@@ -115,5 +143,62 @@ export function TocNav({ title, entries, className }: TocNavProps) {
         })}
       </ol>
     </nav>
+  );
+}
+
+/** Compact collapsible TOC for phones and tablets (< lg). */
+export function MobileTocNav({
+  title,
+  entries,
+}: {
+  title: React.ReactNode;
+  entries: TocEntry[];
+}) {
+  const [open, setOpen] = useState(false);
+
+  if (entries.length <= 1) return null;
+
+  return (
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className="ink-box ink-box--md bg-card lg:hidden"
+    >
+      <summary className="clay-focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-[12px] px-4 py-2.5 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-2">
+          <span
+            className="icon-[lucide--list-tree] size-4 text-link"
+            aria-hidden
+          />
+          <span>{title}</span>
+          <span className="type-mono text-xs text-muted-foreground">
+            {entries.length}
+          </span>
+        </span>
+        <span
+          className={cx(
+            "icon-[lucide--chevron-down] size-4 text-muted-foreground transition-transform duration-200",
+            open && "rotate-180",
+          )}
+          aria-hidden
+        />
+      </summary>
+      <ol className="space-y-1 border-t border-border px-4 py-3 text-sm">
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            <a
+              href={`#${entry.id}`}
+              onClick={() => setOpen(false)}
+              className={cx(
+                "clay-focus-ring block rounded-md py-1 text-muted-foreground hover:text-link",
+                entry.level >= 3 && "pl-4 text-[13px]",
+              )}
+            >
+              {entry.label}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }

@@ -41,6 +41,10 @@ export const catalogManifest: CatalogManifest = {
     en: () => import("../locales/src/components/command-block/en.mjs"),
     zh: () => import("../locales/src/components/command-block/zh.mjs"),
   },
+  "src/components/command-palette": {
+    en: () => import("../locales/src/components/command-palette/en.mjs"),
+    zh: () => import("../locales/src/components/command-palette/zh.mjs"),
+  },
   "src/components/copy-install-command": {
     en: () => import("../locales/src/components/copy-install-command/en.mjs"),
     zh: () => import("../locales/src/components/copy-install-command/zh.mjs"),
@@ -49,9 +53,21 @@ export const catalogManifest: CatalogManifest = {
     en: () => import("../locales/src/components/featured-skill-card/en.mjs"),
     zh: () => import("../locales/src/components/featured-skill-card/zh.mjs"),
   },
+  "src/components/home-hero-install": {
+    en: () => import("../locales/src/components/home-hero-install/en.mjs"),
+    zh: () => import("../locales/src/components/home-hero-install/zh.mjs"),
+  },
+  "src/components/home-install-section": {
+    en: () => import("../locales/src/components/home-install-section/en.mjs"),
+    zh: () => import("../locales/src/components/home-install-section/zh.mjs"),
+  },
   "src/components/host-install-tabs": {
     en: () => import("../locales/src/components/host-install-tabs/en.mjs"),
     zh: () => import("../locales/src/components/host-install-tabs/zh.mjs"),
+  },
+  "src/components/layout/header-nav": {
+    en: () => import("../locales/src/components/layout/header-nav/en.mjs"),
+    zh: () => import("../locales/src/components/layout/header-nav/zh.mjs"),
   },
   "src/components/layout/header-search": {
     en: () => import("../locales/src/components/layout/header-search/en.mjs"),
@@ -99,9 +115,25 @@ export const catalogManifest: CatalogManifest = {
     en: () => import("../locales/src/components/plugins-catalog/en.mjs"),
     zh: () => import("../locales/src/components/plugins-catalog/zh.mjs"),
   },
+  "src/components/related-skills": {
+    en: () => import("../locales/src/components/related-skills/en.mjs"),
+    zh: () => import("../locales/src/components/related-skills/zh.mjs"),
+  },
   "src/components/skill-card": {
     en: () => import("../locales/src/components/skill-card/en.mjs"),
     zh: () => import("../locales/src/components/skill-card/zh.mjs"),
+  },
+  "src/components/skill-detail-actions": {
+    en: () => import("../locales/src/components/skill-detail-actions/en.mjs"),
+    zh: () => import("../locales/src/components/skill-detail-actions/zh.mjs"),
+  },
+  "src/components/skill-install-tray": {
+    en: () => import("../locales/src/components/skill-install-tray/en.mjs"),
+    zh: () => import("../locales/src/components/skill-install-tray/zh.mjs"),
+  },
+  "src/components/skill-quick-peek": {
+    en: () => import("../locales/src/components/skill-quick-peek/en.mjs"),
+    zh: () => import("../locales/src/components/skill-quick-peek/zh.mjs"),
   },
   "src/components/skill-row": {
     en: () => import("../locales/src/components/skill-row/en.mjs"),

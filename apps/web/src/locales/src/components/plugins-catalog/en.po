@@ -34,37 +34,37 @@ msgstr ""
 #~ msgstr "Tick plugins, copy one command"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:325
+#: ../src/components/plugins-catalog.tsx:324
 msgid "plugins.install.count"
 msgstr "{count} of {total} selected"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:235
+#: ../src/components/plugins-catalog.tsx:234
 msgid "plugins.filter.all"
 msgstr "All"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:337
+#: ../src/components/plugins-catalog.tsx:336
 msgid "plugins.install.clear"
 msgstr "Clear"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:223
+#: ../src/components/plugins-catalog.tsx:222
 msgid "plugins.filter.aria"
 msgstr "Filter by category"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:315
+#: ../src/components/plugins-catalog.tsx:314
 msgid "plugins.install.title"
 msgstr "Install command"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:323
+#: ../src/components/plugins-catalog.tsx:322
 msgid "plugins.install.none"
 msgstr "None selected"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:214
+#: ../src/components/plugins-catalog.tsx:213
 msgid "plugins.list.heading"
 msgstr "Pick plugins"
 
@@ -72,6 +72,12 @@ msgstr "Pick plugins"
 #: ../src/components/plugins-catalog.tsx:109
 msgid "plugins.selectAll"
 msgstr "Select all"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: visibleNames.length
+#: ../src/components/plugins-catalog.tsx:361
+msgid "plugins.install.selectAllQuick"
+msgstr "Select all ({0})"
 
 #. js-lingui-explicit-id
 #: ../src/components/plugins-catalog.tsx:91

@@ -1,21 +1,15 @@
-import Link from "next/link";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { siteLayoutConfig } from "@/config/site-layout";
+import { Trans } from "@lingui/react/macro";
+import { HeaderNav } from "@/components/layout/header-nav";
 import { HeaderScrollShadowObserver } from "@/components/layout/header-scroll-shadow-observer";
 import { HeaderSearch } from "@/components/layout/header-search";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { MobileHeaderMenu } from "@/components/layout/mobile-header-menu";
 import { SiteBrand } from "@/components/layout/site-brand";
-import { SiteNavLabel } from "@/components/layout/site-nav-label";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { LocaleLink } from "@/i18n/locale-link";
-
-const navLinkClass =
-  "clay-focus-ring hand-label inline-flex h-9 items-center gap-1.5 rounded-[8px] px-3 text-base text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+import { siteLayoutConfig } from "@/config/site-layout";
 
 export function SiteHeader() {
-  const { brand, headerNav } = siteLayoutConfig;
-  const { t } = useLingui();
+  const { brand } = siteLayoutConfig;
 
   return (
     <header data-site-header className="safe-area-top-edge sticky top-0 z-40">
@@ -33,55 +27,17 @@ export function SiteHeader() {
         <div className="site-header-inner flex h-16 items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-7">
             <SiteBrand variant="header" brand={brand} priority />
-
-            <nav
-              aria-label={t({
-                id: "siteHeader.nav.aria",
-                message: "Main navigation",
-              })}
-              className="hidden items-center gap-1 md:flex"
-            >
-              {headerNav.map((item) =>
-                item.external ? (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={t({
-                      id: "siteHeader.nav.github.aria",
-                      message: "Open the adonis-skills repository on GitHub",
-                    })}
-                    className={navLinkClass}
-                  >
-                    <SiteNavLabel id={item.id} />
-                    <span
-                      className="icon-[lucide--arrow-up-right] size-3.5"
-                      aria-hidden
-                    />
-                  </Link>
-                ) : (
-                  <LocaleLink
-                    key={item.id}
-                    href={item.href}
-                    className={navLinkClass}
-                  >
-                    <SiteNavLabel id={item.id} />
-                  </LocaleLink>
-                ),
-              )}
-            </nav>
+            <HeaderNav />
           </div>
 
           <div className="hidden items-center gap-2 md:flex">
-            <div className="hidden lg:block">
-              <HeaderSearch />
-            </div>
+            <HeaderSearch />
             <LocaleSwitcher />
             <ThemeToggle />
           </div>
 
-          <div className="md:hidden">
+          <div className="flex items-center gap-2 md:hidden">
+            <HeaderSearch compact />
             <MobileHeaderMenu />
           </div>
         </div>

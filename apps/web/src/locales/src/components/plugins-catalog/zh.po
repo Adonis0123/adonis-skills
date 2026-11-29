@@ -34,37 +34,37 @@ msgstr ""
 #~ msgstr "勾选插件，复制一条命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:325
+#: ../src/components/plugins-catalog.tsx:324
 msgid "plugins.install.count"
 msgstr "已选 {count} / {total} 个"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:235
+#: ../src/components/plugins-catalog.tsx:234
 msgid "plugins.filter.all"
 msgstr "全部"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:337
+#: ../src/components/plugins-catalog.tsx:336
 msgid "plugins.install.clear"
 msgstr "清空"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:223
+#: ../src/components/plugins-catalog.tsx:222
 msgid "plugins.filter.aria"
 msgstr "按分类筛选"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:315
+#: ../src/components/plugins-catalog.tsx:314
 msgid "plugins.install.title"
 msgstr "安装命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:323
+#: ../src/components/plugins-catalog.tsx:322
 msgid "plugins.install.none"
 msgstr "还没选插件"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:214
+#: ../src/components/plugins-catalog.tsx:213
 msgid "plugins.list.heading"
 msgstr "选要装的插件"
 
@@ -72,6 +72,12 @@ msgstr "选要装的插件"
 #: ../src/components/plugins-catalog.tsx:109
 msgid "plugins.selectAll"
 msgstr "全选"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: visibleNames.length
+#: ../src/components/plugins-catalog.tsx:361
+msgid "plugins.install.selectAllQuick"
+msgstr "一键全选（{0} 个）"
 
 #. js-lingui-explicit-id
 #: ../src/components/plugins-catalog.tsx:91

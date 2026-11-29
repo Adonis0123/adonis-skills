@@ -1,38 +1,39 @@
+"use client";
+
 import Image from "next/image";
 import { useLingui } from "@lingui/react/macro";
 import {
   CopyCommandBox,
   CopyInstallCommandButton,
 } from "@/components/copy-install-command";
+import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
 import { cx } from "@/components/ui/utils";
 import { resolveLocaleValue } from "@/i18n/config";
 import { LocaleLink } from "@/i18n/locale-link";
 import type { FeaturedSkillView } from "@/lib/skill-groups";
-import {
-  getIllustrationSrc,
-  getSkillInstallCommand,
-  skillsRepo,
-} from "@/lib/skills";
+import { skillInstallCommandLine } from "@/lib/skill-install";
+import { getIllustrationSrc } from "@/lib/skills";
 
 interface FeaturedSkillCardProps {
   view: FeaturedSkillView;
   index: number;
 }
 
-/** DESIGN.md featured-card; the first card is the lead (`tint` surface). */
+/** DESIGN.md featured-card; the first card is the lead (`tint` surface). Live-synced to active Host. */
 export function FeaturedSkillCard({ view, index }: FeaturedSkillCardProps) {
   const { t, i18n } = useLingui();
   const locale = resolveLocaleValue(i18n.locale);
+  const { host, globalInstall } = useCatalogWorkbench();
   const { entry, skill } = view;
   const displayName = skill.catalog.displayName[locale];
   const summary =
     locale === "zh" ? skill.catalog.summary_zh : skill.catalog.summary;
-  const command = getSkillInstallCommand(skill.slug);
+  const command = skillInstallCommandLine([skill.slug], host, {
+    global: globalInstall,
+  });
   const number = String(index + 1).padStart(2, "0");
 
   return (
-    // The wrapper is the hover host (`fx-host`, effects-copy.css): it never moves, so the card's
-    // 3px lift cannot make the pointer leave and re-enter at the bottom edge.
     <div className="fx-host h-full min-w-0">
       <article
         className={cx(
@@ -100,21 +101,29 @@ export function FeaturedSkillCard({ view, index }: FeaturedSkillCardProps) {
           ))}
         </ul>
 
-        {/* The whole box copies (CopyCommandBox); the button stays for the keyboard. */}
         <CopyCommandBox className="command-box type-mono relative z-[3] mt-auto">
-          {/* The prefix truncates first so the slug, the part that differs, stays readable. */}
           <code title={command} className="flex items-baseline">
             <span className="sr-only">{command}</span>
             <span className="shrink-0 text-link" aria-hidden>
               ${"\u00a0"}
             </span>
-            <span className="min-w-0 truncate" aria-hidden>
-              npx skills add {skillsRepo} --skill
-            </span>
-            <span className="shrink-0 text-foreground" aria-hidden>
-              {"\u00a0"}
-              {skill.slug}
-            </span>
+            {host === "skills-cli" ? (
+              <>
+                <span className="min-w-0 truncate" aria-hidden>
+                  {command.slice(
+                    0,
+                    Math.max(0, command.lastIndexOf(skill.slug)),
+                  )}
+                </span>
+                <span className="shrink-0 text-foreground" aria-hidden>
+                  {command.slice(Math.max(0, command.lastIndexOf(skill.slug)))}
+                </span>
+              </>
+            ) : (
+              <span className="min-w-0 truncate text-foreground" aria-hidden>
+                {command}
+              </span>
+            )}
           </code>
           <CopyInstallCommandButton
             variant="solid"

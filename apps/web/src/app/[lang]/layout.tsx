@@ -19,13 +19,16 @@ import type { Metadata } from "next";
 import { InkFilters } from "@/components/ui/ink-filters";
 import { PointerEffects } from "@/components/motion/pointer-effects";
 import { SiteShell } from "@/components/layout/site-shell";
+import { CatalogWorkbenchProvider } from "@/components/providers/catalog-workbench-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { getAllMessages } from "@/i18n/appRouterI18n";
 import { type AppLocale, SUPPORTED_LOCALES } from "@/i18n/config";
 import { initLingui, resolveAppLocale } from "@/i18n/initLingui";
 import { LinguiClientProvider } from "@/i18n/provider";
 import { siteUrl } from "@/config/site-layout";
+import { getAllPlugins } from "@/lib/plugins";
 import { localeAlternates } from "@/lib/seo";
+import { getAllSkills, getCatalogLayout } from "@/lib/skills";
 
 type LangLayoutProps = Readonly<{
   children: React.ReactNode;
@@ -86,6 +89,18 @@ export default async function LangLayout({
 
   initLingui(locale);
   const messages = getAllMessages(locale);
+  const skills = getAllSkills();
+  const layout = getCatalogLayout();
+  const plugins = getAllPlugins().map(
+    ({ name, category, hosts, triggers, effect, scenario }) => ({
+      name,
+      category,
+      hosts,
+      triggers,
+      effect,
+      scenario,
+    }),
+  );
 
   // This is the root layout: <html lang> must follow the [lang] segment.
   return (
@@ -98,7 +113,13 @@ export default async function LangLayout({
             initialLocale={locale}
             initialMessages={messages}
           >
-            <SiteShell>{children}</SiteShell>
+            <CatalogWorkbenchProvider
+              skills={skills}
+              layout={layout}
+              plugins={plugins}
+            >
+              <SiteShell>{children}</SiteShell>
+            </CatalogWorkbenchProvider>
           </LinguiClientProvider>
         </ThemeProvider>
       </body>

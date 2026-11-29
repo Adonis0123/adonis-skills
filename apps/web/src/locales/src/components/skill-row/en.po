@@ -14,11 +14,33 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-row.tsx:89
+#: ../src/components/skill-row.tsx:119
+#: ../src/components/skill-row.tsx:164
 msgid "skillCard.copy.ariaLabel"
 msgstr "Copy install command for {displayName}"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-row.tsx:66
+#: ../src/components/skill-row.tsx:59
+msgid "skillRow.pick.aria"
+msgstr "Include {displayName} in batch install"
+
+#. js-lingui-explicit-id
+#: ../src/components/skill-row.tsx:152
+msgid "skillRow.peek.title"
+msgstr "Quick preview"
+
+#. js-lingui-explicit-id
+#: ../src/components/skill-row.tsx:107
+#: ../src/components/skill-row.tsx:153
+msgid "skillRow.peek.aria"
+msgstr "Quick preview {displayName}"
+
+#. js-lingui-explicit-id
+#: ../src/components/skill-row.tsx:63
+msgid "skillRow.pick.title"
+msgstr "Select for batch install"
+
+#. js-lingui-explicit-id
+#: ../src/components/skill-row.tsx:129
 msgid "skillCard.tags.aria"
 msgstr "Tags"

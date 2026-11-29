@@ -3,8 +3,13 @@ import Image from "next/image";
 import { Trans } from "@lingui/react/macro";
 import { notFound } from "next/navigation";
 import { HostInstallTabs } from "@/components/host-install-tabs";
+import { RelatedSkills } from "@/components/related-skills";
+import {
+  ReadingProgressBar,
+  SkillDetailBatchButton,
+} from "@/components/skill-detail-actions";
 import { SkillShowcase } from "@/components/skill-showcase";
-import { TocNav, type TocEntry } from "@/components/toc-nav";
+import { MobileTocNav, TocNav, type TocEntry } from "@/components/toc-nav";
 import { ClaySurface } from "@/components/ui";
 import { SKILL_TAG_LABELS } from "@/config/skill-tags";
 import { SUPPORTED_LOCALES } from "@/i18n/config";
@@ -73,7 +78,7 @@ function formatUpdatedAt(isoDate: string, locale: string): string {
   }
 }
 
-const kickerClass = "kicker mb-3 text-muted-foreground";
+const sectionHeadingClass = "type-h3 mb-3";
 
 export default async function SkillDetailPage({ params }: SkillPageProps) {
   const locale = await initPageLingui(params);
@@ -121,12 +126,20 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
     getCatalogLayout().groups.findIndex((item) => item.id === catalog.group) +
     1;
   const featured = getFeaturedEntry(skill.slug);
+  const relatedSkills = group
+    ? getAllSkills()
+        .filter(
+          (item) => item.catalog.group === group.id && item.slug !== skill.slug,
+        )
+        .slice(0, 4)
+    : [];
 
   return (
     <main
       id="main-content"
       className="site-page-shell site-frame site-frame--detail w-full"
     >
+      <ReadingProgressBar />
       <div className="mb-3 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
         <LocaleLink
           href="/"
@@ -256,11 +269,15 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
               <h2 id="install" className="type-h3 mb-3 scroll-mt-24">
                 <Trans id="skillDetail.install.title">Install</Trans>
               </h2>
-              <HostInstallTabs slug={skill.slug} />
+              <HostInstallTabs slug={skill.slug} wrap />
+              <SkillDetailBatchButton slug={skill.slug} />
             </section>
             {toc.length > 1 && (
               <TocNav
                 title={<Trans id="skillDetail.toc.title">On this page</Trans>}
+                backToTopLabel={
+                  <Trans id="skillDetail.toc.backToTop">Back to top</Trans>
+                }
                 entries={toc}
               />
             )}
@@ -268,8 +285,17 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
         </aside>
 
         <div className="detail-enter grid min-w-0 content-start gap-6 [--detail-enter-delay:80ms] lg:col-start-1 lg:row-start-2">
+          {toc.length > 1 && (
+            <MobileTocNav
+              title={<Trans id="skillDetail.toc.title">On this page</Trans>}
+              entries={toc}
+            />
+          )}
           <ClaySurface tone="base" elevation="raised" className="p-5 md:p-6">
-            <h2 id="use-cases" className={`${kickerClass} scroll-mt-24`}>
+            <h2
+              id="use-cases"
+              className={`${sectionHeadingClass} scroll-mt-24`}
+            >
               <Trans id="skillDetail.useCases.title">
                 When to reach for it
               </Trans>
@@ -298,7 +324,7 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
               elevation="raised"
               className="scroll-mt-28 p-5 md:p-7"
             >
-              <h2 className={kickerClass}>
+              <h2 className={sectionHeadingClass}>
                 <Trans id="skillDetail.docs.title">Skill instructions</Trans>
               </h2>
               <article className="space-y-8">
@@ -323,6 +349,10 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
           )}
         </div>
       </div>
+
+      {group && relatedSkills.length > 0 && (
+        <RelatedSkills group={group} skills={relatedSkills} locale={locale} />
+      )}
     </main>
   );
 }

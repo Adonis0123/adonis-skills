@@ -1,13 +1,11 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { useLingui } from "@lingui/react/macro";
-import { writeSearchParam } from "@/components/use-catalog-filters";
-import { resolveLocaleValue } from "@/i18n/config";
-import { withLocalePath } from "@/i18n/href";
+import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
+import { cx } from "@/components/ui/utils";
 
-/** Marks the page's own search input; the shortcut focuses it before the header field. */
+/** Marks the page's own search input; `/` focuses it when visible in viewport, otherwise opens the palette. */
 export const PRIMARY_SEARCH_ATTR = "data-search-primary";
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -18,8 +16,10 @@ function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-function isVisible(element: HTMLElement): boolean {
-  return element.getClientRects().length > 0;
+function isInViewport(element: HTMLElement): boolean {
+  if (element.getClientRects().length === 0) return false;
+  const rect = element.getBoundingClientRect();
+  return rect.bottom > 64 && rect.top < window.innerHeight - 24;
 }
 
 /** Path without the locale prefix, e.g. `/zh/skills` -> `/skills`. */
@@ -27,83 +27,105 @@ export function stripLocale(pathname: string): string {
   return pathname.replace(/^\/(?:en|zh)(?=\/|$)/, "") || "/";
 }
 
+interface HeaderSearchProps {
+  /** Icon-only compact trigger for mobile header bar. */
+  compact?: boolean;
+  className?: string;
+}
+
 /**
- * Compact header search. `/` or ⌘K / Ctrl+K focuses the page's own search
- * box when it has one, otherwise this field. Enter opens /skills?q=… in the
- * current locale; on /skills itself it only updates the URL.
+ * Global Command Palette trigger & keyboard shortcut controller (`⌘K` / `Ctrl+K` / `/`).
+ * Replaces the duplicate header `<input>` so there is only one live search mode per page
+ * and instant jump/copy access everywhere.
  */
-export function HeaderSearch() {
-  const { t, i18n } = useLingui();
-  const locale = resolveLocaleValue(i18n.locale);
-  const router = useRouter();
-  const pathname = usePathname();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [value, setValue] = useState("");
+export function HeaderSearch({
+  compact = false,
+  className,
+}: HeaderSearchProps) {
+  const { t } = useLingui();
+  const { paletteOpen, setPaletteOpen, openPalette } = useCatalogWorkbench();
 
   useEffect(() => {
+    // Only the non-compact desktop instance registers global shortcuts, or if compact is sole visible.
+    if (compact) return;
     const onKeyDown = (event: KeyboardEvent) => {
+      const isCmdK =
+        (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
+      if (isCmdK) {
+        event.preventDefault();
+        setPaletteOpen(!paletteOpen);
+        return;
+      }
+
       const isSlash =
         event.key === "/" &&
         !event.metaKey &&
         !event.ctrlKey &&
         !event.altKey &&
         !isTypingTarget(event.target);
-      const isCmdK =
-        (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
-      if (!isSlash && !isCmdK) return;
+      if (!isSlash) return;
+
       const primary = document.querySelector<HTMLInputElement>(
         `[${PRIMARY_SEARCH_ATTR}]`,
       );
-      const target = primary && isVisible(primary) ? primary : inputRef.current;
-      if (!target || !isVisible(target)) return;
+      if (primary && isInViewport(primary)) {
+        event.preventDefault();
+        primary.focus();
+        primary.select();
+        return;
+      }
+
       event.preventDefault();
-      target.focus();
-      target.select();
+      openPalette();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [compact, openPalette, paletteOpen, setPaletteOpen]);
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const q = value.trim();
-    if (stripLocale(pathname) === "/skills") writeSearchParam(q);
-    else
-      router.push(
-        withLocalePath(
-          q ? `/skills?q=${encodeURIComponent(q)}` : "/skills",
-          locale,
-        ),
-      );
-    setValue("");
-    inputRef.current?.blur();
-  };
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={openPalette}
+        aria-label={t({
+          id: "siteHeader.search.openPalette",
+          message: "Quick search skills and plugins",
+        })}
+        className={cx(
+          "clay-focus-ring clay-button clay-button--secondary site-header-mobile-trigger",
+          className,
+        )}
+      >
+        <span className="icon-[lucide--search] size-4" aria-hidden />
+      </button>
+    );
+  }
 
   return (
-    <form
-      role="search"
-      onSubmit={onSubmit}
-      className="clay-focus-within-ring ink-box ink-box--sm flex h-10 w-60 items-center gap-2 bg-card pr-2 pl-3 text-muted-foreground transition-colors xl:w-64"
+    <button
+      type="button"
+      onClick={openPalette}
+      aria-label={t({
+        id: "siteHeader.search.aria",
+        message: "Search skills (⌘K)",
+      })}
+      className={cx(
+        "clay-focus-ring ink-box ink-box--sm inline-flex h-10 w-52 items-center justify-between gap-2 bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground hover:[--ink-line:var(--primary)] xl:w-60",
+        className,
+      )}
     >
-      <span className="icon-[lucide--search] size-4 shrink-0" aria-hidden />
-      <input
-        ref={inputRef}
-        type="search"
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        aria-label={t({
-          id: "siteHeader.search.aria",
-          message: "Search skills",
-        })}
-        placeholder={t({
-          id: "siteHeader.search.placeholder",
-          message: "Search skills",
-        })}
-        className="min-w-0 flex-1 appearance-none bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-      />
-      <kbd className="type-mono shrink-0 rounded-[5px] border border-border px-1.5 text-[11px] leading-[18px] text-muted-foreground">
-        /
+      <span className="inline-flex min-w-0 items-center gap-2">
+        <span className="icon-[lucide--search] size-4 shrink-0" aria-hidden />
+        <span className="truncate">
+          {t({
+            id: "siteHeader.search.placeholder",
+            message: "Search skills",
+          })}
+        </span>
+      </span>
+      <kbd className="type-mono shrink-0 rounded-[5px] border border-border bg-muted px-1.5 text-[11px] leading-[18px] text-muted-foreground">
+        ⌘K
       </kbd>
-    </form>
+    </button>
   );
 }

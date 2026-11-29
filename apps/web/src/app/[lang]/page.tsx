@@ -1,37 +1,37 @@
 import Image from "next/image";
-import Link from "next/link";
 import { Plural, Trans } from "@lingui/react/macro";
-import { CommandBlock } from "@/components/command-block";
-import { HostInstallTabs } from "@/components/host-install-tabs";
+import { HomeHeroInstall } from "@/components/home-hero-install";
+import { HomeInstallSection } from "@/components/home-install-section";
 import { HoverFx } from "@/components/motion/hover-fx";
-import { PressScale } from "@/components/motion/press-scale";
 import {
   FeaturedSkillsSection,
   SkillsLibrarySection,
 } from "@/components/skills-library-section";
-import { ClayButton, InkStars } from "@/components/ui";
+import { InkStars } from "@/components/ui";
 import { PLUGIN_TRIGGER_LABELS } from "@/config/plugins";
-import { siteLayoutConfig } from "@/config/site-layout";
 import type { AppLocale } from "@/i18n/config";
 import { initLingui, initPageLingui } from "@/i18n/initLingui";
 import { LocaleLink } from "@/i18n/locale-link";
 import { getAllPlugins, type PluginItem } from "@/lib/plugins";
 import type { PluginCategory } from "@/lib/plugin-schema";
+import { getFeaturedSkills } from "@/lib/skill-groups";
 import {
   getAllSkills,
   getCatalogLayout,
   getIllustrationSrc,
-  skillsRepo,
 } from "@/lib/skills";
 
 interface HomePageProps {
   params: Promise<{ lang: string }>;
 }
 
-const HOST_NAMES = ["Claude Code", "Codex", "Cursor", "Hermes Agent"];
-
-/** Without `--skill`, the skills CLI lists every skill in the repo to pick from. */
-const INSTALL_ALL_COMMAND = `npx skills add ${skillsRepo}`;
+const HOST_NAMES = [
+  "Claude Code",
+  "Codex",
+  "Cursor",
+  "Antigravity",
+  "Hermes Agent",
+];
 
 /** One glyph per plugin category for the strip's icon square (plugins have no logos). */
 const PLUGIN_CATEGORY_ICONS: Record<PluginCategory, string> = {
@@ -168,6 +168,9 @@ export default async function HomePage({ params }: HomePageProps) {
   const skills = getAllSkills();
   const layout = getCatalogLayout();
   const plugins = getAllPlugins();
+  const featuredSkills = getFeaturedSkills(skills, layout.featured).map(
+    (entry) => entry.skill,
+  );
 
   return (
     <main id="main-content" className="relative flex w-full flex-col">
@@ -189,40 +192,9 @@ export default async function HomePage({ params }: HomePageProps) {
               <Trans id="home.install.headline">One line, any agent.</Trans>
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <div className="min-w-0 flex-[1_1_18rem] sm:max-w-[30rem]">
-                <CommandBlock commands={[INSTALL_ALL_COMMAND]} />
-              </div>
-              <PressScale>
-                <ClayButton asChild variant="secondary" size="md">
-                  {/* Same-page hash: SmoothScrollProvider (locale layout) animates the scroll. */}
-                  <a href="#skills">
-                    <Trans id="home.cta.browse">Browse skills</Trans>
-                    <span
-                      className="icon-[lucide--arrow-down] size-4"
-                      aria-hidden
-                    />
-                  </a>
-                </ClayButton>
-              </PressScale>
-              <PressScale>
-                <ClayButton asChild variant="secondary" size="md">
-                  <Link
-                    href={siteLayoutConfig.repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span
-                      className="icon-[lucide--github] size-4"
-                      aria-hidden
-                    />
-                    <span className="max-sm:sr-only">GitHub</span>
-                  </Link>
-                </ClayButton>
-              </PressScale>
-            </div>
+            <HomeHeroInstall />
 
-            <p className="mt-3 text-[13px] text-muted-foreground">
+            <p className="mt-2.5 text-[13px] text-muted-foreground">
               <Trans id="home.hero.hostsLabel">Works with</Trans>{" "}
               <span className="font-medium text-foreground">
                 {HOST_NAMES.join(" · ")}
@@ -274,14 +246,14 @@ export default async function HomePage({ params }: HomePageProps) {
               </h2>
               <p className="text-sm text-muted-foreground">
                 <Trans id="home.install.lede">
-                  Every skill works in Claude Code, Codex, Cursor and Hermes
-                  Agent. Install one, or the whole shelf.
+                  Every skill works in Claude Code, Codex, Cursor, Antigravity,
+                  and Hermes Agent. Install one, or the whole shelf.
                 </Trans>
               </p>
             </div>
           </div>
           <div className="ink-box ink-box--xl ink-raised min-w-0 bg-background p-3 md:p-4">
-            <HostInstallTabs slug="<slug>" />
+            <HomeInstallSection featuredSkills={featuredSkills} />
           </div>
         </section>
       </div>

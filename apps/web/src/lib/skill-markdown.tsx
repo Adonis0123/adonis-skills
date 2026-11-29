@@ -1,6 +1,8 @@
+import { isValidElement } from "react";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { MarkdownCodeBlock } from "@/components/markdown-code-block";
 import { linkedSkillSlug } from "@/lib/skill-link";
 import {
   SkillMarkdownImage,
@@ -107,12 +109,19 @@ const components: Components = {
       {children}
     </blockquote>
   ),
-  pre: ({ children }) => (
-    // Wrap long lines instead of showing a scrollbar; tables keep horizontal scroll.
-    <pre className="rounded-[12px] border border-border bg-background p-4 font-mono text-[13px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
-      {children}
-    </pre>
-  ),
+  pre: ({ children }) => {
+    let language: string | undefined;
+    if (
+      isValidElement<{ className?: string }>(children) &&
+      typeof children.props.className === "string"
+    ) {
+      const match = /language-([\w-]+)/.exec(children.props.className);
+      if (match) language = match[1];
+    }
+    return (
+      <MarkdownCodeBlock language={language}>{children}</MarkdownCodeBlock>
+    );
+  },
   code: ({ className, children }) =>
     className?.startsWith("language-") ? (
       <code className={className}>{children}</code>

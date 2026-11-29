@@ -52,15 +52,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: ../../src/components/layout/site-header.tsx:38
-msgid "siteHeader.nav.aria"
-msgstr "Main navigation"
+#~ msgid "siteHeader.nav.aria"
+#~ msgstr "Main navigation"
 
 #. js-lingui-explicit-id
 #: ../../src/components/layout/site-header.tsx:51
-msgid "siteHeader.nav.github.aria"
-msgstr "Open the adonis-skills repository on GitHub"
+#~ msgid "siteHeader.nav.github.aria"
+#~ msgstr "Open the adonis-skills repository on GitHub"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-header.tsx:29
+#: ../../src/components/layout/site-header.tsx:23
 msgid "siteHeader.skipToContent"
 msgstr "Skip to content"

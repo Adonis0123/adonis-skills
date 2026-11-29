@@ -52,7 +52,7 @@ function compareSkillsByUpdatedAtDesc(
 }
 
 export function getAllSkills(): SkillListItem[] {
-  return [...skills].sort(compareSkillsByUpdatedAtDesc);
+  return skills.toSorted(compareSkillsByUpdatedAtDesc);
 }
 
 export function getSkillBySlug(slug: string): SkillListItem | null {

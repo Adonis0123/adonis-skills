@@ -241,21 +241,21 @@
 
   /* --- Skill row layout ---------------------------------------------- */
 
-  /* Phones: number · name + slug over a one-line summary · arrow. */
+  /* Phones: pick box · number + name + slug + summary · quick actions · arrow. */
   .skill-row {
     display: grid;
-    grid-template-columns: 1.75rem minmax(0, 1fr) 1rem;
-    column-gap: 0.75rem;
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto 1rem;
+    column-gap: 0.625rem;
     align-items: center;
-    min-height: 3rem;
-    padding: 0.5rem 1rem;
+    min-height: 3.125rem;
+    padding: 0.5rem 0.75rem;
   }
 
   .skill-row-main {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    column-gap: 0.625rem;
+    column-gap: 0.5rem;
     min-width: 0;
   }
 
@@ -288,22 +288,40 @@
     color: var(--muted-foreground);
   }
 
-  /* From md: one 48px line, the meta / command in a fixed right track. */
+  .skill-row-mobile-actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .skill-row[data-selected] > .row-indicator {
+    transform: scaleY(1);
+  }
+
+  .skill-row[data-selected] .skill-row-title {
+    color: var(--link);
+  }
+
+  /* From md: one 48px line, pick box + number + main + fixed meta/command + arrow. */
   @media (min-width: 48rem) {
     .skill-row {
-      grid-template-columns: 2rem minmax(0, 1fr) 18.5rem 1rem;
-      column-gap: 1rem;
+      grid-template-columns: 1.25rem 1.75rem minmax(0, 1fr) 20.5rem 1rem;
+      column-gap: 0.875rem;
       height: 3rem;
-      padding-block: 0;
+      min-height: 3rem;
+      padding: 0 1rem;
     }
 
     .skill-row-main {
       flex-wrap: nowrap;
+      column-gap: 0.625rem;
     }
 
     .skill-row-title {
       flex-shrink: 0;
-      max-width: 45%;
+      max-width: 44%;
     }
 
     .skill-row-slug {
@@ -312,6 +330,10 @@
 
     .skill-row-summary {
       flex: 1 1 0;
+    }
+
+    .skill-row-mobile-actions {
+      display: none;
     }
 
     .row-reveal {

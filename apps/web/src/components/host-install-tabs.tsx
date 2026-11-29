@@ -11,16 +11,29 @@ import {
 } from "react";
 import { useLocalStorageState } from "ahooks";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { CommandBlock } from "@/components/command-block";
+import { CommandBlock, CopyTextBlock } from "@/components/command-block";
+import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
 import { cx } from "@/components/ui/utils";
 import { DEFAULT_HOST_ID, HOST_INSTALLS, type HostId } from "@/config/hosts";
+import { resolveLocaleValue } from "@/i18n/config";
+import {
+  buildSkillInstallPrompt,
+  skillInstallCommands,
+  type SkillInstallTabId,
+} from "@/lib/skill-install";
 
 interface HostInstallTabsProps {
-  slug: string;
+  slug?: string;
+  /** Multiple selected slugs; overrides `slug` when non-empty. */
+  slugs?: readonly string[];
+  /** Wrap commands inside a CopyTextBlock instead of horizontally scrolling (best in narrow sidebars). */
+  wrap?: boolean;
+  /** Include the 4th "Ask your AI" prompt tab (default true). */
+  includeAskAi?: boolean;
   className?: string;
 }
 
-function HostHint({ id }: { id: HostId }) {
+function HostHint({ id }: { id: SkillInstallTabId }) {
   switch (id) {
     case "claude-code":
       return (
@@ -35,11 +48,18 @@ function HostHint({ id }: { id: HostId }) {
           Run this in Hermes Agent to install this skill.
         </Trans>
       );
+    case "ask-ai":
+      return (
+        <Trans id="install.hint.askAi">
+          Paste this into your coding agent; it picks and runs the command for
+          its host.
+        </Trans>
+      );
     default:
       return (
         <Trans id="install.hint.skillsCli">
-          Use this for Codex, Cursor, or any agent the skills CLI supports. Add
-          -g to install globally.
+          Use this for Codex, Cursor, Antigravity, or any agent the skills CLI
+          supports.
         </Trans>
       );
   }
@@ -60,16 +80,21 @@ interface InstallTabsProps<Id extends string> {
   defaultId: Id;
   /** localStorage key that remembers the visitor's last tab. */
   storageKey: string;
+  /** Optional controlled value; overrides `storageKey` when passed. */
+  value?: Id;
+  onValueChange?: (id: Id) => void;
   ariaLabel: string;
   children: (activeId: Id) => ReactNode;
   className?: string;
 }
 
-/** ARIA tabs with a sliding pill; remembers the last tab per `storageKey`. Shared by skill and plugin installs. */
+/** ARIA tabs with a sliding pill; remembers the last tab per `storageKey` or accepts a controlled value. Shared by skill and plugin installs. */
 export function InstallTabs<Id extends string>({
   tabs,
   defaultId,
   storageKey,
+  value,
+  onValueChange,
   ariaLabel,
   children,
   className,
@@ -86,10 +111,15 @@ export function InstallTabs<Id extends string>({
     () => true,
     () => false,
   );
+  const resolvedCandidate = value !== undefined ? value : storedId;
   const activeId =
-    hydrated && tabs.some((tab) => tab.id === storedId)
-      ? (storedId as Id)
+    hydrated && tabs.some((tab) => tab.id === resolvedCandidate)
+      ? (resolvedCandidate as Id)
       : defaultId;
+  const selectTab = (nextId: Id) => {
+    if (onValueChange) onValueChange(nextId);
+    if (value === undefined) setStoredId(nextId);
+  };
   const activeIndex = Math.max(
     0,
     tabs.findIndex((tab) => tab.id === activeId),
@@ -150,7 +180,7 @@ export function InstallTabs<Id extends string>({
     }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    setStoredId(tabs[next].id);
+    selectTab(tabs[next].id);
     tabRefs.current[next]?.focus();
   };
 
@@ -198,7 +228,7 @@ export function InstallTabs<Id extends string>({
               aria-selected={selected}
               aria-controls={`${baseId}-panel`}
               tabIndex={selected ? 0 : -1}
-              onClick={() => setStoredId(tab.id)}
+              onClick={() => selectTab(tab.id)}
               className={cx(
                 "clay-focus-ring relative flex min-h-11 min-w-0 flex-col items-center justify-center rounded-[10px] px-1 py-1 text-center transition-colors duration-200 sm:px-3",
                 selected
@@ -234,15 +264,60 @@ export function InstallTabs<Id extends string>({
   );
 }
 
-/** Install commands per Host, as an ARIA tabs widget; remembers the visitor's last Host. */
-export function HostInstallTabs({ slug, className }: HostInstallTabsProps) {
-  const { t } = useLingui();
+/** Install commands per Host, synced across the site through CatalogWorkbenchProvider. */
+export function HostInstallTabs({
+  slug,
+  slugs,
+  wrap = false,
+  includeAskAi = true,
+  className,
+}: HostInstallTabsProps) {
+  const { t, i18n } = useLingui();
+  const locale = resolveLocaleValue(i18n.locale);
+  const { host, setHost, globalInstall, setGlobalInstall } =
+    useCatalogWorkbench();
+  const [askAiActive, setAskAiActive] = useState(false);
+
+  const activeTab: SkillInstallTabId =
+    includeAskAi && askAiActive ? "ask-ai" : host;
+  const resolvedSlugs = slugs ?? (slug ? [slug] : []);
+
+  const tabs: InstallTab<SkillInstallTabId>[] = [
+    ...HOST_INSTALLS.map((item) => ({
+      id: item.id as SkillInstallTabId,
+      label: item.label,
+      subtitle: item.subtitle,
+    })),
+    ...(includeAskAi
+      ? [
+          {
+            id: "ask-ai" as const,
+            label: t({ id: "install.tab.askAi", message: "Ask your AI" }),
+            subtitle: t({
+              id: "install.tab.askAi.sub",
+              message: "One prompt, any host",
+            }),
+          },
+        ]
+      : []),
+  ];
+
+  const handleTabChange = (nextId: SkillInstallTabId) => {
+    if (nextId === "ask-ai") {
+      setAskAiActive(true);
+      return;
+    }
+    setAskAiActive(false);
+    setHost(nextId as HostId);
+  };
 
   return (
-    <InstallTabs<HostId>
-      tabs={HOST_INSTALLS}
+    <InstallTabs<SkillInstallTabId>
+      tabs={tabs}
       defaultId={DEFAULT_HOST_ID}
       storageKey="nika-skills:host"
+      value={activeTab}
+      onValueChange={handleTabChange}
       ariaLabel={t({
         id: "install.tabs.aria",
         message: "Choose target agent",
@@ -250,23 +325,87 @@ export function HostInstallTabs({ slug, className }: HostInstallTabsProps) {
       className={className}
     >
       {(activeId) => {
-        const active =
-          HOST_INSTALLS.find((host) => host.id === activeId) ??
-          HOST_INSTALLS[0];
-        const hostLabel = active.label;
+        if (activeId === "ask-ai") {
+          const prompt = buildSkillInstallPrompt(resolvedSlugs, locale, {
+            global: globalInstall,
+          });
+          return (
+            <>
+              <p className="mb-2 text-[13px] leading-5 text-pretty text-muted-foreground">
+                <HostHint id="ask-ai" />
+              </p>
+              <CopyTextBlock
+                key={`ask-ai:${prompt}`}
+                kind="prompt"
+                text={prompt}
+                label={t({
+                  id: "install.copy.askAi.aria",
+                  message: "Copy the AI install prompt",
+                })}
+              />
+            </>
+          );
+        }
+
+        const hostId = activeId as HostId;
+        const activeHost =
+          HOST_INSTALLS.find((item) => item.id === hostId) ?? HOST_INSTALLS[0];
+        const commands = skillInstallCommands(resolvedSlugs, hostId, {
+          global: globalInstall,
+        });
+        const hostLabel = activeHost.label;
+        const copyLabel = t({
+          id: "install.copy.aria",
+          message: `Copy the ${hostLabel} install command`,
+        });
+
         return (
           <>
-            <p className="mb-2 text-[13px] leading-5 text-pretty text-muted-foreground">
-              <HostHint id={active.id} />
-            </p>
-            <CommandBlock
-              key={active.id}
-              commands={active.commands(slug)}
-              label={t({
-                id: "install.copy.aria",
-                message: `Copy the ${hostLabel} install command`,
-              })}
-            />
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="min-w-0 flex-1 text-[13px] leading-5 text-pretty text-muted-foreground">
+                <HostHint id={activeId} />
+              </p>
+              {hostId === "skills-cli" && (
+                <button
+                  type="button"
+                  aria-pressed={globalInstall}
+                  onClick={() => setGlobalInstall(!globalInstall)}
+                  className={cx(
+                    "clay-focus-ring inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 font-mono text-[12px] transition-colors",
+                    globalInstall
+                      ? "border-primary bg-accent font-semibold text-accent-foreground"
+                      : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
+                  )}
+                >
+                  <span
+                    className={cx(
+                      globalInstall
+                        ? "icon-[lucide--check]"
+                        : "icon-[lucide--globe]",
+                      "size-3",
+                    )}
+                    aria-hidden
+                  />
+                  <span>-g</span>
+                  <span className="font-sans">
+                    {t({ id: "install.globalToggle", message: "Global" })}
+                  </span>
+                </button>
+              )}
+            </div>
+            {wrap ? (
+              <CopyTextBlock
+                key={`${hostId}:${commands.join("\n")}`}
+                text={commands.join("\n")}
+                label={copyLabel}
+              />
+            ) : (
+              <CommandBlock
+                key={`${hostId}:${commands.join("\n")}`}
+                commands={commands}
+                label={copyLabel}
+              />
+            )}
           </>
         );
       }}

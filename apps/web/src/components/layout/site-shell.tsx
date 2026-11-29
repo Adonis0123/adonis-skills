@@ -1,4 +1,7 @@
+import { CommandPalette } from "@/components/command-palette";
 import { SmoothScrollProvider } from "@/components/motion/smooth-scroll";
+import { SkillInstallTray } from "@/components/skill-install-tray";
+import { SkillQuickPeek } from "@/components/skill-quick-peek";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
@@ -16,6 +19,9 @@ export function SiteShell({ children }: SiteShellProps) {
         {children}
       </div>
       <SiteFooter />
+      <CommandPalette />
+      <SkillQuickPeek />
+      <SkillInstallTray />
     </div>
   );
 }

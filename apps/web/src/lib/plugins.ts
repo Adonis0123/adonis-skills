@@ -1,7 +1,6 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { siteLayoutConfig } from "@/config/site-layout";
 import {
   EMPTY_PLUGIN_INDEX,
   type PluginIndex,
@@ -9,6 +8,7 @@ import {
   pluginIndexSchema,
 } from "@/lib/plugin-schema";
 import type { PluginMarketplace } from "@/lib/plugin-install";
+import { pluginMarketplace as defaultMarketplace } from "@/lib/plugins-meta";
 import { skillsRepo } from "@/lib/skills";
 
 export type { PluginItem } from "@/lib/plugin-schema";
@@ -40,12 +40,11 @@ function loadIndex(): PluginIndex {
 const cachedIndex = loadIndex();
 const currentIndex = () =>
   process.env.NODE_ENV === "development" ? loadIndex() : cachedIndex;
-const repoName = skillsRepo.split("/")[1];
 
 /** `claude plugin install <name> --marketplace <source>`; `<name>@<name>` addresses installed plugins. */
 export const pluginMarketplace: PluginMarketplace = {
-  source: `${siteLayoutConfig.ownerDisplay}/${repoName}`,
-  name: cachedIndex.marketplace || repoName,
+  ...defaultMarketplace,
+  name: cachedIndex.marketplace || defaultMarketplace.name,
 };
 
 export function getAllPlugins(): PluginItem[] {

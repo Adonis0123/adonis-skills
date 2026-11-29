@@ -44,31 +44,31 @@ msgstr ""
 #~ msgstr "Copy failed"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:189
+#: ../src/components/copy-install-command.tsx:134
 msgid "copyCommand.label.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:197
+#: ../src/components/copy-install-command.tsx:142
 msgid "copyCommand.live.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:186
+#: ../src/components/copy-install-command.tsx:131
 msgid "copyCommand.label.copy"
 msgstr "Copy"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:165
+#: ../src/components/copy-install-command.tsx:110
 msgid "copyCommand.aria.copy"
 msgstr "Copy command"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:199
+#: ../src/components/copy-install-command.tsx:144
 msgid "copyCommand.live.failed"
 msgstr "Copy failed. Select the command and copy it manually."
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:192
+#: ../src/components/copy-install-command.tsx:137
 msgid "copyCommand.label.failed"
 msgstr "Failed"

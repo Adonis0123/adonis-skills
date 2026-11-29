@@ -14,26 +14,51 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:246
+#: ../src/components/host-install-tabs.tsx:295
+msgid "install.tab.askAi"
+msgstr "Ask your AI"
+
+#. js-lingui-explicit-id
+#: ../src/components/host-install-tabs.tsx:321
 msgid "install.tabs.aria"
 msgstr "Choose target agent"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:265
+#: ../src/components/host-install-tabs.tsx:357
 msgid "install.copy.aria"
 msgstr "Copy the {hostLabel} install command"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:27
+#: ../src/components/host-install-tabs.tsx:341
+msgid "install.copy.askAi.aria"
+msgstr "Copy the AI install prompt"
+
+#. js-lingui-explicit-id
+#: ../src/components/host-install-tabs.tsx:391
+msgid "install.globalToggle"
+msgstr "Global"
+
+#. js-lingui-explicit-id
+#: ../src/components/host-install-tabs.tsx:296
+msgid "install.tab.askAi.sub"
+msgstr "One prompt, any host"
+
+#. js-lingui-explicit-id
+#: ../src/components/host-install-tabs.tsx:53
+msgid "install.hint.askAi"
+msgstr "Paste this into your coding agent; it picks and runs the command for its host."
+
+#. js-lingui-explicit-id
+#: ../src/components/host-install-tabs.tsx:40
 msgid "install.hint.claudeCode"
 msgstr "Run this in Claude Code. The plugin installs the whole collection at once."
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:34
+#: ../src/components/host-install-tabs.tsx:47
 msgid "install.hint.hermes"
 msgstr "Run this in Hermes Agent to install this skill."
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:40
+#: ../src/components/host-install-tabs.tsx:60
 msgid "install.hint.skillsCli"
-msgstr "Use this for Codex, Cursor, or any agent the skills CLI supports. Add -g to install globally."
+msgstr "Use this for Codex, Cursor, Antigravity, or any agent the skills CLI supports."

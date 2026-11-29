@@ -12,7 +12,7 @@ export interface HostInstall {
   /** True when the method installs the whole collection, not one skill. */
   installsAll: boolean;
   /** Commands to run in order. `slug` is omitted for collection-level installs. */
-  commands: (slug: string) => string[];
+  commands: (slug: string, options?: { global?: boolean }) => string[];
 }
 
 const { ownerDisplay } = siteLayoutConfig;
@@ -23,9 +23,11 @@ export const HOST_INSTALLS: readonly HostInstall[] = [
   {
     id: "skills-cli",
     label: "skills CLI",
-    subtitle: "Codex · Cursor · others",
+    subtitle: "Codex · Cursor · Antigravity",
     installsAll: false,
-    commands: (slug) => [`npx skills add ${skillsRepo} --skill ${slug}`],
+    commands: (slug, options) => [
+      `npx skills add ${skillsRepo} --skill ${slug}${options?.global ? " -g" : ""}`,
+    ],
   },
   {
     id: "claude-code",

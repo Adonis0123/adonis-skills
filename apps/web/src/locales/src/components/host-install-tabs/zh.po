@@ -14,26 +14,51 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:246
+#: ../src/components/host-install-tabs.tsx:295
+msgid "install.tab.askAi"
+msgstr "让 AI 帮我装"
+
+#. js-lingui-explicit-id
+#: ../src/components/host-install-tabs.tsx:321
 msgid "install.tabs.aria"
 msgstr "选择要安装到的 agent"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:265
+#: ../src/components/host-install-tabs.tsx:357
 msgid "install.copy.aria"
 msgstr "复制 {hostLabel} 的安装命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:27
+#: ../src/components/host-install-tabs.tsx:341
+msgid "install.copy.askAi.aria"
+msgstr "复制让 AI 安装的提示词"
+
+#. js-lingui-explicit-id
+#: ../src/components/host-install-tabs.tsx:391
+msgid "install.globalToggle"
+msgstr "全局"
+
+#. js-lingui-explicit-id
+#: ../src/components/host-install-tabs.tsx:296
+msgid "install.tab.askAi.sub"
+msgstr "一段提示词，通用各宿主"
+
+#. js-lingui-explicit-id
+#: ../src/components/host-install-tabs.tsx:53
+msgid "install.hint.askAi"
+msgstr "发给你的编码 agent，它会自动挑选匹配当前宿主的命令来装。"
+
+#. js-lingui-explicit-id
+#: ../src/components/host-install-tabs.tsx:40
 msgid "install.hint.claudeCode"
 msgstr "在 Claude Code 里运行。插件会一次装上整套技能。"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:34
+#: ../src/components/host-install-tabs.tsx:47
 msgid "install.hint.hermes"
 msgstr "在 Hermes Agent 里运行，安装这个技能。"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:40
+#: ../src/components/host-install-tabs.tsx:60
 msgid "install.hint.skillsCli"
-msgstr "适用于 Codex、Cursor 和其他支持 skills CLI 的 agent。加 -g 可全局安装。"
+msgstr "适用于 Codex、Cursor、Antigravity 或其他支持 skills CLI 的 agent。"

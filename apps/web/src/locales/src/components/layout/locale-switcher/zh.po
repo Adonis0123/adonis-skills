@@ -15,10 +15,21 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: ../../src/components/layout/locale-switcher.tsx:171
-msgid "localeSwitcher.menu.label"
-msgstr "语言"
+#~ msgid "localeSwitcher.menu.label"
+#~ msgstr "语言"
 
 #. js-lingui-explicit-id
 #: ../../src/components/layout/locale-switcher.tsx:118
-msgid "localeSwitcher.trigger.aria"
-msgstr "切换语言（当前：{currentLabel}）"
+#~ msgid "localeSwitcher.trigger.aria"
+#~ msgstr "切换语言（当前：{currentLabel}）"
+
+#. js-lingui-explicit-id
+#: ../../src/components/layout/locale-switcher.tsx:93
+#: ../../src/components/layout/locale-switcher.tsx:124
+msgid "localeSwitcher.switchTo.aria"
+msgstr "切换到 {nextLabel}（当前：{currentLabel}）"
+
+#. js-lingui-explicit-id
+#: ../../src/components/layout/locale-switcher.tsx:128
+msgid "localeSwitcher.switchTo.title"
+msgstr "切换到 {nextLabel}"
