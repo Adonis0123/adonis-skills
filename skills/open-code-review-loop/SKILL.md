@@ -103,10 +103,7 @@ closed. Same product in both roles always means separate sessions.
 
 ## Capability preflight
 
-Fast Path already covers Git, `ocr`, and product IDs. Before editing, also
-inspect installed product help: a binary name does not prove read-only
-review, structured output, scoped writes, or session recovery. Reviewer
-inspects without editing. External Fixer: verify the isolated checkout
+Fast Path already covers Git, `ocr`, and product IDs. Check `sideby disable --json` (or `~/.config/sideby/config.json` `disabled.families`) as well: when a host family's subscriptions are paused (`sideby disable claude`; resume via `sideby enable claude`), omit its subscription adapter (such as `claude-code`) from automatic selection or recommendation, while leaving `proxy.env` API launchers unaffected. Before editing, also inspect installed product help: a binary name does not prove read-only review, structured output, scoped writes, or session recovery. Reviewer inspects without editing. External Fixer: verify the isolated checkout
 holds the intended snapshot, freeze that Git root as the only `$REPO`, and
 never review one worktree while fixing another. No isolated target →
 `HUMAN_GATE` (no patch-transfer protocol). Do not auto-create a worktree.

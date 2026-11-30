@@ -19,7 +19,11 @@ import {
   lastPhysicalH1,
   listPhysicalH1s,
 } from "./repositories.mjs";
-import { normalizeHost, resolveFromPrefs } from "./prefs.mjs";
+import {
+  normalizeHost,
+  readSidebyDisabledFamilies,
+  resolveFromPrefs,
+} from "./prefs.mjs";
 import {
   assertLauncherMatchesProduct,
   assertLauncherName,
@@ -194,6 +198,17 @@ export async function cmdRun(opts) {
       );
     }
   }
+  const disabledFamilies = readSidebyDisabledFamilies(opts.env ?? process.env);
+  if (
+    !isContinue &&
+    requestedReviewer &&
+    opts.reviewerCommand == null &&
+    disabledFamilies.has(String(requestedReviewer).toLowerCase())
+  ) {
+    throw new Error(
+      `${requestedReviewer} subscriptions are paused in sideby; run \`sideby enable ${requestedReviewer}\` to resume, or pass --reviewer-command=cc-ds for an API account`,
+    );
+  }
   ensureReviewHandoffLayout(repoRoot);
   const branch = resolveBranch(repoRoot);
   // Resolve / create packet
@@ -279,7 +294,7 @@ export async function cmdRun(opts) {
   const fallback = parseFallback(
     opts.fallback ?? (isContinue ? priorState.fallback : null),
     reviewer,
-  );
+  ).filter((p) => !disabledFamilies.has(p));
 
   // completion=pass means every actionable in-scope concern is fixed and
   // re-reviewed within budget. Continue inherits the original authorization.

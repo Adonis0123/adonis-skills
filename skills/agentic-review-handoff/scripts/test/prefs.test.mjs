@@ -86,6 +86,56 @@ describe("Reviewer preference", () => {
     );
   });
 
+  it("filters out families disabled in sideby config.json and picks the next active reviewer", () => {
+    const env = envAt();
+    const sidebyDir = path.join(env.XDG_CONFIG_HOME, "sideby");
+    fs.mkdirSync(sidebyDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(sidebyDir, "config.json"),
+      JSON.stringify({ disabled: { families: ["claude"] } }),
+    );
+    assert.deepEqual(resolveFromPrefs({ host: "agy", env }), {
+      reviewer: "codex",
+      fallback: ["grok"],
+      prefs: readPrefs(env),
+    });
+    const p = readPrefs(env);
+    assert.deepEqual(p.activeOrder, ["codex", "grok"]);
+    assert.deepEqual(p.disabledFamilies, ["claude"]);
+  });
+
+  it("refuses unconfigured claude peer/reviewer while paused in sideby unless an API launcher is given", async () => {
+    const env = envAt();
+    const sidebyDir = path.join(env.XDG_CONFIG_HOME, "sideby");
+    fs.mkdirSync(sidebyDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(sidebyDir, "config.json"),
+      JSON.stringify({ disabled: { families: ["claude"] } }),
+    );
+    await assert.rejects(
+      () =>
+        cmdConsult({
+          repoRoot: initTempRepo(),
+          peer: "claude",
+          env,
+          question: "Q?",
+          adapterFactory: answering([]),
+        }),
+      /sideby enable claude/,
+    );
+    const calls = [];
+    const ok = await cmdConsult({
+      repoRoot: initTempRepo(),
+      peer: "claude",
+      peerCommand: "cc-ds",
+      env,
+      question: "Q?",
+      adapterFactory: answering(calls),
+    });
+    assert.equal(ok.ok, true);
+    assert.deepEqual(calls, ["claude"]);
+  });
+
   it("saves a change, keeps unnamed fields, lets one shell override it, and resets", () => {
     const env = envAt();
     writePrefs(env, { order: "codex,claude" });

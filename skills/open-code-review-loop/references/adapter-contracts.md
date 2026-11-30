@@ -81,6 +81,7 @@ Current CLIs commonly expose `claude -p`, `--safe-mode`, `--tools`,
 `--permission-mode`, `--json-schema`, `--output-format json`, and `--resume`.
 Confirm them with `claude -p --help` before use.
 
+- Subscription pause state: check `sideby disable --json` (`config.families`). When `claude` subscriptions are paused (`sideby disable claude`; resume with `sideby enable claude`), skip bare `claude -p` subscription selection automatically; API accounts (`proxy.env`, such as `cc-ds` or `cc-api` via `claude-p.zsh`) stay usable.
 - Reviewer: use safe mode, an explicit read-only `--tools` set, and explicitly
   disallow edit/write/shell/subagent tools. If repository rules are disabled by
   safe mode, include the required rules in the prompt bundle.

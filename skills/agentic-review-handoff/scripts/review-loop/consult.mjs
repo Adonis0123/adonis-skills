@@ -12,7 +12,7 @@ import {
   parseFallback,
   PRODUCTS,
 } from "./adapters.mjs";
-import { resolveFromPrefs } from "./prefs.mjs";
+import { readSidebyDisabledFamilies, resolveFromPrefs } from "./prefs.mjs";
 import {
   assessReviewRound,
   rereviewEffortFor,
@@ -75,7 +75,15 @@ export async function cmdConsult(opts) {
     );
   }
   let peerCommand = prior ? prior.command : (opts.peerCommand ?? null);
-  const fallback = parseFallback(fallbackRaw, peer);
+  const disabledFamilies = readSidebyDisabledFamilies(opts.env ?? process.env);
+  if (!prior && !peerCommand && disabledFamilies.has(peer)) {
+    throw new Error(
+      `${peer} subscriptions are paused in sideby; run \`sideby enable ${peer}\` to resume, or pass --peer-command=cc-ds for an API account`,
+    );
+  }
+  const fallback = parseFallback(fallbackRaw, peer).filter(
+    (p) => !disabledFamilies.has(p),
+  );
 
   let question = opts.question;
   if (opts.questionFile) {

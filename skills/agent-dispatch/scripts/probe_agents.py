@@ -30,6 +30,8 @@ PRODUCTS = {
 CODE_PRODUCTS = ("claude", "codex", "grok", "cursor", "opencode", "gemini")
 # preferred for long-form drafting; any code product can draft as a fallback
 DRAFTING_PRODUCTS = ("antigravity",)
+SIDEBY_TO_PRODUCT = {"agy": "antigravity"}
+_DISABLED_FROM_SIDEBY: set[str] = set()
 
 ADAPTERS: list[Callable[[], tuple[list[dict], str] | None]] = []
 
@@ -180,9 +182,16 @@ def from_sideby() -> tuple[list[dict], str] | None:
     data = read_json(['list'], timeout=20)
     if data is None:
         return None
+    _DISABLED_FROM_SIDEBY.clear()
+    for fam in data.get("families", []):
+        if isinstance(fam, dict) and fam.get("disabled") and fam.get("id"):
+            fid = str(fam["id"]).strip().lower()
+            _DISABLED_FROM_SIDEBY.add(SIDEBY_TO_PRODUCT.get(fid, fid))
     accounts = []
     for acc in data.get("accounts", []):
         if not isinstance(acc, dict):
+            continue
+        if acc.get("disabled"):
             continue
         # subscription logins only: API-key accounts bill per call, so the
         # coordinator should not fan out to them without the user asking
@@ -224,6 +233,7 @@ def probe(sessions=None) -> dict:
                 found[prod].append({"id": acc["id"], "command": acc["command"], "pool": acc["pool"]})
 
     # 2. Multi-account manager adapter(s)
+    _DISABLED_FROM_SIDEBY.clear()
     for adapter in ADAPTERS:
         res = adapter()
         if res:
@@ -239,6 +249,8 @@ def probe(sessions=None) -> dict:
     # 3. PATH lookup as last resort
     for product, bins in PRODUCTS.items():
         if product in found and found[product]:
+            continue
+        if product in _DISABLED_FROM_SIDEBY:
             continue
         binary = next((b for b in bins if shutil.which(b)), None)
         if binary:

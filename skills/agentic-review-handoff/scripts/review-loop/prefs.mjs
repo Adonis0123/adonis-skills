@@ -35,6 +35,28 @@ export function normalizeHost(host) {
   return HOST_ALIASES[raw] ?? raw;
 }
 
+/** Read paused family IDs from sideby's config.json; returns an empty set when missing or unreadable. */
+export function readSidebyDisabledFamilies(env = process.env) {
+  const base =
+    env.XDG_CONFIG_HOME && path.isAbsolute(env.XDG_CONFIG_HOME)
+      ? env.XDG_CONFIG_HOME
+      : path.join(env.HOME || os.homedir(), ".config");
+  const file = path.join(base, "sideby", "config.json");
+  try {
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    const list = data?.disabled?.families;
+    return new Set(
+      Array.isArray(list)
+        ? list
+            .filter((x) => typeof x === "string" && x.trim())
+            .map((x) => x.trim().toLowerCase())
+        : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
+
 /** @param {NodeJS.ProcessEnv} env */
 export function prefsPath(env = process.env) {
   const base =
@@ -64,7 +86,7 @@ export function parseOrder(raw, label = "order") {
 /**
  * The saved preference, the environment override applied; the default when nothing is saved. A broken file is an
  * error that names the file, never a silent default.
- * @returns {{ order: string[], skipHost: boolean, source: "default"|"file"|"env", path: string }}
+ * @returns {{ order: string[], activeOrder: string[], disabledFamilies?: string[], skipHost: boolean, source: "default"|"file"|"env", path: string }}
  */
 export function readPrefs(env = process.env) {
   const file = prefsPath(env);
@@ -99,7 +121,14 @@ export function readPrefs(env = process.env) {
     };
     source = "env";
   }
-  return { ...prefs, source, path: file };
+  const disabled = [...readSidebyDisabledFamilies(env)];
+  return {
+    ...prefs,
+    activeOrder: prefs.order.filter((p) => !disabled.includes(p)),
+    ...(disabled.length ? { disabledFamilies: disabled } : {}),
+    source,
+    path: file,
+  };
 }
 
 /** Saves a new preference (fields left out keep their saved value); `reset` deletes the file. */
@@ -137,11 +166,14 @@ export function resolveFromPrefs({
     throw new Error(
       `--host takes ${[...PRODUCTS, ...CANONICAL_HOST_ONLY].join("|")} (aliases: ${Object.keys(HOST_ALIASES).join(", ")}), got ${host}`,
     );
+  const disabled = readSidebyDisabledFamilies(env);
   const skip = (prefs.skipHost || forceSkipHost) && h;
-  const order = prefs.order.filter((p) => !(skip && p === h));
+  const order = prefs.order.filter(
+    (p) => !(skip && p === h) && !disabled.has(p),
+  );
   if (!order.length)
     throw new Error(
-      `no Reviewer left: the preference ${prefs.order.join(",")} only names the host ${h}; change it with \`review-loop prefs --order=...\``,
+      `no Reviewer left: ${prefs.order.join(",")} had all candidates excluded (host=${h || "none"}, disabled=${[...disabled].join(",") || "none"}); change it with \`review-loop prefs --order=...\``,
     );
   return { reviewer: order[0], fallback: order.slice(1), prefs };
 }

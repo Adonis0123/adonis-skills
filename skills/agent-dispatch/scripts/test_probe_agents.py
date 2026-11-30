@@ -159,6 +159,42 @@ class TestProbeAgents(IsolatedTestCase):
                 self.assertEqual(accounts[0]["product"], "claude")
                 self.assertIn("claude:acc1", accounts[0]["command"])
 
+    def test_disabled_sideby_family_blocks_accounts_and_path_fallback(self):
+        manager_data = {
+            "families": [{"id": "claude", "disabled": True}, {"id": "codex"}],
+            "accounts": [
+                {
+                    "family": "claude",
+                    "ref": "claude:acc1",
+                    "hostInstalled": True,
+                    "login": "logged-in",
+                    "kind": "subscription",
+                    "disabled": True,
+                },
+                {
+                    "family": "claude",
+                    "ref": "claude:acc2",
+                    "hostInstalled": True,
+                    "login": "not-needed",
+                    "kind": "api",
+                },
+                {
+                    "family": "codex",
+                    "ref": "codex:main",
+                    "hostInstalled": True,
+                    "login": "logged-in",
+                    "kind": "subscription",
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with mock.patch.dict(os.environ, {"HOME": tmpdir, "XDG_CONFIG_HOME": tmpdir}, clear=True):
+                with mock.patch("shutil.which", side_effect=lambda b: f"/usr/local/bin/{b}"):
+                    with mock.patch("sideby_cli.bounded_run", return_value=mock.Mock(stdout=json.dumps(manager_data), returncode=0)):
+                        result = probe_agents.probe(sessions={"sessions": []})
+        self.assertNotIn("claude", result["products"])
+        self.assertIn("codex", result["products"])
+
         # 2. When listed in accounts file, API-key account is kept
         with tempfile.TemporaryDirectory() as tmpdir:
             acc_file = os.path.join(tmpdir, "accounts.json")
