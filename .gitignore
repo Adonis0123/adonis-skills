@@ -32,25 +32,9 @@ __pycache__/
 
 # Public-skill local installs under .agents/skills (SoT is skills/).
 # Created by `pnpm skills:install:local` / `skills:test:local` for runtime testing.
-# Do not dual-commit these mirrors. Internal-only skills in .agents/skills stay tracked.
-# Dual-tracked historical mirrors (commit, weekly-report, lingui-*, …) remain tracked.
-.agents/skills/agentic-review-handoff/
-.agents/skills/architecture-hardening-loop/
-.agents/skills/branch-creator/
-.agents/skills/code-plugin-architecture/
-.agents/skills/commit-push/
-.agents/skills/decision-first-technical-writing/
-.agents/skills/discuss-before-plan/
-.agents/skills/enforce-lf/
-.agents/skills/global-modal-scaffold/
-.agents/skills/goal-gate/
-.agents/skills/open-code-review-loop/
-.agents/skills/review-prompt-composer/
-.agents/skills/task-completion-loop/
-.agents/skills/uxc-facade/
-.agents/skills/web-performance-audit/
-.agents/skills/workflow-gate/
-.agents/skills/zustand-store-scaffold/
+# Only repo-internal tooling skills stay tracked.
+/.agents/skills/*
+!/.agents/skills/repo-skill-creator/
 
 # Eval/probe fixtures left by AI trigger-eval runs (kept on disk, not versioned).
 /grok-review-stdout.json
