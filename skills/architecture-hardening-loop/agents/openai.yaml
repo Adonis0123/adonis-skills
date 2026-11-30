@@ -6,3 +6,5 @@ interface:
   # codebase-design, callable read-only delegation, agentic-review-handoff,
   # and a real adapter/session for at least one product in the Reviewer preference. goal-gate is conditional on an explicit
   # Goal request or a compatible active/parent Goal.
+policy:
+  allow_implicit_invocation: false

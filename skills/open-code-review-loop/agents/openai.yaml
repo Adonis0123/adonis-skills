@@ -1,0 +1,5 @@
+interface:
+  display_name: "Open Code Review Loop"
+  short_description: "Run bounded review-fix-re-review loop until clean"
+policy:
+  allow_implicit_invocation: false

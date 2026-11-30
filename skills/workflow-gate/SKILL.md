@@ -1,6 +1,6 @@
 ---
 name: workflow-gate
-description: "Classify which workflow or skill should run when route choice matters: unresolved creative work, named-option decisions, explicit Goal management, destructive actions, architecture work, planning, debugging or ship checks, review handoff, and full-completion pipelines. Skip trivial one-line work and clearly matching safe named-skill requests. Treat first-principles analysis as a method, not a Challenge trigger unless the user is widening the option space."
+description: "Route non-trivial coding tasks to the right workflow (debug/plan/challenge/goal/review/completion-loop); skip trivial edits and matched named skills."
 metadata:
   author: adonis
   version: "3.7.0"

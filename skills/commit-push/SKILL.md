@@ -1,6 +1,6 @@
 ---
 name: commit-push
-description: Commit or push one focused, inspected Git change set with an emoji Conventional Commit message and verified remote delivery. Use for explicit commit-and-push requests or pushing existing local commits to non-CNB remotes. cnb.cool remotes and CNB MR delivery are out of scope; hand them to a CNB-specific delivery skill, or stop and say so if none is available. Excludes PR/MR, force-push, merge, rebase, tag, release, and deploy workflows.
+description: "Commit and push one inspected change set to non-CNB remotes with emoji Conventional Commit. Excludes cnb.cool (coco-commit-push-mr), PR/MR, force-push, tags."
 metadata:
   author: adonis
 ---

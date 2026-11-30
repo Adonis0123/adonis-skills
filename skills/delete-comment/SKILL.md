@@ -1,9 +1,10 @@
 ---
 name: delete-comment
-description: "Audit the code comments in a repository or a named path, sort each one into tautology, stale, excuse, decision record or directive, then delete the noise, turn excuses into tracked issues, move decisions into ADRs, and add a comment ratchet (a per-file baseline that may only shrink) so new noise cannot come back. Starts with a read-only report and a measured count of how many lines deleting would shed. Use when the user wants to clean up, prune or ban code comments, says comments mislead the coding agent, asks how many lines removing comments would save, or wants a lint or CI rule that stops comment growth, in any language, Chinese included. Not for writing docstrings or API docs, translating comments, or reviewing a diff for bugs."
+description: "Audit code comments into tautology/stale/excuse/decision, prune noise, move decisions to ADRs, add comment ratchet. Triggers: 清注释、删注释. Not for writing docstrings."
 metadata:
   author: adonis
   version: "1.0.0"
+disable-model-invocation: true
 ---
 
 # Delete Comment

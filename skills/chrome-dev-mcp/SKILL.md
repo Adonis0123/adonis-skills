@@ -1,6 +1,6 @@
 ---
 name: chrome-dev-mcp
-description: "Use this skill when the user invokes /chrome-dev-mcp or asks for Chrome DevTools MCP, CDP, list_pages/select_page, UXC packaging for Chrome DevTools, DOM snapshots, Console, Network, Performance, Lighthouse, heap analysis, browser-internal debugging, connection recovery, or correct-Chrome validation across Claude Code, Codex, Grok Build/Grok002, Cursor CLI, Antigravity (agy), Hermes, or WorkBuddy. Use it for Chrome-specific evidence (Lighthouse, trace, heap) or when the caller has no page session; a page already open in ego-browser keeps its own Console and request diagnosis. Also use it as the verification step right after the user or this session changes a web UI or asks to accept or check a page: collect a screenshot, Console, and Network evidence before calling it done. Do not use it for ordinary navigation, form filling, scraping, or desktop UI unless browser-internal signals or UI-change acceptance are required. A passing readiness or list_pages check proves the connection only, never the change."
+description: "Inspect live pages via managed chrome-dev-mcp (CDP, Console, Network, Lighthouse, heap) and verify web UI edits across hosts. Not for plain scraping (ego-browser)."
 metadata:
   author: adonis
   version: "1.7.0"

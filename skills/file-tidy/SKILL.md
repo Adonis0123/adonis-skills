@@ -1,9 +1,10 @@
 ---
 name: file-tidy
-description: "Organize a person's own files on macOS, Linux or Windows into one numbered Root (default ~/Files): empty Downloads and screenshot Inboxes, clear the desktop, file personal, work, finance, media, installer and sensitive files into Categories, find duplicate files, and point app save locations at the Inboxes. Use when the user asks, in any language (e.g. 整理文件/桌面/下载、去重), to tidy, sort, dedupe or file their Desktop, Downloads, home folder, documents or data drives, set default download or screenshot folders, repeat the scheme on a new computer, or undo a previous tidy. Every run is planned, verified, reversible and never deletes. Not for code repositories, cloud documents, photo-library management or disk-space analysis alone."
+description: "Organize personal Desktop/Downloads/files into numbered ~/Files Categories, dedupe & set save paths reversibly. Triggers: 整理文件/桌面/下载、去重. Never deletes; not for code repos."
 metadata:
   author: adonis
   version: "1.3.0"
+disable-model-invocation: true
 ---
 
 # File Tidy

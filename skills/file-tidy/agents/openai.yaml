@@ -1,0 +1,5 @@
+interface:
+  display_name: "File Tidy"
+  short_description: "Organize and deduplicate personal files into ~/Files"
+policy:
+  allow_implicit_invocation: false

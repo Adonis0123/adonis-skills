@@ -1,9 +1,10 @@
 ---
 name: worktree-tidy
-description: "Find and remove stale git worktrees across one or many repositories: prune records of worktrees whose folder is gone, report every linked worktree with its idle days, uncommitted changes and pull/merge request state (GitHub, cnb.cool, GitLab), and remove clean ones the user confirms (idle by default, with an explicit recent-only exception), keeping their branches unless the request is merged or closed. Use when the user asks, in any language, to clean up, list, audit or prune git worktrees, or when a sidebar such as Orca shows too many worktrees. Not for deleting branches without worktrees, cleaning build caches, or removing whole repositories."
+description: "Audit and safely remove stale git worktrees across repos while checking uncommitted changes & PR/MR state. Triggers: 清理 worktree. Not for deleting branches or build caches."
 metadata:
   author: adonis
   version: "1.0.0"
+disable-model-invocation: true
 ---
 
 # Worktree Tidy

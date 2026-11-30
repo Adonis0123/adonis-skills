@@ -1,9 +1,10 @@
 ---
 name: architecture-hardening-loop
-description: "Run a bounded scan-triage-fix-independent-review-rescan loop on an explicit or uniquely resolvable user-supplied code scope until no evidence-backed architecture fixes remain. Use for implementation-inclusive architecture cleanup, DDD or high-cohesion hardening, and autonomous architecture improvement."
+description: "Run bounded architecture scan-triage-fix-review-rescan loop on explicit code scope until no evidence-backed DDD/cohesion fixes remain."
 metadata:
   author: adonis
   version: "1.9.0"
+disable-model-invocation: true
 ---
 
 # Architecture Hardening Loop

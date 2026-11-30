@@ -1,9 +1,10 @@
 ---
 name: grill-autopilot
-description: "Run a grill-with-docs design interview where one AI asks and another AI answers on the user's behalf, researching reuse on GitHub and the web, so the user is only asked about side effects, facts only they know, or hard-to-reverse choices with weak evidence. Any pairing of Claude Code, Codex, Grok, Antigravity (agy) or pi accounts. Ends with a decision log, glossary updates and proposed decision records; optionally hands off to planning, a goal or an implementation loop. Use when the user wants a plan or design grilled without answering every question, says 'grill it for me', 'auto grill', 'answer the grill yourself', asks two agents to interview and answer each other, or asks in Chinese for auto-grill, two-agent Q&A, or answering the grill on their behalf. Not for grilling the user directly (use grill-with-docs) or reviewing code (use agentic-review-handoff)."
+description: "Run two-AI grill-with-docs interview where one AI questions & another answers via research, escalating only user facts/risks. Triggers: auto grill、自动互审设计."
 metadata:
   author: adonis
   version: "1.1.0"
+disable-model-invocation: true
 ---
 
 # Grill Autopilot

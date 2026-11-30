@@ -1,0 +1,5 @@
+interface:
+  display_name: "Prompt Studio"
+  short_description: "Source prompts and produce covers, illustrations, or video assets"
+policy:
+  allow_implicit_invocation: false

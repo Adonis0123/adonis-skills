@@ -1,0 +1,5 @@
+interface:
+  display_name: "Delete Comment"
+  short_description: "Audit and prune noisy code comments with a ratchet"
+policy:
+  allow_implicit_invocation: false

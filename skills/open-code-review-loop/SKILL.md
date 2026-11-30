@@ -1,9 +1,10 @@
 ---
 name: open-code-review-loop
-description: "Run a bounded OCR-delegation review-fix-re-review loop on a Git workspace until current evidence validates NO_FINDINGS. Use only when the user wants verified findings fixed and independently re-reviewed until clean with codex, claude-code, grok-build, or cursor-cli (plus opt-in agy as Reviewer when explicitly named by the user). Do not use for one-shot open-code-review-delegate or read-only review. A full loop request asks at most once for an unnamed Reviewer (recommending a product other than the host), then runs host mutation checks without further confirmation. Fail closed on missing ocr, reviewer mutation, skipped files, malformed output, stale evidence, or exhausted rounds."
+description: "Run bounded OCR-delegation review-fix-re-review loop until NO_FINDINGS across codex/claude/grok/cursor. Not for one-shot review (open-code-review-delegate)."
 metadata:
   author: adonis
   version: "1.8.1"
+disable-model-invocation: true
 ---
 
 # Open Code Review Loop

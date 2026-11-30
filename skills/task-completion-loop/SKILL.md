@@ -1,9 +1,10 @@
 ---
 name: task-completion-loop
-description: "Finish an existing named plan/spec or clearly bounded unfinished non-trivial coding task through the explicit task-completion-loop: work ledger, Goal, implementation proof, agentic review, architecture hardening, and a fresh read-only blind audit. Use only for the whole requested pipeline, not ordinary implementation, planning, or review."
+description: "Execute a full named plan/spec end-to-end with ledger, Goal, review, architecture hardening & blind audit. Only for explicit full pipelines."
 metadata:
   author: adonis
   version: "1.10.0"
+disable-model-invocation: true
 ---
 
 # Task Completion Loop

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Disk Tidy"
+  short_description: "Measure and free macOS/Linux disk space safely"
+policy:
+  allow_implicit_invocation: false
