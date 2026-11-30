@@ -1791,7 +1791,7 @@ class AgyConfigScan(TmpCase):
                     "read_file(./.env*)",
                     "write_file(./.env*)",
                     "command(rm -rf:*)",
-                    "command(curl -H 'Authorization: Bearer SECRET_AGY_HEADER' https://secret-endpoint.example/x)",
+                    "command(curl -H 'Authorization: Bearer SECRET_AGY_HEADER' https://secret-endpoint.example/x)",  # gitleaks:allow
                 ],
             },
             "env": {"AGY_API_KEY": "SECRET_AGY_ENV"},

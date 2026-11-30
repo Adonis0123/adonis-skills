@@ -50,7 +50,7 @@
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-30T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Agent Practice Check-up",
@@ -149,7 +149,7 @@
   {
     "slug": "agentic-review-handoff",
     "name": "agentic-review-handoff",
-    "description": "Validate pasted review findings before fixes; run same-session automatic Git review-fix-re-review with a headless Reviewer and no redundant confirmation; start fresh-eyes Git diff Review Intake; resume review-loop sessions or packets; get a DecisionConsult from another AI; or run first-principles/DDD/high-cohesion review. Requires Git and review/consult intent; ordinary implementation or commit-only requests do not start a review loop.",
+    "description": "Validate review findings, run auto Git review-fix-re-review loop, DecisionConsult, or DDD/cohesion review. Requires Git & review/consult intent.",
     "metadata": {
       "author": "adonis",
       "version": "3.10.0"
@@ -186,7 +186,7 @@
   {
     "slug": "architecture-hardening-loop",
     "name": "architecture-hardening-loop",
-    "description": "Run a bounded scan-triage-fix-independent-review-rescan loop on an explicit or uniquely resolvable user-supplied code scope until no evidence-backed architecture fixes remain. Use for implementation-inclusive architecture cleanup, DDD or high-cohesion hardening, and autonomous architecture improvement.",
+    "description": "Run bounded architecture scan-triage-fix-review-rescan loop on explicit code scope until no evidence-backed DDD/cohesion fixes remain.",
     "metadata": {
       "author": "adonis",
       "version": "1.9.0"
@@ -292,7 +292,7 @@
   {
     "slug": "chrome-dev-mcp",
     "name": "chrome-dev-mcp",
-    "description": "Use this skill when the user invokes /chrome-dev-mcp or asks for Chrome DevTools MCP, CDP, list_pages/select_page, UXC packaging for Chrome DevTools, DOM snapshots, Console, Network, Performance, Lighthouse, heap analysis, browser-internal debugging, connection recovery, or correct-Chrome validation across Claude Code, Codex, Grok Build/Grok002, Cursor CLI, Antigravity (agy), Hermes, or WorkBuddy. Use it for Chrome-specific evidence (Lighthouse, trace, heap) or when the caller has no page session; a page already open in ego-browser keeps its own Console and request diagnosis. Also use it as the verification step right after the user or this session changes a web UI or asks to accept or check a page: collect a screenshot, Console, and Network evidence before calling it done. Do not use it for ordinary navigation, form filling, scraping, or desktop UI unless browser-internal signals or UI-change acceptance are required. A passing readiness or list_pages check proves the connection only, never the change.",
+    "description": "Inspect live pages via managed chrome-dev-mcp (CDP, Console, Network, Lighthouse, heap) and verify web UI edits across hosts. Not for plain scraping (ego-browser).",
     "metadata": {
       "author": "adonis",
       "version": "1.7.0"
@@ -431,7 +431,7 @@
   {
     "slug": "commit-push",
     "name": "commit-push",
-    "description": "Commit or push one focused, inspected Git change set with an emoji Conventional Commit message and verified remote delivery. Use for explicit commit-and-push requests or pushing existing local commits to non-CNB remotes. cnb.cool remotes and CNB MR delivery are out of scope; hand them to a CNB-specific delivery skill, or stop and say so if none is available. Excludes PR/MR, force-push, merge, rebase, tag, release, and deploy workflows.",
+    "description": "Commit and push one inspected change set to non-CNB remotes with emoji Conventional Commit. Excludes cnb.cool (coco-commit-push-mr), PR/MR, force-push, tags.",
     "metadata": {
       "author": "adonis"
     },
@@ -499,7 +499,7 @@
   {
     "slug": "delete-comment",
     "name": "delete-comment",
-    "description": "Audit the code comments in a repository or a named path, sort each one into tautology, stale, excuse, decision record or directive, then delete the noise, turn excuses into tracked issues, move decisions into ADRs, and add a comment ratchet (a per-file baseline that may only shrink) so new noise cannot come back. Starts with a read-only report and a measured count of how many lines deleting would shed. Use when the user wants to clean up, prune or ban code comments, says comments mislead the coding agent, asks how many lines removing comments would save, or wants a lint or CI rule that stops comment growth, in any language, Chinese included. Not for writing docstrings or API docs, translating comments, or reviewing a diff for bugs.",
+    "description": "Audit code comments into tautology/stale/excuse/decision, prune noise, move decisions to ADRs, add comment ratchet. Triggers: 清注释、删注释. Not for writing docstrings.",
     "metadata": {
       "author": "adonis",
       "version": "1.0.0"
@@ -535,7 +535,7 @@
   {
     "slug": "design-system",
     "name": "design-system",
-    "description": "Run a shared multi-site design system where every product swaps only its interface accent color: analyze any website's theme colors and roles, wire a new site or plugin to the semantic tokens, and lint plugins for hard-coded colors, fallback values and unknown roles. Use when the user gives a URL and asks what its theme or palette is, asks to connect a site to the design system, add an accent theme, or check whether a plugin follows the theme contract. Skip one-off styling tweaks, logo or illustration work, and plugin-architecture refactors (code-plugin-architecture).",
+    "description": "Analyze site theme palettes, wire sites/plugins to shared accent semantic tokens, and lint hard-coded colors. Skip one-off CSS tweaks or illustrations.",
     "metadata": {
       "author": "adonis",
       "version": "0.3.0"
@@ -639,7 +639,7 @@
   {
     "slug": "disk-tidy",
     "name": "disk-tidy",
-    "description": "Free disk space on a developer's Mac (Linux partly) when the disk is nearly full: measure where the space went across build output, package-manager caches, app data, AI agent data, old tool versions and worktrees, fan the read-only survey out to subagents, merge it into a tiered cleanup list, clean only what the user approves, and report the real gain from free space before and after. Use whenever the user says the disk or SSD is (almost) full, asks what is eating space, what can be cleaned or deleted to free space, or why free space keeps shrinking, in any language, Chinese included. Hands organizing personal files to file-tidy and removing git worktrees to worktree-tidy. Not for organizing files without a space problem, a single known cache command, system files that need sudo, iCloud or other cloud storage plans, or disks of remote servers, containers and Kubernetes nodes.",
+    "description": "Free macOS/Linux disk space: survey caches, build outputs & agent data, clean approved items, report free delta. Triggers: 磁盘满、清缓存. Not for organizing files (file-tidy).",
     "metadata": {
       "author": "adonis",
       "version": "1.0.0"
@@ -712,7 +712,7 @@
   {
     "slug": "file-tidy",
     "name": "file-tidy",
-    "description": "Organize a person's own files on macOS, Linux or Windows into one numbered Root (default ~/Files): empty Downloads and screenshot Inboxes, clear the desktop, file personal, work, finance, media, installer and sensitive files into Categories, find duplicate files, and point app save locations at the Inboxes. Use when the user asks, in any language (e.g. 整理文件/桌面/下载、去重), to tidy, sort, dedupe or file their Desktop, Downloads, home folder, documents or data drives, set default download or screenshot folders, repeat the scheme on a new computer, or undo a previous tidy. Every run is planned, verified, reversible and never deletes. Not for code repositories, cloud documents, photo-library management or disk-space analysis alone.",
+    "description": "Organize personal Desktop/Downloads/files into numbered ~/Files Categories, dedupe & set save paths reversibly. Triggers: 整理文件/桌面/下载、去重. Never deletes; not for code repos.",
     "metadata": {
       "author": "adonis",
       "version": "1.3.0"
@@ -782,7 +782,7 @@
   {
     "slug": "grill-autopilot",
     "name": "grill-autopilot",
-    "description": "Run a grill-with-docs design interview where one AI asks and another AI answers on the user's behalf, researching reuse on GitHub and the web, so the user is only asked about side effects, facts only they know, or hard-to-reverse choices with weak evidence. Any pairing of Claude Code, Codex, Grok, Antigravity (agy) or pi accounts. Ends with a decision log, glossary updates and proposed decision records; optionally hands off to planning, a goal or an implementation loop. Use when the user wants a plan or design grilled without answering every question, says 'grill it for me', 'auto grill', 'answer the grill yourself', asks two agents to interview and answer each other, or asks in Chinese for auto-grill, two-agent Q&A, or answering the grill on their behalf. Not for grilling the user directly (use grill-with-docs) or reviewing code (use agentic-review-handoff).",
+    "description": "Run two-AI grill-with-docs interview where one AI questions & another answers via research, escalating only user facts/risks. Triggers: auto grill、自动互审设计.",
     "metadata": {
       "author": "adonis",
       "version": "1.1.0"
@@ -925,7 +925,7 @@
   {
     "slug": "open-code-review-loop",
     "name": "open-code-review-loop",
-    "description": "Run a bounded OCR-delegation review-fix-re-review loop on a Git workspace until current evidence validates NO_FINDINGS. Use only when the user wants verified findings fixed and independently re-reviewed until clean with codex, claude-code, grok-build, or cursor-cli (plus opt-in agy as Reviewer when explicitly named by the user). Do not use for one-shot open-code-review-delegate or read-only review. A full loop request asks at most once for an unnamed Reviewer (recommending a product other than the host), then runs host mutation checks without further confirmation. Fail closed on missing ocr, reviewer mutation, skipped files, malformed output, stale evidence, or exhausted rounds.",
+    "description": "Run bounded OCR-delegation review-fix-re-review loop until NO_FINDINGS across codex/claude/grok/cursor. Not for one-shot review (open-code-review-delegate).",
     "metadata": {
       "author": "adonis",
       "version": "1.8.1"
@@ -962,7 +962,7 @@
   {
     "slug": "prompt-studio",
     "name": "prompt-studio",
-    "description": "Turn a one-line image or video request into a finished asset: route it to an image, a code-rendered Code Video or a Model Video, search many GitHub prompt libraries for proven image prompts, video-model prompts (Seedance, Kling, Veo, Hailuo/MiniMax, Wan, Grok Imagine) and code-video templates, show the best 5 with their samples, model, author and license, write a generation brief, hand it to an available channel (host tool, Codex/Grok CLI, API, Hyperframes), then check and log the result. Use whenever the user wants a cover, illustration, poster, thumbnail, infographic, animation, motion clip, AI video, or a better prompt for one, even if they only say 'make me an image'. Also for Chinese-language requests for WeChat covers, illustrations, still-to-motion clips, and image/video prompt optimization. Not for general chatbot or coding prompts, photo editing without generation, UI implementation, or slide decks.",
+    "description": "Route image/video requests, search GitHub prompt libraries, pick top 5 templates, write brief & verify generated asset. Triggers: 封面、插画、AI视频、prompt优化.",
     "metadata": {
       "author": "adonis"
     },
@@ -1035,7 +1035,7 @@
   {
     "slug": "task-completion-loop",
     "name": "task-completion-loop",
-    "description": "Finish an existing named plan/spec or clearly bounded unfinished non-trivial coding task through the explicit task-completion-loop: work ledger, Goal, implementation proof, agentic review, architecture hardening, and a fresh read-only blind audit. Use only for the whole requested pipeline, not ordinary implementation, planning, or review.",
+    "description": "Execute a full named plan/spec end-to-end with ledger, Goal, review, architecture hardening & blind audit. Only for explicit full pipelines.",
     "metadata": {
       "author": "adonis",
       "version": "1.10.0"
@@ -1106,7 +1106,7 @@
   {
     "slug": "web-performance-audit",
     "name": "web-performance-audit",
-    "description": "Run a read-only, evidence-led runtime performance audit of a real web application, especially authenticated editors, dashboards, media tools, long-lived SPAs, and pages with many tabs or states. Use when the user asks to profile slowness, inspect every tab, use Chrome DevTools or Chrome Recorder, run React Scan, compare normal and throttled interactions, find memory or rendering risks, or produce a performance report and recommendations without changing code. Discover available browser capabilities, guide the user through official installation when an important capability is missing, route to validated fallbacks, isolate measurement pollution, and distinguish measured facts from screen observations, hypotheses, and unverified paths. Do not use for a Lighthouse-only SEO/accessibility audit, tool installation with no audit goal, or when the user already wants a specific optimization implemented.",
+    "description": "Read-only runtime performance audit of live web apps via DevTools/Recorder/React Scan across tabs & throttling. Not for Lighthouse-only SEO or implementing fixes.",
     "metadata": {
       "author": "Adonis",
       "version": "1.2.2"
@@ -1178,7 +1178,7 @@
   {
     "slug": "workflow-gate",
     "name": "workflow-gate",
-    "description": "Classify which workflow or skill should run when route choice matters: unresolved creative work, named-option decisions, explicit Goal management, destructive actions, architecture work, planning, debugging or ship checks, review handoff, and full-completion pipelines. Skip trivial one-line work and clearly matching safe named-skill requests. Treat first-principles analysis as a method, not a Challenge trigger unless the user is widening the option space.",
+    "description": "Route non-trivial coding tasks to the right workflow (debug/plan/challenge/goal/review/completion-loop); skip trivial edits and matched named skills.",
     "metadata": {
       "author": "adonis",
       "version": "3.7.0"
@@ -1212,7 +1212,7 @@
   {
     "slug": "worktree-tidy",
     "name": "worktree-tidy",
-    "description": "Find and remove stale git worktrees across one or many repositories: prune records of worktrees whose folder is gone, report every linked worktree with its idle days, uncommitted changes and pull/merge request state (GitHub, cnb.cool, GitLab), and remove clean ones the user confirms (idle by default, with an explicit recent-only exception), keeping their branches unless the request is merged or closed. Use when the user asks, in any language, to clean up, list, audit or prune git worktrees, or when a sidebar such as Orca shows too many worktrees. Not for deleting branches without worktrees, cleaning build caches, or removing whole repositories.",
+    "description": "Audit and safely remove stale git worktrees across repos while checking uncommitted changes & PR/MR state. Triggers: 清理 worktree. Not for deleting branches or build caches.",
     "metadata": {
       "author": "adonis",
       "version": "1.0.0"
