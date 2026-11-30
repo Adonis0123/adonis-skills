@@ -565,7 +565,7 @@
       {
         "heading": "Chrome Dev MCP",
         "level": 1,
-        "raw": "Collect browser-internal evidence (snapshots, Console, Network, Performance, Lighthouse, heap) from one identity-checked Chrome through the shared `chrome-dev-mcp-cli`. Every agent on the machine reuses one daemon-backed MCP child, so the rules below exist to keep that shared session healthy and to keep your claims honest.\n\nEverything a page task needs is in this file. Read a reference only when its trigger below applies; the `uxc-facade` skill is a packaging method and is not needed to run a task."
+        "raw": "Collect browser-internal evidence (snapshots, Console, Network, Performance, Lighthouse, heap) from one identity-checked Chrome through the shared `chrome-dev-mcp-cli`. Every agent on the machine reuses one daemon-backed MCP child, so the rules below exist to keep that shared session healthy and to keep your claims honest.\n\nEverything a page task needs is in this file (including UXC packaging for Chrome DevTools). Read a reference only when its trigger below applies; the `uxc-facade` skill is a generic packaging method and is not needed to run a task."
       },
       {
         "heading": "Get a proven connection",
