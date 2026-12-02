@@ -1086,14 +1086,17 @@ class StaticReport(BoardTestCase):
     def test_only_milestone_commands_write_the_page(self):
         self.assertIsNotNone(self.stamp())
         self.cli("lane", "add", "--id", "L", "--title", "写", "--state", "working", "--session", "worker-1")
-        quiet = [("lane", "set", "--id", "L", "--note", "在改第二个文件"),
-                 ("wait", "add", "--id", "W", "--title", "部署"),
-                 ("grant", "add", "--scope", "部署 test", "--words", "随便部署")]
+        quiet = [("run", "set", "--coordinator-session", "coord-2"),
+                 ("lane", "set", "--id", "L", "--owns", "src/a.py")]
         for args in quiet:
             before = self.stamp()
             self.cli(*args)
             self.assertEqual(self.stamp(), before, args)
-        milestones = [("step", "add", "--id", "S1", "--title", "开工", "--state", "working"),
+        milestones = [("lane", "set", "--id", "L", "--note", "在改第二个文件"),
+                      ("wait", "add", "--id", "W", "--title", "部署"),
+                      ("wait", "set", "--id", "W", "--stage", "web 构建中"),
+                      ("grant", "add", "--scope", "部署 test", "--words", "随便部署"),
+                      ("step", "add", "--id", "S1", "--title", "开工", "--state", "working"),
                       ("step", "set", "--id", "S1", "--state", "done"),
                       ("lane", "set", "--id", "L", "--summary", "做完了：卡片改好了。"),
                       ("decision", "add", "--what", "颜色", "--choice", "蓝", "--why", "品牌色"),
@@ -1107,8 +1110,6 @@ class StaticReport(BoardTestCase):
             self.assertIsNotNone(self.stamp(), args)
             self.assertNotEqual(self.stamp(), before, args)
         before = self.stamp()
-        self.cli("lane", "set", "--id", "L", "--note", "只是备注")  # a note alone is not a milestone
-        self.assertEqual(self.stamp(), before)
         self.cli("lane", "set", "--id", "L", "--state", "failed")  # an ended Lane must not keep reading 进行中
         self.assertNotEqual(self.stamp(), before)
         page = Path(self.page).read_text(encoding="utf-8")
@@ -1151,8 +1152,9 @@ class StaticReport(BoardTestCase):
         for path in [*scripts.glob("*.py"), *scripts.glob("*.js")]:
             if path.name.startswith("test_"):
                 continue
-            # the only allowed mention: the names of retired files that writing a board deletes
-            text = "\n".join(l for l in path.read_text(encoding="utf-8").splitlines() if not l.startswith("LEFTOVERS = "))
+            # allowed mentions: retired file names deleted on write, and the external sideby Panel health probe path
+            text = "\n".join(l for l in path.read_text(encoding="utf-8").splitlines()
+                             if not l.startswith(("LEFTOVERS = ", "SIDEBY_HEALTH_PATH = ")))
             for pattern in ("http.server", "ThreadingHTTPServer", "import socket", "socketserver", "board_server",
                             "/api/", "serve.json", "alive.js", "--watch", "fetch("):
                 self.assertNotIn(pattern, text, f"{path.name}: {pattern}")
@@ -1207,6 +1209,66 @@ def board_render_module():
 
 def board_render_asset(name: str) -> str:
     return board_render_module().asset(name)
+
+
+class TestCheckOwns(BoardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.repo = os.path.join(self.root, "repo")
+        os.makedirs(os.path.join(self.repo, "src", "b9"))
+        subprocess.run(["git", "init", "-q", "-b", "main", self.repo], check=True)
+        for name in ("src/b9/a.ts", "package.json"):
+            Path(self.repo, name).write_text("x\n", encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "init")
+        self.run_dir, _ = self.new_run()
+        code, _, err = self.run_cli("--run", self.run_dir, "lane", "add", "--id", "B9", "--role", "write",
+                                    "--worktree", self.repo, "--owns", "src/b9/**", "--state", "working")
+        self.assertEqual(code, 0, err)
+
+    def git(self, *args: str) -> None:
+        subprocess.run(["git", "-C", self.repo, "-c", "user.email=t@t", "-c", "user.name=t", *args], check=True)
+
+    def test_matching(self):
+        self.assertTrue(board.owns_covers("src/b9/**", "src/b9/deep/x.ts"))
+        self.assertTrue(board.owns_covers("src/b9", "src/b9/x.ts"))
+        self.assertFalse(board.owns_covers("src/b9", "src/b90/x.ts"))
+        self.assertFalse(board.owns_covers("src/*.ts", "lib/a.ts"))
+        self.assertFalse(board.owns_covers("src/*.ts", "src/other-lane/x.ts"))
+        self.assertTrue(board.owns_covers("src/**/x.ts", "src/x.ts"))
+        self.assertTrue(board.owns_covers(".github/**", ".github/ci.yml"))
+        self.assertFalse(board.owns_covers("github/**", ".github/ci.yml"))
+        self.assertTrue(board.owns_covers("./src/b9", "src/b9/a.ts"))
+        self.assertTrue(board.owns_covers(".github", ".github/ci.yml"))
+        self.assertFalse(board.owns_overlap(".github", "github"))
+        self.assertTrue(board.owns_overlap("./.github/**", ".github/ci.yml"))
+
+    def test_non_ascii_path_is_not_quoted(self):
+        Path(self.repo, "src/b9/说明.md").write_text("y\n", encoding="utf-8")
+        code, out, _ = self.run_cli("--run", self.run_dir, "check-owns", "--id", "B9")
+        self.assertEqual(code, 0, out)
+
+    def test_edits_inside_owns_pass(self):
+        Path(self.repo, "src/b9/a.ts").write_text("y\n", encoding="utf-8")
+        Path(self.repo, "src/b9/new.ts").write_text("y\n", encoding="utf-8")
+        code, out, _ = self.run_cli("--run", self.run_dir, "check-owns", "--id", "B9")
+        self.assertEqual(code, 0, out)
+        self.assertIn("2 changed files", out)
+
+    def test_uncommitted_edit_outside_owns_fails(self):
+        Path(self.repo, "package.json").write_text("y\n", encoding="utf-8")
+        code, out, _ = self.run_cli("--run", self.run_dir, "check-owns", "--id", "B9")
+        self.assertEqual(code, 1)
+        self.assertIn("package.json", out)
+
+    def test_committed_edit_outside_owns_needs_base(self):
+        self.git("checkout", "-q", "-b", "feat/b9")
+        Path(self.repo, "package.json").write_text("y\n", encoding="utf-8")
+        self.git("commit", "-q", "-am", "dep")
+        self.assertEqual(self.run_cli("--run", self.run_dir, "check-owns", "--id", "B9")[0], 0)
+        code, out, _ = self.run_cli("--run", self.run_dir, "check-owns", "--id", "B9", "--base", "main")
+        self.assertEqual(code, 1)
+        self.assertIn("package.json", out)
 
 
 if __name__ == "__main__":

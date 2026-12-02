@@ -14,17 +14,20 @@ Usage (see references/run-board.md):
   dispatch_board.py ask add --id A1 --question Q --recommend R --evidence E --blocks B
   dispatch_board.py ask answer --id A1 --answer TEXT
   dispatch_board.py grant add --scope S --words W [--outward]
-  dispatch_board.py show [--line] [--html] [--all]
-  dispatch_board.py open [--panel]   # opens the Board report once (Orca tab or system browser)
-  dispatch_board.py close
+  dispatch_board.py sync [--file PATH]
+  dispatch_board.py show [--line] [--compact-pointer] [--html] [--all]
+  dispatch_board.py open [--panel]   # opens live Panel /runs/<id> when up, else static Board report once
+  dispatch_board.py close [--force]
+  dispatch_board.py reopen --id RUN_ID | --run ARCHIVE_DIR
 
 Layout under <base> (<repo>/.agent-dispatch or ~/.local/state/agent-dispatch):
   runs/<id>/run.json   active ledgers      archive/<id>/   closed Runs
 The Board is a static report page outside any repository, under <state>/boards
 (<state>: AGENT_DISPATCH_STATE_DIR, else $XDG_STATE_HOME/agent-dispatch, else
-~/.local/state/agent-dispatch): <id>.html and <id>.<lane>.report.html (full reports). Only
-init, lane add, milestone commands (step, lane set --result/--summary, decision/artifact/commit add,
-ask add/answer, close) and open write it, only when content changes. show never writes files.
+~/.local/state/agent-dispatch): <id>.html and <id>.<lane>.report.html (full reports).
+init, milestone commands (step, lane add/set, wait add/set, decision/artifact/commit/grant add,
+ask add/answer, sync, close, reopen), open and watch (when active content changes) write it,
+only when content changes. show never writes files.
 Every ledger change also rebuilds <state>/session-index.json, the session index other tools (sideby) read.
 A STOP file in the Run directory pauses dispatch: new Lanes are refused and the Board says so.
 """
@@ -33,10 +36,13 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import datetime as dt
 import fnmatch
 import hashlib
 import html
+import http.client
+import math
 import re
 import json
 import os
@@ -213,6 +219,11 @@ def ledger_lock(run_dir: str):
     return file_lock(os.path.join(run_dir, ".board.lock"))
 
 
+def board_lock(run_dir: str):
+    """Serialize writes to <state>/boards/<run_id>.html across watch, ledger commands, close and reopen."""
+    return file_lock(os.path.join(boards_dir(), f".{run_id_of(run_dir)}.lock"))
+
+
 def register(run: dict, run_dir: str, old_dir: str | None = None) -> None:
     drop = {os.path.realpath(d) for d in (run_dir, old_dir) if d}
     with registry_lock():
@@ -283,20 +294,23 @@ def learn_sessions(run_dir: str, run: dict) -> None:
                 lane["session"] = session
 
 
-def save_run(run_dir: str, run: dict, now: float | None = None, *, report: bool = False) -> None:
+def save_run(run_dir: str, run: dict, now: float | None = None, *, report: bool = False,
+             sessions: dict | None = None, orca: dict | None = None, old_dir: str | None = None,
+             learn: bool = True) -> None:
     """Caller holds the ledger lock: save, publish the board, then rebuild the index.
 
     Each file is atomic; this is not a cross-file transaction.
     """
-    learn_sessions(run_dir, run)
+    if learn:
+        learn_sessions(run_dir, run)
     run["updated_at"] = now_iso(now)
     stored = {k: v for k, v in run.items() if k != "_dir"}
     atomic_write(os.path.join(run_dir, LEDGER), json.dumps(stored, ensure_ascii=False, indent=2) + "\n")
     if run.get("state") != "closed" and (report or not os.path.exists(board_path(run_dir))):
-        view = derive(run)
+        view = derive(run, now=now, orca=orca, sessions=sessions)
         view["paused"] = stopped(run_dir)
         write_board(run_dir, view, now)
-    register(run, run_dir)
+    register(run, run_dir, old_dir=old_dir)
     rebuild_index(now)
 
 
@@ -355,7 +369,12 @@ def find(rows: list[dict], key: str, kind: str) -> dict:
     for row in rows:
         if row.get("id") == key:
             return row
-    raise BoardError(f"no {kind} with id {key}; list them with `dispatch_board.py show`")
+    existing = ", ".join(
+        f"{r.get('id')}({r.get('state')})" if r.get("state") else str(r.get("id"))
+        for r in rows if r.get("id")
+    )
+    hint = f" (existing: {existing})" if existing else ""
+    raise BoardError(f"no {kind} with id {key}{hint}; list them with `dispatch_board.py show`")
 
 
 PATH_FIELDS = ("output", "log", "worktree")
@@ -372,7 +391,18 @@ def apply_fields(row: dict, fields: dict) -> None:
         row[key] = value
 
 
-def add_lane(run: dict, fields: dict, now: float | None = None, run_dir: str | None = None) -> dict:
+def validate_round(value: object, lane_id: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise BoardError(f"Lane {lane_id}: round must be an integer between 1 and {MAX_ROUNDS}, got {value!r}")
+    if value > MAX_ROUNDS:
+        raise BoardError(f"round {value} of {lane_id} is past the {MAX_ROUNDS}-round budget (the first run plus "
+                         f"{MAX_ROUNDS - 1} fix rounds), which means the spec was wrong: rewrite the spec and start a new Lane "
+                         f"(`lane add --id {lane_id}-v2`), or take the task back into the Coordinator")
+    return value
+
+
+def add_lane(run: dict, fields: dict, now: float | None = None, run_dir: str | None = None, *,
+             check_rules: bool = True, check_budget: bool = True) -> dict:
     if run_dir and stopped(run_dir):
         raise BoardError(f"{os.path.join(run_dir, STOP)} exists: the Run is stopping, so no new Lane may start; delete the file to resume")
     if not fields.get("id"):
@@ -384,28 +414,39 @@ def add_lane(run: dict, fields: dict, now: float | None = None, run_dir: str | N
     state = fields.get("state") or "queued"
     if state not in LANE_STATES:
         raise BoardError(f"unknown Lane state {state}; use one of {', '.join(LANE_STATES)}")
+    if fields.get("round") is not None:
+        validate_round(fields["round"], fields["id"])
     if fields.get("kind") == "subagent" and not fields.get("parent"):
         raise BoardError("a Subagent needs --parent <lane id or 'coordinator'>")
     if fields.get("kind") != "subagent":
         if isinstance(run.get("budget_usd"), (int, float)) and fields.get("billing") not in BILLINGS:
             raise BoardError("this Run has a dollar budget, and it counts only API accounts: pass --billing api or "
                              "--billing subscription (the `kind` that `sideby quota <account> --json` reports)")
-        check_start(run, fields, f"Lane {fields['id']}")
+        if check_budget:
+            check_start(run, fields, f"Lane {fields['id']}")
     lane = {"kind": "lane", "round": 1, "started_at": now_iso(now)}
     apply_fields(lane, fields)
     lane["state"] = state
     lane["updated_at"] = now_iso(now)
     if state not in ACTIVE_LANE_STATES:
         lane["ended_at"] = now_iso(now)
-    check_lane_rules(run, lane)
+    if check_rules:
+        check_lane_rules(run, lane)
     run["lanes"].append(lane)
     return lane
+
+
+def _strip_dot_slash(path: str) -> str:
+    path = path.strip()
+    while path.startswith("./"):
+        path = path[2:]
+    return path.strip("/")
 
 
 def _pattern_base(pattern: str) -> str:
     """The literal directory part of a path or glob: `packages/core/**` -> `packages/core`."""
     parts = []
-    for part in pattern.strip().lstrip("./").strip("/").split("/"):
+    for part in _strip_dot_slash(pattern).split("/"):
         if any(ch in part for ch in "*?["):
             break
         parts.append(part)
@@ -414,7 +455,7 @@ def _pattern_base(pattern: str) -> str:
 
 def owns_overlap(a: str, b: str) -> bool:
     """Conservative: two ownership entries overlap when one could match a file the other also covers."""
-    a, b = a.strip().lstrip("./").strip("/"), b.strip().lstrip("./").strip("/")
+    a, b = _strip_dot_slash(a), _strip_dot_slash(b)
     if not a or not b:
         return False
     if a == b or fnmatch.fnmatch(a, b) or fnmatch.fnmatch(b, a):
@@ -426,6 +467,70 @@ def owns_overlap(a: str, b: str) -> bool:
     if b_dir and (a == base_b or a.startswith(base_b + "/") or not base_b):
         return True
     return False
+
+
+def _glob_regex(pattern: str) -> re.Pattern:
+    """Path glob: `**` crosses directories (`a/**/b` also matches `a/b`), `*` and `?` stay inside one segment."""
+    out, i = [], 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif pattern.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif pattern[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif pattern[i] == "?":
+            out.append("[^/]")
+            i += 1
+        elif pattern[i] == "[" and (end := pattern.find("]", i + 2)) != -1:
+            body = pattern[i + 1:end]
+            out.append("[" + ("^" + body[1:] if body.startswith("!") else body) + "]")
+            i = end + 1
+        else:
+            out.append(re.escape(pattern[i]))
+            i += 1
+    return re.compile("".join(out) + r"\Z")
+
+
+def owns_covers(entry: str, path: str) -> bool:
+    """A path is inside an ownership entry when it equals it, sits under it as a directory, or matches it as a glob."""
+    entry, path = _strip_dot_slash(entry), _strip_dot_slash(path)
+    if not entry or not path:
+        return False
+    if _pattern_base(entry) != entry:
+        return bool(_glob_regex(entry).match(path))
+    return path == entry or path.startswith(entry + "/")
+
+
+def lane_changed_files(worktree: str, base: str | None) -> list[str]:
+    """Files the Lane changed: uncommitted edits and untracked files, plus commits since `base` when given."""
+    if git(worktree, "rev-parse", "--is-inside-work-tree") != "true":
+        raise BoardError(f"{worktree} is not a Git worktree; register the Lane's real path with `lane set --worktree <path>`")
+    # -z keeps non-ASCII and special paths unquoted, so they compare against --owns as written.
+    lists = [git(worktree, "diff", "-z", "--name-only", "--no-renames", "HEAD"),
+             git(worktree, "ls-files", "-z", "--others", "--exclude-standard")]
+    if base:
+        committed = git(worktree, "diff", "-z", "--name-only", "--no-renames", f"{base}...HEAD")
+        if committed is None:
+            raise BoardError(f"git cannot compare {base}...HEAD in {worktree}; pass the branch or commit the Lane started from as --base")
+        lists.append(committed)
+    if lists[0] is None or lists[1] is None:
+        raise BoardError(f"git could not list changes in {worktree}; run `git -C {worktree} status` to see why")
+    return sorted({name for out in lists for name in out.split("\0") if name})
+
+
+def check_owns(lane: dict, base: str | None) -> tuple[list[str], list[str]]:
+    """Return (changed files, files outside the Lane's --owns)."""
+    if not lane.get("owns"):
+        raise BoardError(f"Lane {lane['id']} has no --owns list; add the spec's May edit list with `lane set --id {lane['id']} --owns <globs>`")
+    if not lane.get("worktree"):
+        raise BoardError(f"Lane {lane['id']} has no --worktree; add it with `lane set --id {lane['id']} --worktree <path>`")
+    changed = lane_changed_files(os.path.expanduser(lane["worktree"]), base)
+    outside = [path for path in changed if not any(owns_covers(entry, path) for entry in lane["owns"])]
+    return changed, outside
 
 
 def check_lane_rules(run: dict, lane: dict) -> None:
@@ -526,24 +631,25 @@ def run_spend(run: dict, api_only: bool = False) -> float:
     return total
 
 
-def set_lane(run: dict, key: str, fields: dict, now: float | None = None) -> dict:
+def set_lane(run: dict, key: str, fields: dict, now: float | None = None, *,
+             check_rules: bool = True, check_budget: bool = True) -> dict:
     lane = find(run["lanes"], key, "Lane")
     if fields.get("state") and fields["state"] not in LANE_STATES:
         raise BoardError(f"unknown Lane state {fields['state']}; use one of {', '.join(LANE_STATES)}")
     current = int(lane.get("round") or 1) if str(lane.get("round") or 1).isdigit() else 1
-    if fields.get("round") is not None and fields["round"] > MAX_ROUNDS:
-        raise BoardError(f"round {fields['round']} of {lane['id']} is past the {MAX_ROUNDS}-round budget (the first run plus "
-                         f"{MAX_ROUNDS - 1} fix rounds), which means the spec was wrong: rewrite the spec and start a new Lane "
-                         f"(`lane add --id {lane['id']}-v2`), or take the task back into the Coordinator")
+    if fields.get("round") is not None:
+        validate_round(fields["round"], lane["id"])
     if fields.get("round") is not None and fields["round"] > current:
-        check_start(run, fields, f"round {fields['round']} of {lane['id']}", lane)
+        if check_budget:
+            check_start(run, fields, f"round {fields['round']} of {lane['id']}", lane)
         archive_round(run, lane, current, fields, now)
     if fields.get("round") is not None and fields.get("note") is not None:
         lane.setdefault("history", []).append({"round": fields["round"], "note": fields["note"], "at": now_iso(now)})
     previous_state = lane["state"]
     candidate = dict(lane)
     apply_fields(candidate, fields)
-    check_lane_rules(run, candidate)
+    if check_rules:
+        check_lane_rules(run, candidate)
     apply_fields(lane, fields)
     if lane["state"] not in ACTIVE_LANE_STATES:
         lane.setdefault("ended_at", lane.get("updated_at") if previous_state not in ACTIVE_LANE_STATES else now_iso(now))
@@ -697,13 +803,9 @@ def add_grant(run: dict, scope: str, words: str, outward: bool, now: float | Non
     return grant
 
 
-def close_run(run_dir: str, run: dict, now: float | None = None) -> str:
-    archive = archive_of(run_dir)
-    if os.path.exists(archive):
-        raise BoardError(f"{archive} already exists; move it away before closing this Run")
-    learn_sessions(run_dir, run)
-    run["state"] = "closed"
-    olds = {os.path.abspath(run_dir) + os.sep, os.path.realpath(run_dir) + os.sep}  # /tmp and /private/tmp are one place
+def rewrite_run_paths(run: dict, old_dir: str, new_dir: str) -> None:
+    """Rewrite local file paths stored in the ledger when moving a Run between runs/ and archive/."""
+    olds = {os.path.abspath(old_dir) + os.sep, os.path.realpath(old_dir) + os.sep}  # /tmp and /private/tmp are one place
     for row in run["lanes"] + run["waits"] + run.get("artifacts", []) + [h for l in run["lanes"] for h in l.get("history", [])]:
         for key in (*PATH_FIELDS, "path"):  # local files move with the Run
             value = row.get(key)
@@ -712,24 +814,159 @@ def close_run(run_dir: str, run: dict, now: float | None = None) -> str:
             for old in olds:
                 for form in (value, os.path.realpath(value)):
                     if form.startswith(old):
-                        row[key] = os.path.join(archive, form[len(old):])
+                        row[key] = os.path.join(new_dir, form[len(old):])
                         break
                 else:
                     continue
                 break
+
+
+def close_run(run_dir: str, run: dict, now: float | None = None) -> str:
+    archive = archive_of(run_dir)
+    if os.path.exists(archive):
+        raise BoardError(f"{archive} already exists; move it away before closing this Run")
+    learn_sessions(run_dir, run)
+    run["state"] = "closed"
+    rewrite_run_paths(run, run_dir, archive)
     save_run(run_dir, run, now)
-    os.makedirs(os.path.dirname(archive), exist_ok=True)
-    shutil.move(run_dir, archive)
-    register(run, archive, old_dir=run_dir)
-    write_closed_board(archive, now)
+    with board_lock(run_dir):
+        os.makedirs(os.path.dirname(archive), exist_ok=True)
+        shutil.move(run_dir, archive)
+        register(run, archive, old_dir=run_dir)
+        write_closed_board(archive, now, _locked=True)
     return archive
 
 
-def write_closed_board(archive: str, now: float | None = None) -> None:
+def _is_recoverable_run_dir(path: str) -> bool:
+    if not os.path.isdir(path) or not os.path.exists(os.path.join(path, LEDGER)):
+        return False
+    try:
+        run = load_run(path)
+    except BoardError:
+        return False
+    if run.get("state") == "closed":
+        return True
+    rid = run.get("id")
+    return any(r.get("id") == rid and r.get("state") == "closed" for r in load_registry())
+
+
+def _is_closed_ledger_dir(path: str) -> bool:
+    return _is_recoverable_run_dir(path)
+
+
+def resolve_archive_dir(explicit: str | None, run_id: str | None, cwd: str) -> str:
+    target_id = run_id
+    if explicit:
+        abs_explicit = os.path.abspath(explicit)
+        if os.path.isdir(abs_explicit):
+            return abs_explicit
+        if os.path.basename(os.path.dirname(abs_explicit)) == "archive":
+            sibling = os.path.join(base_of(abs_explicit), "runs", run_id_of(abs_explicit))
+            if _is_closed_ledger_dir(sibling):
+                return sibling
+        if os.sep not in explicit and "/" not in explicit and not target_id:
+            target_id = explicit
+        else:
+            raise BoardError(f"archive directory does not exist: {abs_explicit}")
+    if not target_id:
+        env = os.environ.get("AGENT_DISPATCH_RUN")
+        if env:
+            abs_env = os.path.abspath(env)
+            if os.path.isdir(abs_env):
+                return abs_env
+            if os.path.basename(os.path.dirname(abs_env)) == "archive":
+                sibling = os.path.join(base_of(abs_env), "runs", run_id_of(abs_env))
+                if _is_closed_ledger_dir(sibling):
+                    return sibling
+            raise BoardError(f"archive directory does not exist: {abs_env}")
+        raise BoardError("reopen requires --run <archive_dir_or_run_id> or --id <run_id>")
+    for row in load_registry():
+        if row.get("id") == target_id and row.get("dir"):
+            row_dir = os.path.abspath(row["dir"])
+            if os.path.isdir(row_dir):
+                return row_dir
+            if os.path.basename(os.path.dirname(row_dir)) == "archive":
+                sibling = os.path.join(base_of(row_dir), "runs", run_id_of(row_dir))
+                if _is_closed_ledger_dir(sibling):
+                    return sibling
+    for root in (base_dir(cwd), state_dir()):
+        candidate = os.path.join(root, "archive", target_id)
+        if os.path.isdir(candidate):
+            return os.path.abspath(candidate)
+        residual = os.path.join(root, "runs", target_id)
+        if _is_closed_ledger_dir(residual):
+            return os.path.abspath(residual)
+    raise BoardError(f"no archived Run found for id {target_id}")
+
+
+def reopen_run(target_dir: str, now: float | None = None, *,
+               sessions: dict | None = None, orca: dict | None = None) -> str:
+    target_dir = os.path.abspath(target_dir)
+    os.makedirs(boards_dir(), exist_ok=True)
+    reopen_lock = os.path.join(boards_dir(), f".{run_id_of(target_dir)}.reopen.lock")
+    with file_lock(reopen_lock):
+        if not os.path.isdir(target_dir):
+            raise BoardError(f"archive directory does not exist: {target_dir}")
+        run = load_run(target_dir)
+        parent_name = os.path.basename(os.path.dirname(target_dir))
+        rid = run.get("id")
+        reg_closed = any(r.get("id") == rid and r.get("state") == "closed" for r in load_registry())
+        if run.get("state") != "closed" and not (parent_name == "runs" and reg_closed):
+            raise BoardError(f"Run {rid} is not closed (state={run.get('state')}); only closed Runs can be reopened")
+        if parent_name == "archive":
+            archive_dir = target_dir
+            active_dir = os.path.join(base_of(archive_dir), "runs", run_id_of(archive_dir))
+            if os.path.exists(active_dir):
+                raise BoardError(f"active Run directory already exists: {active_dir}")
+            need_move = True
+        elif parent_name == "runs":
+            active_dir = target_dir
+            archive_dir = archive_of(active_dir)
+            if os.path.exists(archive_dir):
+                raise BoardError(f"both {active_dir} and {archive_dir} exist; resolve the conflict before reopening")
+            need_move = False
+        else:
+            raise BoardError(f"{target_dir} is not under an archive/ or runs/ directory")
+        orig_run = copy.deepcopy(run)
+        with open(os.path.join(target_dir, LEDGER), "rb") as f:
+            orig_ledger_bytes = f.read()
+        rewrite_run_paths(run, archive_dir, active_dir)
+        run["state"] = "active"
+        moved = False
+        if need_move:
+            os.makedirs(os.path.dirname(active_dir), exist_ok=True)
+            shutil.move(archive_dir, active_dir)
+            moved = True
+        try:
+            save_run(active_dir, run, now, report=True, sessions=sessions, orca=orca, old_dir=archive_dir)
+        except Exception:
+            restored = False
+            if os.path.isdir(active_dir):
+                try:
+                    tmp = f"{os.path.join(active_dir, LEDGER)}.rollback-{os.getpid()}"
+                    with open(tmp, "wb") as f:
+                        f.write(orig_ledger_bytes)
+                    os.replace(tmp, os.path.join(active_dir, LEDGER))
+                    restored = True
+                except OSError:
+                    restored = False
+            if restored and moved and os.path.exists(active_dir) and not os.path.exists(archive_dir):
+                with contextlib.suppress(OSError):
+                    shutil.move(active_dir, archive_dir)
+            if os.path.isdir(archive_dir):
+                with contextlib.suppress(OSError, BoardError):
+                    register(orig_run, archive_dir, old_dir=active_dir)
+                with contextlib.suppress(OSError, BoardError):
+                    write_closed_board(archive_dir, now)
+            raise
+        return active_dir
+
+
+def write_closed_board(archive: str, now: float | None = None, *, _locked: bool = False) -> None:
     """Closing is a milestone: the final report stays at the Board path."""
     view = derive(load_run(archive))
     view["archive"] = archive
-    write_board(archive, view, now)
+    write_board(archive, view, now, _locked=_locked)
 
 
 # ---------- session index ----------
@@ -857,19 +1094,25 @@ def remove_leftovers(run_dir: str) -> None:
             os.remove(path)
 
 
-def write_board(run_dir: str, view: dict, now: float | None = None) -> str:
+def write_board(run_dir: str, view: dict, now: float | None = None, *, _locked: bool = False) -> str:
     from board_render import render_report_page
-    path = board_path(run_dir)
-    migrate_legacy_board(run_dir)
-    remove_leftovers(run_dir)
-    reports = {}
-    for lane in view["lanes"]:
-        if has_full_report(view["run"], lane):
-            target = report_path(run_dir, lane["id"])
-            write_if_changed(target, render_report_page(view["run"], lane, back=os.path.basename(path)), now)
-            reports[lane["id"]] = os.path.basename(target)
-    write_if_changed(path, render_html(view, board_file=path, reports=reports), now)
-    return path
+    def _write() -> str:
+        path = board_path(run_dir)
+        migrate_legacy_board(run_dir)
+        remove_leftovers(run_dir)
+        reports = {}
+        for lane in view["lanes"]:
+            if has_full_report(view["run"], lane):
+                target = report_path(run_dir, lane["id"])
+                write_if_changed(target, render_report_page(view["run"], lane, back=os.path.basename(path)), now)
+                reports[lane["id"]] = os.path.basename(target)
+        write_if_changed(path, render_html(view, board_file=path, reports=reports), now)
+        return path
+
+    if _locked:
+        return _write()
+    with board_lock(run_dir):
+        return _write()
 
 
 # ---------- event streams ----------
@@ -1614,6 +1857,9 @@ def render_all(rows: list[dict]) -> str:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="agent-dispatch Run ledger and Board")
     p.add_argument("--run", help="Run directory (default: $AGENT_DISPATCH_RUN or the only active Run in this repo)")
+    run_parent = argparse.ArgumentParser(add_help=False)
+    run_parent.add_argument("--run", default=argparse.SUPPRESS,
+                            help="Run directory (default: $AGENT_DISPATCH_RUN or the only active Run in this repo)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     init = sub.add_parser("init", help="start a Run ledger")
@@ -1626,7 +1872,7 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--context-handoff-tokens", type=int, help=f"flag a running Lane for handoff once its context passes this (default {CONTEXT_HANDOFF_TOKENS})")
     init.add_argument("--session-stale-seconds", type=int,
                       help=f"flag a Lane silent while sideby still reports its session (busy, idle) once its output stream is quiet this long (default {SESSION_STALE_SECONDS})")
-    config = sub.add_parser("run")
+    config = sub.add_parser("run", parents=[run_parent])
     config.add_argument("action", choices=("set",))
     config.add_argument("--coordinator-session")
     config.add_argument("--account", help="the Coordinator's account after a handoff, e.g. claude:main")
@@ -1634,7 +1880,7 @@ def build_parser() -> argparse.ArgumentParser:
     config.add_argument("--quota-stop-percent", type=float)
     init.add_argument("--account", help="the Coordinator's account, e.g. claude:008")
 
-    lane = sub.add_parser("lane", help="add or update a Lane or Subagent")
+    lane = sub.add_parser("lane", parents=[run_parent], help="add or update a Lane or Subagent")
     lane.add_argument("action", choices=("add", "set"))
     lane.add_argument("--id", required=True)
     for flag in ("title", "role", "account", "pool", "branch", "worktree", "output", "dispatch", "session", "note", "reviews", "parent", "evidence", "commits"):
@@ -1654,7 +1900,7 @@ def build_parser() -> argparse.ArgumentParser:
     lane.add_argument("--cost", type=float)
     lane.add_argument("--billing", choices=BILLINGS, help="api: billed per call, counts against --budget-usd; subscription: gated by quota instead")
 
-    step = sub.add_parser("step", help="record overall milestones")
+    step = sub.add_parser("step", parents=[run_parent], help="record overall milestones")
     step.add_argument("action", choices=("add", "set"))
     step.add_argument("--id", required=True)
     step.add_argument("--title")
@@ -1663,14 +1909,14 @@ def build_parser() -> argparse.ArgumentParser:
     for command, fields in (("decision", ("what", "choice", "why")),
                             ("artifact", ("lane", "path", "label")),
                             ("commit", ("repo", "hash", "subject"))):
-        parser = sub.add_parser(command)
+        parser = sub.add_parser(command, parents=[run_parent])
         parser.add_argument("action", choices=("add",))
         for field in fields:
             parser.add_argument("--" + field, required=True)
         if command == "decision":
             parser.add_argument("--options")
 
-    wait = sub.add_parser("wait", help="add or update a Wait (deploy, CI, build, background shell)")
+    wait = sub.add_parser("wait", parents=[run_parent], help="add or update a Wait (deploy, CI, build, background shell)")
     wait.add_argument("action", choices=("add", "set"))
     wait.add_argument("--id", required=True)
     for flag in ("title", "stage", "log", "note"):
@@ -1678,33 +1924,45 @@ def build_parser() -> argparse.ArgumentParser:
     wait.add_argument("--after", help="comma-separated Lane or Wait ids this Wait starts after")
     wait.add_argument("--state", choices=WAIT_STATES)
 
-    ask = sub.add_parser("ask", help="add or answer an Ask")
+    ask = sub.add_parser("ask", parents=[run_parent], help="add or answer an Ask")
     ask.add_argument("action", choices=("add", "answer"))
     ask.add_argument("--id", required=True)
     for flag in ("question", "recommend", "evidence", "blocks", "recipient", "channel", "draft", "answer", "lane"):
         ask.add_argument(f"--{flag}")
     ask.add_argument("--outward", action="store_true", help="the Ask approves sending, publishing or deploying")
 
-    grant = sub.add_parser("grant", help="record a Standing Grant")
+    grant = sub.add_parser("grant", parents=[run_parent], help="record a Standing Grant")
     grant.add_argument("action", choices=("add",))
     grant.add_argument("--scope", required=True)
     grant.add_argument("--words", required=True)
     grant.add_argument("--outward", action="store_true", help="covers deploy, send or publish; lasts this Run only")
 
-    show = sub.add_parser("show", help="print the Run's progress as text")
+    owns = sub.add_parser("check-owns", parents=[run_parent],
+                          help="before integrating a write Lane, list the files it changed outside its --owns; exit 1 when any")
+    owns.add_argument("--id", required=True)
+    owns.add_argument("--base", help="the branch or commit the Lane started from; also checks the Lane's local commits")
+
+    show = sub.add_parser("show", parents=[run_parent], help="print the Run's progress as text")
     show.add_argument("--line", action="store_true", help="print only the Run state line")
     show.add_argument("--html", action="store_true", help="deprecated compatibility flag; show is always read-only")
     show.add_argument("--all", action="store_true", help="list every active Run on this machine")
     show.add_argument("--json", action="store_true")
+    show.add_argument("--compact-pointer", action="store_true", help="print a <=3-line recovery pointer for post-compaction context")
 
-    watcher = sub.add_parser("watch", help="block until a Lane ends, fails, needs the user or goes silent; run it in the background")
+    watcher = sub.add_parser("watch", parents=[run_parent], help="block until a Lane ends, fails, needs the user or goes silent; run it in the background")
     watcher.add_argument("--timeout", type=int, default=3600, help="seconds before giving up (default 3600)")
     watcher.add_argument("--interval", type=int, default=15, help="seconds between checks (default 15)")
 
-    opener = sub.add_parser("open", help="write the Board report and open it once (Orca tab, else the system browser)")
+    opener = sub.add_parser("open", parents=[run_parent], help="write the Board report and open it once (live Panel, Orca tab, else the system browser)")
     opener.add_argument("--panel", action="store_true", help="also open sideby's Panel (`sideby ui`) for live sessions and messages")
-    closer = sub.add_parser("close", help="close the Run and move it to archive/")
-    closer.add_argument("--force", action="store_true", help="close although an external wait still runs or a question is unanswered")
+    closer = sub.add_parser("close", parents=[run_parent], help="close the Run and move it to archive/")
+    closer.add_argument("--force", action="store_true", help="close although steps are unfinished, an external wait still runs or a question is unanswered")
+
+    reopener = sub.add_parser("reopen", parents=[run_parent], help="reopen a closed Run from archive/ back to runs/")
+    reopener.add_argument("--id", help="Run id to reopen (looked up in runs.json or archive/<id>)")
+
+    syncer = sub.add_parser("sync", parents=[run_parent], help="idempotently batch-upsert steps, lanes, waits, decisions, commits, artifacts, asks from JSON")
+    syncer.add_argument("--file", help="path to JSON object file (reads stdin when omitted)")
     return p
 
 
@@ -1750,18 +2008,75 @@ def open_in_orca(url: str) -> bool:
         return False
 
 
-def open_board(path: str) -> str:
-    """Open the Board for the user once: an Orca browser tab when Orca runs, else the system browser."""
-    if orca_reachable() and open_in_orca(file_url(path)):
+DEFAULT_SIDEBY_PANEL_PORT = 17420
+SIDEBY_HEALTH_PATH = "/api/health"
+
+
+def probe_sideby_panel(run_id: str) -> str | None:
+    """Probe loopback sideby Panel: confirm the health endpoint returns app=='sideby', then confirm
+    HEAD /runs/<run_id> returns HTTP 200 with Content-Type text/html. Else return None."""
+    raw_port = os.environ.get("SIDEBY_PANEL_PORT", str(DEFAULT_SIDEBY_PANEL_PORT)).strip()
+    try:
+        port = int(raw_port)
+        if not (1 <= port <= 65535):
+            return None
+    except ValueError:
+        return None
+
+    def _request(method: str, path: str, max_bytes: int = 0) -> tuple[int, str, bytes] | None:
+        conn = None
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=0.5)
+            conn.request(method, path)
+            resp = conn.getresponse()
+            body = resp.read(max_bytes) if max_bytes else resp.read()
+            ctype = str(resp.getheader("Content-Type") or "").lower()
+            return resp.status, ctype, body
+        except (OSError, http.client.HTTPException):
+            return None
+        finally:
+            if conn is not None:
+                with contextlib.suppress(OSError):
+                    conn.close()
+
+    health_res = _request("GET", SIDEBY_HEALTH_PATH, max_bytes=8192)
+    if health_res is None or health_res[0] != 200:
+        return None
+    try:
+        health = json.loads(health_res[2].decode("utf-8", errors="replace"))
+    except ValueError:
+        return None
+    if not isinstance(health, dict) or health.get("app") != "sideby":
+        return None
+
+    run_path = f"/runs/{quote(run_id, safe='')}"
+    run_res = _request("HEAD", run_path)
+    if run_res is None:
+        return None
+    status, ctype, _ = run_res
+    mime = ctype.split(";", 1)[0].strip()
+    if status == 200 and mime == "text/html":
+        return f"http://127.0.0.1:{port}{run_path}"
+    return None
+
+
+def open_board(target: str) -> str:
+    """Open the Board for the user once: an Orca browser tab when Orca runs, else the system browser.
+
+    Accepts either a local file path or a loopback http://127.0.0.1:... URL.
+    """
+    is_http = target.startswith(("http://127.0.0.1:", "http://localhost:"))
+    url = target if is_http else file_url(target)
+    if orca_reachable() and open_in_orca(url):
         return "orca"
     try:
         if sys.platform == "darwin":
-            return "browser" if subprocess.run(["open", path], capture_output=True, timeout=20).returncode == 0 else "none"
+            return "browser" if subprocess.run(["open", target], capture_output=True, timeout=20).returncode == 0 else "none"
         if sys.platform.startswith("win"):
-            os.startfile(path)  # type: ignore[attr-defined]
+            os.startfile(target)  # type: ignore[attr-defined]
             return "browser"
         if shutil.which("xdg-open"):
-            return "browser" if subprocess.run(["xdg-open", path], capture_output=True, timeout=20).returncode == 0 else "none"
+            return "browser" if subprocess.run(["xdg-open", target], capture_output=True, timeout=20).returncode == 0 else "none"
     except (OSError, subprocess.TimeoutExpired):
         pass
     return "none"
@@ -1798,12 +2113,33 @@ def watch_events(view: dict) -> dict[str, tuple[str, str]]:
 
 def watch(run_dir: str, timeout: int, interval: int) -> int:
     """Exit as soon as something changes, so a backgrounded watch wakes the Coordinator instead of a user reply."""
-    def current() -> tuple[dict, dict]:
+    def current() -> tuple[dict, dict, dict | None, dict | None]:
         run = load_run(run_dir)
-        view = derive(run, orca=orca_workers(run.get("orca_run")), sessions=SESSION_READER.read())
-        return view, watch_events(view)
+        orca_map = orca_workers(run.get("orca_run")) if run.get("orca_run") else None
+        sessions_map = SESSION_READER.read()
+        view = derive(run, orca=orca_map, sessions=sessions_map)
+        view["paused"] = stopped(run_dir)
+        return view, watch_events(view), orca_map, sessions_map
 
-    view, before = current()
+    def refresh_board(orca_map: dict | None, sessions_map: dict | None) -> None:
+        ledger_file = os.path.join(run_dir, LEDGER)
+        if not os.path.exists(ledger_file):
+            return
+        try:
+            with board_lock(run_dir):
+                if not os.path.exists(ledger_file):
+                    return
+                fresh_run = load_run(run_dir)
+                if fresh_run.get("state") == "closed":
+                    return
+                fresh_view = derive(fresh_run, orca=orca_map, sessions=sessions_map)
+                fresh_view["paused"] = stopped(run_dir)
+                write_board(run_dir, fresh_view, _locked=True)
+        except (OSError, BoardError):
+            pass
+
+    view, before, orca_map, sessions_map = current()
+    refresh_board(orca_map, sessions_map)
     watched = [l for l in view["lanes"] if l["ledger_state"] in ("working", "needs-you") and (l.get("output") or l.get("session") or l.get("dispatch"))]
     if not watched:
         print("没有可以盯的任务：在做的任务都没有 --output、--session 或 --dispatch")
@@ -1821,11 +2157,15 @@ def watch(run_dir: str, timeout: int, interval: int) -> int:
     while time.time() < deadline:
         time.sleep(max(1, min(interval, deadline - time.time())))
         if stopped(run_dir):
+            view, _, orca_map, sessions_map = current()
+            refresh_board(orca_map, sessions_map)
             print("Run 已叫停")
             return 0
-        view, now_events = current()
+        view, now_events, orca_map, sessions_map = current()
+        refresh_board(orca_map, sessions_map)
         if any(before.get(k, ("",))[0] != v[0] for k, v in now_events.items()):
             return report(now_events)
+    refresh_board(orca_map, sessions_map)
     print(f"{plain_age(timeout)}内没有任务结束；{state_line(view)}。需要的话再挂一次 {WATCH_AGAIN}")
     return 0
 
@@ -1839,12 +2179,32 @@ def next_step_hint(run_dir: str, view: dict) -> str | None:
     return None
 
 
+def compact_pointer(run_dir: str, view: dict) -> str:
+    run = view["run"]
+    board = existing_board(run_dir) or board_path(run_dir)
+    steps = run.get("steps", [])
+    unfinished = [f"{s['id']}({s.get('state', '?')})" for s in steps if s.get("state") != "done"]
+    steps_str = ", ".join(unfinished) if unfinished else ("all done" if steps else "none")
+    active_lanes = [f"{l['id']}({l['state']})" for l in view["lanes"] if l["state"] not in ENDED_LANE_STATES]
+    lanes_str = ", ".join(active_lanes) if active_lanes else "none"
+    asks_str = ", ".join(a["id"] for a in view["open_asks"]) if view["open_asks"] else "none"
+    script = os.path.abspath(__file__)
+    abs_dir = os.path.abspath(run_dir)
+    return "\n".join([
+        f"Run {run['id']} ({run.get('state', '?')}) | dir: {abs_dir} | board: {board}",
+        f"Steps: {steps_str} | Lanes: {lanes_str} | Asks: {asks_str}",
+        f"Sync: echo '{{\"steps\":[...]}}' | python3 {script} --run {abs_dir} sync",
+    ]) + "\n"
+
+
 def show_once(run_dir: str, args: argparse.Namespace) -> None:
     run = load_run(run_dir)
     view = derive(run, orca=orca_workers(run.get("orca_run")), sessions=SESSION_READER.read())
     view["paused"] = stopped(run_dir)
     board = existing_board(run_dir)
-    if args.json:
+    if getattr(args, "compact_pointer", False):
+        sys.stdout.write(compact_pointer(run_dir, view))
+    elif args.json:
         print(json.dumps({k: v for k, v in view.items() if k != "run"} | {"line": state_line(view), "board": board}, ensure_ascii=False, default=str))
     elif args.line:  # leads a reply as is, so no file path (the user never gets one)
         print(state_line(view))
@@ -1852,16 +2212,371 @@ def show_once(run_dir: str, args: argparse.Namespace) -> None:
         sys.stdout.write(render_text(view, board))
 
 
+STEP_STATES = ("queued", "working", "done", "blocked")
+SYNC_KEYS = frozenset(("steps", "lanes", "waits", "decisions", "commits", "artifacts", "asks"))
+STEP_SYNC_KEYS = frozenset(("id", "title", "state", "note"))
+LANE_SYNC_KEYS = frozenset((
+    "id", "title", "role", "account", "pool", "branch", "worktree", "output", "dispatch", "session",
+    "note", "reviews", "parent", "kind", "state", "round", "after", "result", "result_file",
+    "summary", "summary_file", "files", "owns", "evidence", "commits", "cost", "billing",
+))
+WAIT_SYNC_KEYS = frozenset(("id", "title", "stage", "log", "note", "state", "after"))
+ASK_SYNC_KEYS = frozenset(("id", "question", "recommend", "evidence", "blocks", "recipient", "channel", "draft", "answer", "lane", "outward"))
+
+
+DECISION_SYNC_KEYS = frozenset(("what", "choice", "why", "options"))
+COMMIT_SYNC_KEYS = frozenset(("repo", "hash", "subject"))
+ARTIFACT_SYNC_KEYS = frozenset(("lane", "path", "label"))
+LANE_STR_FIELDS = frozenset((
+    "id", "title", "role", "account", "pool", "branch", "worktree", "output", "dispatch",
+    "session", "note", "reviews", "parent", "result", "result_file", "summary", "summary_file", "evidence",
+))
+WAIT_STR_FIELDS = frozenset(("id", "title", "stage", "log", "note"))
+ASK_EDITABLE_STR_FIELDS = frozenset(("question", "recommend", "evidence", "blocks", "recipient", "channel", "draft", "lane"))
+
+
+def _read_utf8_field(path: str, label: str) -> str:
+    try:
+        with open(os.path.expanduser(path), encoding="utf-8") as source:
+            return source.read()
+    except (OSError, UnicodeError) as exc:
+        raise BoardError(f"cannot read {label}: {exc}") from exc
+
+
+def _require_str(value: object, field: str, ctx: str, *, allow_empty: bool = False) -> str:
+    if not isinstance(value, str):
+        raise BoardError(f"{ctx}: {field} must be a string, got {type(value).__name__}")
+    if not allow_empty and not value.strip():
+        raise BoardError(f"{ctx}: {field} must be a non-empty string")
+    return value
+
+
+def _require_str_list(value: object, field: str, ctx: str) -> list[str]:
+    if isinstance(value, str):
+        return [v.strip() for v in value.split(",") if v.strip()]
+    if isinstance(value, list) and all(isinstance(v, str) for v in value):
+        return [v.strip() for v in value if v.strip()]
+    raise BoardError(f"{ctx}: {field} must be a comma-separated string or a list of strings")
+
+
+def _require_bool(value: object, field: str, ctx: str) -> bool:
+    if not isinstance(value, bool):
+        raise BoardError(f"{ctx}: {field} must be a boolean, got {type(value).__name__}")
+    return value
+
+
+def _require_number(value: object, field: str, ctx: str) -> int | float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise BoardError(f"{ctx}: {field} must be a finite number")
+    return value
+
+
+def sync_run(run_dir: str, run: dict, payload: object, now: float | None = None) -> bool:
+    """Idempotently batch-upsert steps, lanes, waits, decisions, commits, artifacts and asks.
+
+    Executes all changes on a deepcopy and validates schema, hard limits, and derive() before
+    committing back to `run`. Returns True if any business field changed, False on pure replay.
+    """
+    if not isinstance(payload, dict):
+        raise BoardError("sync payload must be a JSON object")
+    unknown = sorted(set(payload) - SYNC_KEYS)
+    if unknown:
+        raise BoardError(f"unknown sync keys: {', '.join(unknown)}; allowed: {', '.join(sorted(SYNC_KEYS))}")
+
+    def items_of(section: str) -> list[dict]:
+        if section not in payload or payload[section] is None:
+            return []
+        rows = payload[section]
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+            raise BoardError(f"sync.{section} must be a list of objects")
+        return rows
+
+    candidate = copy.deepcopy(run)
+    candidate["_dir"] = os.path.abspath(run_dir)
+    changed = False
+
+    # 1. steps
+    for item in items_of("steps"):
+        bad = sorted(set(item) - STEP_SYNC_KEYS)
+        if bad:
+            raise BoardError(f"unknown step fields in sync: {', '.join(bad)}")
+        sid = _require_str(item.get("id"), "id", "sync.steps")
+        ctx = f"step {sid}"
+        fields: dict = {"id": sid}
+        if item.get("title") is not None:
+            fields["title"] = _require_str(item["title"], "title", ctx)
+        if item.get("state") is not None:
+            state = _require_str(item["state"], "state", ctx)
+            if state not in STEP_STATES:
+                raise BoardError(f"unknown Step state {state}; use one of {', '.join(STEP_STATES)}")
+            fields["state"] = state
+        if item.get("note") is not None:
+            fields["note"] = _require_str(item["note"], "note", ctx, allow_empty=True)
+        steps = candidate.setdefault("steps", [])
+        existing = next((s for s in steps if s.get("id") == sid), None)
+        if existing is not None:
+            if any(existing.get(k) != v for k, v in fields.items()):
+                apply_fields(existing, fields)
+                changed = True
+        else:
+            if not fields.get("title") or not fields.get("state"):
+                raise BoardError(f"new step {sid} in sync requires title and state")
+            steps.append(fields)
+            changed = True
+
+    # 2. lanes (defer cross-lane rules and budget/quota checks until the full batch is applied)
+    budget_checks: list[tuple[str, dict, str, dict | None]] = []
+    for item in items_of("lanes"):
+        bad = sorted(set(item) - LANE_SYNC_KEYS)
+        if bad:
+            raise BoardError(f"unknown lane fields in sync: {', '.join(bad)}")
+        lid = _require_str(item.get("id"), "id", "sync.lanes")
+        ctx = f"lane {lid}"
+        if item.get("result") is not None and item.get("result_file") is not None:
+            raise BoardError(f"{ctx}: result and result_file are mutually exclusive")
+        if item.get("summary") is not None and item.get("summary_file") is not None:
+            raise BoardError(f"{ctx}: summary and summary_file are mutually exclusive")
+        fields = {"id": lid}
+        for key, value in item.items():
+            if value is None or key == "id":
+                continue
+            if key in LANE_STR_FIELDS:
+                allow_empty = key in ("note", "result", "summary", "evidence")
+                fields[key] = _require_str(value, key, ctx, allow_empty=allow_empty)
+            elif key == "commits":
+                if isinstance(value, str):
+                    fields[key] = value
+                elif isinstance(value, list) and all(isinstance(v, str) for v in value):
+                    fields[key] = value
+                else:
+                    raise BoardError(f"{ctx}: commits must be a string or list of strings")
+            elif key in ("after", "files", "owns"):
+                fields[key] = _require_str_list(value, key, ctx)
+            elif key == "state":
+                state = _require_str(value, "state", ctx)
+                if state not in LANE_STATES:
+                    raise BoardError(f"unknown Lane state {state}; use one of {', '.join(LANE_STATES)}")
+                fields[key] = state
+            elif key == "round":
+                fields[key] = validate_round(value, lid)
+            elif key == "cost":
+                fields[key] = _require_number(value, "cost", ctx)
+            elif key == "kind":
+                kind = _require_str(value, "kind", ctx)
+                if kind not in ("lane", "subagent"):
+                    raise BoardError(f"{ctx}: unknown kind {kind}; use lane or subagent")
+                fields[key] = kind
+            elif key == "billing":
+                billing = _require_str(value, "billing", ctx)
+                if billing not in BILLINGS:
+                    raise BoardError(f"{ctx}: unknown billing {billing}; use one of {', '.join(BILLINGS)}")
+                fields[key] = billing
+        if "result_file" in fields:
+            fields["result"] = _read_utf8_field(fields.pop("result_file"), f"{ctx} result_file")
+        if "summary_file" in fields:
+            fields["summary"] = _read_utf8_field(fields.pop("summary_file"), f"{ctx} summary_file")
+        if fields.get("output"):
+            fields["output"] = in_run_dir(run_dir, fields["output"])
+        for pkey in PATH_FIELDS:
+            if fields.get(pkey):
+                fields[pkey] = os.path.abspath(os.path.expanduser(fields[pkey]))
+        existing = next((l for l in candidate["lanes"] if l.get("id") == lid), None)
+        if existing is not None:
+            # Skip no-op replay so updated_at and history stay untouched
+            if all(existing.get(k) == v for k, v in fields.items()):
+                continue
+            cur = int(existing.get("round") or 1) if str(existing.get("round") or 1).isdigit() else 1
+            if fields.get("round") is not None and fields["round"] > cur:
+                budget_checks.append((lid, dict(fields), f"round {fields['round']} of {lid}", copy.deepcopy(existing)))
+            if fields.get("round") is not None and fields.get("note") is not None:
+                if fields["round"] == cur and any(
+                    h.get("round") == cur and h.get("note") == fields["note"]
+                    for h in existing.get("history", [])
+                ):
+                    fields.pop("round")
+            set_lane(candidate, lid, fields, now=now, check_rules=False, check_budget=False)
+            changed = True
+        else:
+            if fields.get("kind") != "subagent":
+                budget_checks.append((lid, dict(fields), f"Lane {lid}", None))
+            add_lane(candidate, fields, now=now, run_dir=run_dir, check_rules=False, check_budget=False)
+            changed = True
+
+    # 3. waits
+    for item in items_of("waits"):
+        bad = sorted(set(item) - WAIT_SYNC_KEYS)
+        if bad:
+            raise BoardError(f"unknown wait fields in sync: {', '.join(bad)}")
+        wid = _require_str(item.get("id"), "id", "sync.waits")
+        ctx = f"wait {wid}"
+        fields = {"id": wid}
+        for key, value in item.items():
+            if value is None or key == "id":
+                continue
+            if key in WAIT_STR_FIELDS:
+                fields[key] = _require_str(value, key, ctx, allow_empty=(key in ("stage", "note")))
+            elif key == "state":
+                state = _require_str(value, "state", ctx)
+                if state not in WAIT_STATES:
+                    raise BoardError(f"unknown Wait state {state}; use one of {', '.join(WAIT_STATES)}")
+                fields[key] = state
+            elif key == "after":
+                fields[key] = _require_str_list(value, "after", ctx)
+        if fields.get("log"):
+            fields["log"] = os.path.abspath(os.path.expanduser(in_run_dir(run_dir, fields["log"])))
+        existing = next((w for w in candidate["waits"] if w.get("id") == wid), None)
+        if existing is not None:
+            if all(existing.get(k) == v for k, v in fields.items()):
+                continue
+            set_wait(candidate, wid, fields, now=now)
+            changed = True
+        else:
+            add_wait(candidate, fields, now=now)
+            changed = True
+
+    # 4. decisions
+    for item in items_of("decisions"):
+        bad = sorted(set(item) - DECISION_SYNC_KEYS)
+        if bad:
+            raise BoardError(f"unknown decision fields in sync: {', '.join(bad)}")
+        what = _require_str(item.get("what"), "what", "sync.decisions")
+        choice = _require_str(item.get("choice"), "choice", "sync.decisions")
+        why = _require_str(item.get("why"), "why", "sync.decisions")
+        rows = candidate.setdefault("decisions", [])
+        if not any(d.get("what") == what and d.get("choice") == choice for d in rows):
+            rec = {"what": what, "choice": choice, "why": why}
+            if item.get("options") is not None:
+                rec["options"] = _require_str(item["options"], "options", "sync.decisions", allow_empty=True)
+            rows.append(rec)
+            changed = True
+
+    # 5. commits
+    for item in items_of("commits"):
+        bad = sorted(set(item) - COMMIT_SYNC_KEYS)
+        if bad:
+            raise BoardError(f"unknown commit fields in sync: {', '.join(bad)}")
+        repo = _require_str(item.get("repo"), "repo", "sync.commits")
+        commit_hash = _require_str(item.get("hash"), "hash", "sync.commits")
+        subject = _require_str(item.get("subject"), "subject", "sync.commits")
+        abs_repo = os.path.abspath(os.path.expanduser(repo))
+        rows = candidate.setdefault("commits", [])
+        if not any(c.get("repo") == abs_repo and c.get("hash") == commit_hash for c in rows):
+            rows.append({"repo": abs_repo, "hash": commit_hash, "subject": subject})
+            changed = True
+
+    # 6. artifacts
+    for item in items_of("artifacts"):
+        bad = sorted(set(item) - ARTIFACT_SYNC_KEYS)
+        if bad:
+            raise BoardError(f"unknown artifact fields in sync: {', '.join(bad)}")
+        lane_id = _require_str(item.get("lane"), "lane", "sync.artifacts")
+        path = _require_str(item.get("path"), "path", "sync.artifacts")
+        label = _require_str(item.get("label"), "label", "sync.artifacts")
+        find(candidate["lanes"], lane_id, "Lane")
+        abs_path = os.path.abspath(os.path.expanduser(path))
+        rows = candidate.setdefault("artifacts", [])
+        if not any(
+            a.get("lane") == lane_id and os.path.abspath(resolve(candidate, a.get("path")) or "") == abs_path
+            for a in rows
+        ):
+            rows.append({"lane": lane_id, "path": abs_path, "label": label})
+            changed = True
+
+    # 7. asks
+    for item in items_of("asks"):
+        bad = sorted(set(item) - ASK_SYNC_KEYS)
+        if bad:
+            raise BoardError(f"unknown ask fields in sync: {', '.join(bad)}")
+        aid = _require_str(item.get("id"), "id", "sync.asks")
+        ctx = f"ask {aid}"
+        meta_fields: dict = {}
+        for key in ASK_EDITABLE_STR_FIELDS:
+            if item.get(key) is not None:
+                meta_fields[key] = _require_str(item[key], key, ctx)
+        if item.get("outward") is not None:
+            meta_fields["outward"] = _require_bool(item["outward"], "outward", ctx)
+        answer = _require_str(item["answer"], "answer", ctx) if item.get("answer") is not None else None
+        existing = next((a for a in candidate["asks"] if a.get("id") == aid), None)
+        if existing is not None:
+            if existing.get("state") == "answered":
+                meta_diff = any(existing.get(k) != v for k, v in meta_fields.items())
+                ans_diff = answer is not None and existing.get("answer") != answer
+                if meta_diff or ans_diff:
+                    raise BoardError(f"Ask {aid} is already answered and cannot be modified")
+                continue
+            # Existing open Ask: allow in-place field updates while preserving completeness
+            if meta_fields:
+                merged = {**existing, **meta_fields}
+                missing = [k for k in ("question", "recommend", "evidence", "blocks") if not merged.get(k)]
+                if merged.get("outward"):
+                    missing += [k for k in ("recipient", "channel", "draft") if not merged.get(k)]
+                if missing:
+                    flags = " ".join(f"--{k}" for k in missing)
+                    raise BoardError(f"Ask {aid} is missing required fields {flags}")
+                if any(existing.get(k) != v for k, v in meta_fields.items()):
+                    apply_fields(existing, meta_fields)
+                    changed = True
+            if answer is not None:
+                answer_ask(candidate, aid, answer, now=now)
+                changed = True
+        else:
+            fields = {"id": aid, **meta_fields}
+            fields.setdefault("outward", False)
+            add_ask(candidate, fields, now=now)
+            if answer is not None:
+                answer_ask(candidate, aid, answer, now=now)
+            changed = True
+
+    # Learn sessions from Worker streams before order-independent cross-lane and budget checks
+    learn_sessions(run_dir, candidate)
+
+    # Order-independent cross-lane invariant check (owns overlap, same-session self-review)
+    for lane in candidate["lanes"]:
+        check_lane_rules(candidate, lane)
+
+    # Order-independent API budget / subscription quota check for every newly started Lane or fix round
+    for lid, _orig_fields, what, prev_lane in budget_checks:
+        final_lane = find(candidate["lanes"], lid, "Lane")
+        if prev_lane is None:
+            check_run = {**candidate, "lanes": [l for l in candidate["lanes"] if l["id"] != lid]}
+        else:
+            lanes_for_check = [
+                ({k: v for k, v in l.items() if k != "cost"} if l["id"] == lid else l)
+                for l in candidate["lanes"]
+            ]
+            check_run = {**candidate, "lanes": lanes_for_check}
+        check_start(check_run, final_lane, what, prev_lane)
+
+    # Confirm the resulting ledger can be derived cleanly before committing
+    try:
+        derive(candidate, now=now)
+    except Exception as exc:
+        raise BoardError(f"sync produced invalid ledger state: {exc}") from exc
+
+    if changed:
+        run.clear()
+        run.update(candidate)
+    return changed
+
+
 def is_milestone(args: argparse.Namespace) -> bool:
     """Commands that change what the report says; the rest only update the ledger and the index."""
-    if args.cmd in ("step", "decision", "artifact", "commit", "ask"):
+    if args.cmd in ("step", "decision", "artifact", "commit", "ask", "grant", "sync"):
         return True
-    if args.cmd == "lane" and args.action == "add":
+    if args.cmd in ("lane", "wait") and args.action == "add":
         return True
-    if args.cmd in ("lane", "wait") and args.action == "set" and args.state is not None:
-        return True  # an open Board must not keep saying 进行中 after the work ended
-    return args.cmd == "lane" and args.action == "set" and any(
-        getattr(args, flag) is not None for flag in ("result", "result_file", "summary", "summary_file", "round"))
+    if args.cmd == "lane" and args.action == "set":
+        return any(
+            getattr(args, flag, None) is not None
+            for flag in ("state", "note", "result", "result_file", "summary", "summary_file",
+                         "round", "evidence", "files", "commits", "cost", "title")
+        )
+    if args.cmd == "wait" and args.action == "set":
+        return any(
+            getattr(args, flag, None) is not None
+            for flag in ("state", "stage", "note", "title", "log")
+        )
+    return False
 
 
 def _main(argv: list[str] | None = None) -> int:
@@ -1882,7 +2597,28 @@ def _main(argv: list[str] | None = None) -> int:
         if args.cmd == "show" and args.all:
             sys.stdout.write(render_all(load_registry()))
             return 0
+        if args.cmd == "reopen":
+            archive_dir = resolve_archive_dir(args.run, args.id, cwd)
+            with ledger_lock(archive_dir):
+                run = load_run(archive_dir)
+                sessions = SESSION_READER.read()
+                orca = orca_workers(run.get("orca_run")) if run.get("orca_run") else None
+                active_dir = reopen_run(archive_dir, sessions=sessions, orca=orca)
+            print(active_dir)
+            return 0
         run_dir = resolve_run_dir(args.run, cwd)
+        if args.cmd == "check-owns":
+            lane = find(load_run(run_dir)["lanes"], args.id, "Lane")
+            changed, outside = check_owns(lane, args.base)
+            if outside:
+                print(f"Lane {args.id}: {len(outside)} of {len(changed)} changed files are outside --owns:")
+                for path in outside:
+                    print(f"  {path}")
+                print("Do not integrate these: send them back as a fix round, or widen the spec and `lane set --owns` "
+                      "when no other active writer owns them.")
+                return 1
+            print(f"Lane {args.id}: {len(changed)} changed files, all inside --owns")
+            return 0
         if args.cmd == "show":
             show_once(run_dir, args)
             return 0
@@ -1890,13 +2626,23 @@ def _main(argv: list[str] | None = None) -> int:
             return watch(run_dir, args.timeout, args.interval)
         if args.cmd == "open":
             with ledger_lock(run_dir):
-                view = derive(load_run(run_dir))
+                run = load_run(run_dir)
+                sessions = SESSION_READER.read()
+                orca = orca_workers(run.get("orca_run")) if run.get("orca_run") else None
+                view = derive(run, orca=orca, sessions=sessions)
                 view["paused"] = stopped(run_dir)
                 write_board(run_dir, view)
             show_once(run_dir, build_parser().parse_args(["show", "--line"]))
-            where = open_board(board_path(run_dir))
-            print({"orca": "已在 Orca 浏览器里打开看板", "browser": "已在系统浏览器打开",
-                   "none": "看板没打开；请直接在对话里贴出文字进度（show 的输出），别让主人自己找文件"}[where])
+            live_url = probe_sideby_panel(run["id"])
+            target = live_url or board_path(run_dir)
+            where = open_board(target)
+            if live_url:
+                msgs = {"orca": "已在 Orca 浏览器里打开实时看板", "browser": "已在系统浏览器打开实时看板",
+                        "none": "看板没打开；请直接在对话里贴出文字进度（show 的输出），别让主人自己找文件"}
+            else:
+                msgs = {"orca": "已在 Orca 浏览器里打开静态看板", "browser": "已在系统浏览器打开静态看板",
+                        "none": "看板没打开；请直接在对话里贴出文字进度（show 的输出），别让主人自己找文件"}
+            print(msgs[where])
             if args.panel and shutil.which("sideby"):
                 try:  # the Panel stays up on its own; `sideby ui --background` returns once it is listening
                     subprocess.run(["sideby", "ui", "--background"], capture_output=True, timeout=30)
@@ -1907,13 +2653,28 @@ def _main(argv: list[str] | None = None) -> int:
         run = load_run(run_dir)
         if args.cmd == "close":
             view = derive(run)
-            blocking = [f"外部等待 {w['id']}" for w in view["running_waits"]] + [f"问题 {a['id']}" for a in view["open_asks"]]
+            unfinished_steps = [f"步骤 {s.get('id')}({s.get('state') or '?'})" for s in run.get("steps", []) if s.get("state") != "done"]
+            blocking = (
+                [f"外部等待 {w['id']}" for w in view["running_waits"]]
+                + [f"问题 {a['id']}" for a in view["open_asks"]]
+                + unfinished_steps
+            )
             if blocking and not args.force:
-                raise BoardError(f"not closed: {'、'.join(blocking)} still open; settle them (wait set / ask answer) and "
+                raise BoardError(f"not closed: {'、'.join(blocking)} still open; settle them (step set / wait set / ask answer) and "
                                  "tell the user what blocks the close, or pass --force when the user asked to close anyway")
             print(close_run(run_dir, run))
             return 0
-        if args.cmd == "run":
+        need_save = True
+        if args.cmd == "sync":
+            raw = _read_utf8_field(args.file, "--file") if args.file else sys.stdin.read()
+            if not raw.strip():
+                raise BoardError("sync expects a JSON object via --file or stdin")
+            try:
+                payload = json.loads(raw)
+            except ValueError as exc:
+                raise BoardError(f"sync payload is not valid JSON: {exc}") from exc
+            need_save = sync_run(run_dir, run, payload)
+        elif args.cmd == "run":
             if args.coordinator_session is None and args.account is None and args.budget_usd is None and args.quota_stop_percent is None:
                 raise BoardError("run set needs --coordinator-session, --account, --budget-usd or --quota-stop-percent")
             if args.quota_stop_percent is not None:
@@ -1930,11 +2691,7 @@ def _main(argv: list[str] | None = None) -> int:
                 fields["output"] = in_run_dir(run_dir, fields["output"])
             for flag, key in (("result_file", "result"), ("summary_file", "summary")):
                 if getattr(args, flag):
-                    try:
-                        with open(os.path.expanduser(getattr(args, flag)), encoding="utf-8") as source:
-                            fields[key] = source.read()
-                    except (OSError, UnicodeError) as exc:
-                        raise BoardError(f"cannot read --{flag.replace('_', '-')}: {exc}") from exc
+                    fields[key] = _read_utf8_field(getattr(args, flag), f"--{flag.replace('_', '-')}")
             lane = add_lane(run, fields, run_dir=run_dir) if args.action == "add" else set_lane(run, args.id, fields)
             if lane["state"] == "done" and lane.get("summary") is None and lane.get("result") is None and not lane.get("output"):
                 print(f"dispatch_board: 提醒：{lane['id']} 已完成但没有成果。补一条 lane set --id {lane['id']} --summary-file <摘要>，"
@@ -1974,11 +2731,23 @@ def _main(argv: list[str] | None = None) -> int:
                 answer_ask(run, args.id, args.answer)
         elif args.cmd == "grant":
             add_grant(run, args.scope, args.words, args.outward)
-        save_run(run_dir, run, report=is_milestone(args))
-        view = derive(run, sessions=SESSION_READER.read())
+        sessions = SESSION_READER.read()
+        orca = orca_workers(run.get("orca_run")) if run.get("orca_run") else None
+        if need_save:
+            save_run(run_dir, run, report=is_milestone(args), sessions=sessions, orca=orca,
+                     learn=(args.cmd != "sync"))
+        else:
+            # Pure idempotent sync replay: keep run.json & timestamps intact, while healing
+            # Board HTML and session-index if an earlier publish failed after run.json wrote.
+            if run.get("state") != "closed":
+                heal_view = derive(run, orca=orca, sessions=sessions)
+                heal_view["paused"] = stopped(run_dir)
+                write_board(run_dir, heal_view)
+            rebuild_index()
+        view = derive(run, orca=orca, sessions=sessions)
         view["paused"] = stopped(run_dir)
         print(state_line(view, existing_board(run_dir)))
-        if args.cmd in ("lane", "ask") and args.action in ("add", "set") and (hint := next_step_hint(run_dir, view)):
+        if (args.cmd in ("lane", "ask") and args.action in ("add", "set") or args.cmd == "sync") and (hint := next_step_hint(run_dir, view)):
             print(hint)
         return 0
     except BoardError as exc:
@@ -1988,7 +2757,7 @@ def _main(argv: list[str] | None = None) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.cmd in ("init", "show", "open", "watch"):  # watch sleeps, so it must not hold the ledger lock
+    if args.cmd in ("init", "show", "open", "watch", "reopen"):  # watch sleeps; reopen locks archive_dir itself
         return _main(argv)
     try:
         run_dir = resolve_run_dir(args.run, os.getcwd())

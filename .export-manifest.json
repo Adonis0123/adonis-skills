@@ -4,7 +4,7 @@
   "repo": "Adonis0123/adonis-skills",
   "sources": [
     {
-      "source": "Adonis0123/dotagents@366844537ccbe3b20cb7f581d3e10c4636190afb",
+      "source": "Adonis0123/dotagents@17463ca9b53ede6eaee2c6c3d2c866ba45fa4fad",
       "dirty": false
     },
     {
@@ -25,7 +25,7 @@
     },
     {
       "path": "skills/agent-dispatch/SKILL.md",
-      "sha256": "445bb37be6870198871baba89d6ef1abb0cfd8d9389e1b1ecfd1ffbe8f9476ba"
+      "sha256": "dad6cd0add389649d4b2c794dd40bfb6feee211fe62c908197b8d65b14478797"
     },
     {
       "path": "skills/agent-dispatch/evals/README.md",
@@ -129,7 +129,7 @@
     },
     {
       "path": "skills/agent-dispatch/references/context-budget.md",
-      "sha256": "58e01f5867d3eab0d4f0309eee1bb303cfb684febe1d8ad4b22dd8cb4f4a4c53"
+      "sha256": "37ab1d5787c75bd4b2568cd8bb7a0dcbb89da187d4ae5aa88d261126584d3eb1"
     },
     {
       "path": "skills/agent-dispatch/references/fallbacks.md",
@@ -144,16 +144,20 @@
       "sha256": "d91d350523d17bcfe8880543446ab890080b7082e144e3cbb7db197baf91b6b9"
     },
     {
+      "path": "skills/agent-dispatch/references/quick-card.md",
+      "sha256": "62b2c67c5b6da6e068cecc57e5c27d77aa91e23787f50c713333d6e35fb41df1"
+    },
+    {
       "path": "skills/agent-dispatch/references/research-brief.md",
       "sha256": "ea231166367381af622fd08ea6d1fc2c8727d6d9075be454206ef345f13ced03"
     },
     {
       "path": "skills/agent-dispatch/references/run-board.md",
-      "sha256": "2e370e7241fbb7825682c3d481c973125659193ebd4ad383006239c9419e77aa"
+      "sha256": "4acdbb2201a043fea5f9476414f75919e97c98b869d1e60f2ad8e27f858daed5"
     },
     {
       "path": "skills/agent-dispatch/references/task-spec.md",
-      "sha256": "cf4b1fcae472d5f32f2bf63091a4e013dc93fb0b3251374c1c3133ec9ac07ee3"
+      "sha256": "e315f12e2a591a9831548f85ad13dfa7bea2cecb9af14b78656c51afba2912ef"
     },
     {
       "path": "skills/agent-dispatch/scripts/board.css",
@@ -173,7 +177,7 @@
     },
     {
       "path": "skills/agent-dispatch/scripts/dispatch_board.py",
-      "sha256": "c87de56172d60e07f4e253151c71826f97277a68348c57a0a631a4eeafa393e6"
+      "sha256": "551b2e5ed4cd8bb26909e910190046b109514dc528bb17565b87960cf1b85b85"
     },
     {
       "path": "skills/agent-dispatch/scripts/isolated_case.py",
@@ -181,7 +185,7 @@
     },
     {
       "path": "skills/agent-dispatch/scripts/probe_agents.py",
-      "sha256": "a66bd1b6c23dcfd41ad0ccec3b386b7b8802c5293dcbaf64007dcb7b80c877c2"
+      "sha256": "cc45e2f0174b5c4ebc17e956b5fa89d10e40021cb4c731c8e5c649d6015113c1"
     },
     {
       "path": "skills/agent-dispatch/scripts/sideby_cli.py",
@@ -200,6 +204,10 @@
       "sha256": "dd2176b21b669b9fbaeda181647d890261437fff120f5efbadc6b57be658f7cd"
     },
     {
+      "path": "skills/agent-dispatch/scripts/test_board_live_and_sync.py",
+      "sha256": "d02dfdd921b03e010f48532f34d9c7880f0502d72f3fa83fb3467d181a1fbcce"
+    },
+    {
       "path": "skills/agent-dispatch/scripts/test_board_markdown.js",
       "sha256": "c0e8674e06323585628de08687dfbf67aa4acd94771c5c95c970a6d33c289875"
     },
@@ -213,7 +221,7 @@
     },
     {
       "path": "skills/agent-dispatch/scripts/test_dispatch_board.py",
-      "sha256": "876bf333217405f4ab4e5d5d88a8f02145bf2f9e0866c8181a4c5a99833bbd05"
+      "sha256": "248cb7b5c77dd2803a0710f751dd4a952668155d6c83544b26f93abb0eae466b"
     },
     {
       "path": "skills/agent-dispatch/scripts/test_harness_limits.py",
@@ -225,7 +233,7 @@
     },
     {
       "path": "skills/agent-dispatch/scripts/test_probe_agents.py",
-      "sha256": "77a3b01aa60cd33d193109570457e5d45d5a88613364567b67e467e52d561c99"
+      "sha256": "d3ca751e60b3b9f3a2ca21b72d673a2474da8a70d1f5f9603bdaf44c7b467a6d"
     },
     {
       "path": "skills/agent-dispatch/scripts/test_review_fixes.py",

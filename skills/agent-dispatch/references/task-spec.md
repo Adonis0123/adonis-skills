@@ -25,6 +25,8 @@ Approaches already tried or rejected, with the reason, and facts already checked
 
 Invariants, compatibility rules, repository instructions to read first (nearest AGENTS.md / CLAUDE.md), and environment entry points such as dev URLs.
 
+Runtime resources this Lane may use, because a worktree separates files, not ports, caches or running servers: its own dev or preview port (for example `PORT=3101` for Lane 1, `3102` for Lane 2, never the repository's default port another session may hold), and any database, emulator or cache directory it may write. Write `none` when the Lane starts no server and writes nothing outside the worktree.
+
 ## Ownership
 
 - May edit: <exact files or globs> (register the same list with `lane add --owns`)
