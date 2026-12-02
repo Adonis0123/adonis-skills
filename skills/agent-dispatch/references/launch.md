@@ -11,7 +11,7 @@ Read this before starting any headless Worker, sending a fix round, or resuming 
 | Grok Build  | `<command> --cwd <worktree> --prompt-file <spec> --output-format streaming-json --allow <rule> ... > <lane>.jsonl`                                                                              | add `--resume <session>`                           |
 | Antigravity | `command agy -p "$(cat <spec>)" --output-format json --print-timeout <n>s` (drafting; `accounts.md` § Antigravity (agy))                                                                        | add `--conversation <id>` (not `--continue`)       |
 
-Write each Worker's event stream into the Run directory and register it with `lane add --output`; the Board reads the current activity from it. In Orca, prefer a titled Orca terminal handed to `orchestration worker-start --terminal` over a hidden headless run, so the Worker shows in the sidebar the user already watches (`run-board.md` § Orca mode). Grok has no Orca agent id: keep Grok Lanes headless.
+Write each Worker's event stream into the Run directory and register it with `lane add --output`; the Board reads the current activity from it. When Orca is reachable, a Claude write Lane runs as a visible Orca session instead (`run-board.md` § Orca mode), so the user can open it and type into it; Codex, Grok, reviewers, researchers and API-billed Lanes stay headless as shown in that section's table.
 
 ## Why each flag is there
 
@@ -32,7 +32,7 @@ For any other CLI, check its `--help` for a non-interactive mode before dispatch
 
 A fix round sends only the findings and Coordinator decisions, never the whole conversation. In order of preference:
 
-1. A running interactive Claude Worker: `sideby send <session> "<delta>" --json` after `sideby send --help` succeeds; Orca Workers keep `orchestration reply`. Headless `exec`/`-p` runs cannot take messages: wait for the end, then resume (item 2).
+1. A running interactive Claude Worker: `sideby send <session> "<delta>" --json` after `sideby send --help` succeeds; Orca Workers take new instructions through `orca orchestration send --to dispatch:<id>` and answers to their questions through `orchestration reply` (`run-board.md` § Orca mode step 7). Headless `exec`/`-p` runs cannot take messages: wait for the end, then resume (item 2).
 2. A finished Worker: `sideby resume <id> -- -p "<delta>"` (Claude example); verify Host argument pass-through once, else the per-product "Next round" column above.
 3. Do not assume any other resume behavior.
 
@@ -44,7 +44,7 @@ A fix round soon after the first resumes the same Worker session, so its cached 
 
 ## Interactive sessions
 
-With a multi-account manager such as sideby, interactive sessions stay the user's to start, with two exceptions. Inside Orca, once the user has authorized dispatch, you may open visible Orca terminals on sideby accounts for Workers, titled `<Lane short name> · <role>` (e.g. `B9 卡片 · 写`); sideby adds the account and id through `accountTitle`. Do not overwrite its Session Label. And a Side Session (next section) is opened without asking. Non-interactive `-p` / `exec` runs (`sideby run <ref> -- -p ...`) are fine when the user has authorized dispatch.
+With a multi-account manager such as sideby, interactive sessions stay the user's to start, with two exceptions. Inside Orca, once the user has authorized dispatch, you open visible Orca sessions on sideby accounts for write Lanes (`run-board.md` § Orca mode); the Lane's name lives in its worktree name, because sideby sets the terminal title to `[<account> · <session label> · <id>]`. Do not overwrite its Session Label. And a Side Session (next section) is opened without asking. Non-interactive `-p` / `exec` runs (`sideby run <ref> -- -p ...`) are fine when the user has authorized dispatch.
 
 ## Side Sessions
 

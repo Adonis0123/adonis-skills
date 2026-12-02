@@ -4,7 +4,7 @@ description: "Choose the lightest agent setup for a coding, review, drafting or 
 license: MIT
 metadata:
   author: adonis
-  version: "1.15.0"
+  version: "1.16.0"
 ---
 
 # Agent Dispatch
@@ -47,7 +47,7 @@ Respect established authority boundaries in order:
 This skill earns its overhead when work crosses products (Codex, Grok, Antigravity) or accounts (quota pools), or when the user wants a Board and numbered Asks. When none of that applies, say so and use the host's native mechanism instead of a Run:
 
 - **Claude Code, one account, all Lanes Claude**: subagents for side tasks whose only output is a summary; `claude agents` (agent view) to hand off independent background sessions the user checks on; Agent Teams (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, experimental) when teammates must share a task list and message each other. Its docs (code.claude.com/docs/en/agent-teams) also say to check whether a lighter option does the job first, to start with 3-5 teammates, and to give each teammate its own set of files. This skill caps cross-product writers at 3 because every extra writer adds an integration and a review. Cross-session messaging between sessions you run yourself needs no Run either.
-- **Orca is running** and the user already watches its sidebar: use its orchestration (`references/run-board.md` § Orca mode) for the live view and keep this skill's ledger only for Asks, Waits and the milestone report.
+- **Orca is reachable**: Claude write Lanes run as visible Orca sessions nested under the Coordinator, so the user can open any Lane's tab to watch it or type into it (`references/run-board.md` § Orca mode); the ledger still holds Asks, Waits, decisions and the milestone report. Codex, Grok, reviewers and researchers stay headless.
 
 Pick a Run when the task needs a second product or quota pool, when the user wants a writer reviewed by a different model, or when the user asked for the Board. State the reason in the dispatch line.
 
@@ -141,6 +141,6 @@ Parallel writers making uncoordinated implicit decisions create merge conflicts 
 
 ## Completion accounting
 
-After a worker's result is integrated into the Coordinator's checkout (committed or not), immediately reuse that worker, keep it with a stated reason, or remove its worktree with `git worktree remove --force <path>` (or `worktree-tidy` if installed), then delete its merged short branch with `git branch -d`. `--force` is expected for uncommitted lanes: their worktree holds copies of what the coordinator already integrated; first confirm the Coordinator's checkout contains them (`git diff --stat` over the lane's files).
+After a worker's result is integrated into the Coordinator's checkout (committed or not), immediately reuse that worker (a visible Orca Lane is kept until the Run closes, see `references/run-board.md` § Orca mode step 9), keep it with a stated reason, or remove its worktree with `git worktree remove --force <path>` (or `worktree-tidy` if installed), then delete its merged short branch with `git branch -d`. `--force` is expected for uncommitted lanes: their worktree holds copies of what the coordinator already integrated; first confirm the Coordinator's checkout contains them (`git diff --stat` over the lane's files).
 
 Final report per task, starting with the dispatch line you chose (`Dispatch: L<n> — …`) so the tier is checkable: tier, who wrote and who reviewed (including any fallback), outcome, evidence, decisions taken for the user, Standing Grants recorded, whether dispatching paid off (`references/measure.md` § After every Run), and what still waits on the user as numbered Asks.

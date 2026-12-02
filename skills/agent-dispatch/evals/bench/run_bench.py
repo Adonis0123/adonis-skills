@@ -60,6 +60,15 @@ def sh(args: list[str], cwd: str, timeout: int = 600, env: dict | None = None) -
 def load_tasks(path: str, only: list[str] | None) -> list[dict]:
     with open(path, encoding="utf-8") as f:
         tasks = json.load(f)["tasks"]
+    # Ids become directory names and hidden tests are written into the clone, so neither may leave it.
+    for t in tasks:
+        tid = t.get("id")
+        if not isinstance(tid, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tid):
+            raise SystemExit(f"task id {t.get('id')!r} in {path} must be letters, digits, '.', '_' or '-'")
+        for rel in t.get("hidden_tests", []):
+            norm = os.path.normpath(rel) if isinstance(rel, str) else ""
+            if not norm or os.path.isabs(rel) or norm in (".", "..") or norm.startswith(".." + os.sep):
+                raise SystemExit(f"task {t['id']}: hidden test {rel!r} must be a path inside the repository")
     if only:
         missing = set(only) - {t["id"] for t in tasks}
         if missing:

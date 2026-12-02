@@ -27,6 +27,17 @@ class TestPrompts(unittest.TestCase):
         for text in (solo, dispatch):
             self.assertIn("Do not push", text)
 
+    def test_task_ids_and_hidden_tests_stay_inside_the_clone(self):
+        bad = [{"id": "../x"}, {"id": None}, {"id": "T1", "hidden_tests": ["/etc/passwd"]},
+               {"id": "T1", "hidden_tests": ["a/../../x"]}, {"id": "T1", "hidden_tests": ["."]}, {"id": "T1", "hidden_tests": [""]}, {"id": "T1", "hidden_tests": [3]}]
+        for task in bad:
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+                json.dump({"tasks": [task]}, f)
+            with self.assertRaises(SystemExit):
+                run_bench.load_tasks(f.name, None)
+            os.unlink(f.name)
+        self.assertEqual(len(run_bench.load_tasks(os.path.join(os.path.dirname(run_bench.__file__), "tasks.json"), None)), 3)
+
     def test_unknown_task_ids_are_reported(self):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump({"tasks": [{"id": "T1"}]}, f)

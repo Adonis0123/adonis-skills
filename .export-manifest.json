@@ -4,7 +4,7 @@
   "repo": "Adonis0123/adonis-skills",
   "sources": [
     {
-      "source": "Adonis0123/dotagents@cb05aad919e82bdfa17d6203431a67e2b20c07cb",
+      "source": "Adonis0123/dotagents@2bb1d9ee6d9cca9236e08f1cf3ef9872cbac796f",
       "dirty": false
     },
     {
@@ -24,7 +24,7 @@
     },
     {
       "path": "skills/agent-dispatch/SKILL.md",
-      "sha256": "dad6cd0add389649d4b2c794dd40bfb6feee211fe62c908197b8d65b14478797"
+      "sha256": "591c6f94279b544d1a2e5717edf92398afcd92fb0e8c8eab86636128911cc4be"
     },
     {
       "path": "skills/agent-dispatch/evals/README.md",
@@ -40,7 +40,7 @@
     },
     {
       "path": "skills/agent-dispatch/evals/bench/run_bench.py",
-      "sha256": "87ca2274ff5a1573a5d39ffd5c9a0998704b4547ece0d3e3bd1c987397ea9f8e"
+      "sha256": "e9eafa5750152a33a2a64a5396dd1d392601db646fbdfa65e40664cc3532dbc3"
     },
     {
       "path": "skills/agent-dispatch/evals/bench/tasks.json",
@@ -48,7 +48,7 @@
     },
     {
       "path": "skills/agent-dispatch/evals/bench/test_bench.py",
-      "sha256": "252395d3b8f7cca28dbd1a4875c8b466384787747e256b3326661a7e9bb75952"
+      "sha256": "ee058a5ae637f942328ca5c60712cec8a43928b95f9e4136eb34a78dab220c94"
     },
     {
       "path": "skills/agent-dispatch/evals/build_plugin_eval.py",
@@ -132,11 +132,11 @@
     },
     {
       "path": "skills/agent-dispatch/references/fallbacks.md",
-      "sha256": "ff008c8f7b03a0dffda743f9a138d0ec2facec2e5c50bf51c5c2ed559176dff1"
+      "sha256": "59eb3764a480ab41043c5e6062622319e170ee74fb2a09b407daaaf3288dcf90"
     },
     {
       "path": "skills/agent-dispatch/references/launch.md",
-      "sha256": "784ed01730d70553f2538a0841acbf499706584907c61da87d3913d961e03b73"
+      "sha256": "e2d202653a777f24ba34076d8e4e8fb15ebb0d88741d7d34ed8623c2480444d3"
     },
     {
       "path": "skills/agent-dispatch/references/measure.md",
@@ -144,7 +144,7 @@
     },
     {
       "path": "skills/agent-dispatch/references/quick-card.md",
-      "sha256": "62b2c67c5b6da6e068cecc57e5c27d77aa91e23787f50c713333d6e35fb41df1"
+      "sha256": "565c7c47621e9f06da3ae38f380d286744aba0e8ce443f84e8e67d895c2d6f44"
     },
     {
       "path": "skills/agent-dispatch/references/research-brief.md",
@@ -152,11 +152,11 @@
     },
     {
       "path": "skills/agent-dispatch/references/run-board.md",
-      "sha256": "3ee94fc4c75e5d5de8b26e7f0edd0be853cf4ebdadb7389cd49c6b4c0af5b9da"
+      "sha256": "294bf595c71f5f5258311f023fb8c2f1cff26881eeccd209c0621359ccffbc31"
     },
     {
       "path": "skills/agent-dispatch/references/task-spec.md",
-      "sha256": "e315f12e2a591a9831548f85ad13dfa7bea2cecb9af14b78656c51afba2912ef"
+      "sha256": "8db1b448003252c79169e5514a1af3fb94f43986f448f1416fad44c1baffd2c5"
     },
     {
       "path": "skills/agent-dispatch/scripts/board.css",

@@ -43,12 +43,21 @@ The tests, commands, or page evidence that prove completion. Run only affected t
 
 After each finished step, overwrite <run dir>/<lane>-progress.md with: steps done (with the evidence each produced), the step in progress, steps left, and decisions so far. Keep it under 30 lines. When you hit a quota or rate limit, or the Coordinator asks you to hand off, finish or abandon the current step, update this file and return `OUTCOME: handback`. A fresh session continues from this file and the spec, not from the start.
 
+## The user may type into this session
+
+Keep this section only for a visible Orca Worker (`run-board.md` § Orca mode); write `none` otherwise.
+The user can open this session in Orca and type into it at any time. Their words override this spec where they conflict, within May edit; a request outside May edit is `OUTCOME: handback`. Each time the user types something, quote it on the summary's `User input:` line (required: the Coordinator relies on this line), and also tell the Coordinator right away:
+
+    orca orchestration send --type status --subject "User input" --body "<the user's exact words>"
+
+Then carry on. If the user types after you reported done, treat it as new work: do it, send the same message, overwrite your summary and report files, and send the new summary with `orca orchestration send --type status --subject "<lane> new round" --body-file <run dir>/<lane>-summary.md`.
+
 ## Return
 
 Write the full report to <run dir>/<lane>-report.md and a summary of at most 10 lines to <run dir>/<lane>-summary.md, in the user's language (Chinese for a Chinese-speaking user). The summary has two parts:
 
 1. **First sentence, for the user**: what now works or what was found, in plain words for a reader who does not code (e.g. "导出按钮改成了 Export video，中英文都已更新。"). End it with a full stop (。 or .) on its own line: the Board card shows only this sentence and cuts at the first full stop, so no `OUTCOME:`, ids or file paths in it.
-2. **Remaining lines, for the Coordinator**, one item per line, each written even when empty (`none`): `Decisions:` choices you made that the spec did not settle; `Deviations:` anything you did differently from the spec, and why, including any Constraint you could not keep (check each Constraint before you write this line); `UNVERIFIED:` checks you could not run or that failed; `Question:` the one concrete question a person must answer before this work can go on, with your recommended answer (the Coordinator records it unchanged with `ask add --lane <lane>`; do not leave it only in the full report); `Files:` how many files you touched and any outside May edit. The Coordinator integrates from these lines without reading the full report, so a decision missing here is lost.
+2. **Remaining lines, for the Coordinator**, one item per line, each written even when empty (`none`): `Decisions:` choices you made that the spec did not settle; `Deviations:` anything you did differently from the spec, and why, including any Constraint you could not keep (check each Constraint before you write this line); `UNVERIFIED:` checks you could not run or that failed; `Question:` the one concrete question a person must answer before this work can go on, with your recommended answer (the Coordinator records it unchanged with `ask add --lane <lane>`; do not leave it only in the full report); `Files:` how many files you touched and any outside May edit. `User input:` the user's own words typed into this session, quoted, or `none`. The Coordinator integrates from these lines without reading the full report, so a decision missing here is lost.
 
 Your final message is that summary plus both paths, nothing else.
 

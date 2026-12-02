@@ -5,7 +5,7 @@
     "description": "Choose the lightest agent setup for a coding, review, drafting or design-research task: do it yourself, fan out to 2-3 workers with independent parts across the Claude Code, Codex, Grok Build, Cursor or other CLIs and accounts on this machine, run a scoped architecture loop, or send one brief to independent researchers; pick a cross-model reviewer, test budget and cleanup; track dispatched work, external waits and user decisions on a Run Board. Use when work may need delegation, or the user asks to dispatch, fan out, parallelize, run several agents or accounts, get another AI's review or independent design opinions, or asks how dispatched work is going. Chinese triggers: 派活、并行、要不要多开几个 agent、分给多个 Claude 账号 / codex / grok、找另一个 AI 审、对比优秀设计、多方意见、进度看板、派出的任务进行到哪了。Not for unrelated read-only questions, trivial edits, research with no delegation, a single review of an existing diff (agentic-review-handoff), or the machine-wide session list (sideby sessions). Inside another named workflow, only size its workers.",
     "metadata": {
       "author": "adonis",
-      "version": "1.15.0"
+      "version": "1.16.0"
     },
     "files": {
       "hasReferences": true,
@@ -28,12 +28,12 @@
       "use_cases": [
         "Split cross-package work across 2-3 worktrees only when the parts share little context, shared contract first; an unrelated request gets its own session.",
         "Ask 2-3 AI products the same research brief and act on findings they share or one backs with checked evidence.",
-        "Open one board in Orca or any browser to see what each agent produced and what waits on you; it refreshes itself and keeps what you expanded."
+        "In Orca, each Claude worker opens as a session under yours that you can watch or type into; one board shows what each agent produced."
       ],
       "use_cases_zh": [
         "只在各部分几乎不依赖彼此上下文时，把跨包改动拆给 2 到 3 个 worktree 并行，共享的接口先落地；不相关的新需求另开会话。",
         "把同一份调研题目发给 2 到 3 个 AI 产品，采纳多方一致或有核实证据的结论。",
-        "在 Orca 或浏览器里打开看板，看每个 agent 做出了什么、替你定了哪些事、哪些问题等你回答；页面自己刷新，展开的内容不会收起。"
+        "在 Orca 里，每个 Claude worker 在你的会话下单独开一个会话，随时点进去看或补充信息；看板汇总各 agent 的产出。"
       ]
     }
   },

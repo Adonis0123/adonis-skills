@@ -6,6 +6,10 @@ Read this instead of `run-board.md` (~52 KB) for normal Runs. Open `run-board.md
 
 Single writer, one account, no cross-product review, and user did not ask for a Board → use native steps/subagents + `sideby sessions`.
 
+## In Orca
+
+When `orca status --json` reports `result.runtime.reachable: true`, start Claude write Lanes as visible Orca sessions and wait with `orca orchestration check` (`run-board.md` § Orca mode, steps 1-9); Codex, Grok, reviewers, researchers and API-billed Lanes stay headless.
+
 ## 6 Core Commands
 
 Define `B() { python3 <skill>/scripts/dispatch_board.py "$@"; }` (never `$B`). `--run <dir>` works before or after any subcommand.
