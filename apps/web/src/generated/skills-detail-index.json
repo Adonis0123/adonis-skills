@@ -895,41 +895,6 @@
     ]
   },
   {
-    "slug": "desktop-agent-activity",
-    "sections": [
-      {
-        "heading": "Desktop coding-agent activity",
-        "level": 1,
-        "raw": "User asks whether a **desktop-hosted coding agent** (Orca + Claude Code, and similar PTY hosts) is still working, stuck, or idle.\n\n**Do not treat `ps` showing `claude` as \"working\".** Alive sessions sit for hours with MCP children. Prove work with CPU + file/git mtimes + host telemetry.\n\nVisual capture is optional confirmation, not the primary evidence."
-      },
-      {
-        "heading": "Verdict (what to tell the user)",
-        "level": 2,
-        "raw": "结论先说：**在干 / 闲着挂着 / 已停**。\n\n表列每个实例：TTY 或 PID · 状态 · 依据（CPU 在跳 / 源文件刚改 / 终端停写多久）。≤5 行要点。不要贴命令输出。"
-      },
-      {
-        "heading": "Check order (do all of 1–4 before claiming idle)",
-        "level": 2,
-        "raw": "1. **Process + cwd**\n   - `ps` for `claude` (and host app, e.g. Orca).\n   - `lsof -a -p <pid> -d cwd` only — do **not** dump full `lsof -p` (large Claude processes time out).\n   - Parent is often `orca-tcc-login` → login zsh on a `ttysXXX`.\n\n2. **CPU sample, 2–3 times over ~5s**\n   - Working: `%CPU` jumps (often 1–10%+).\n   - Idle-alive: stays ~0, children are only MCP (`chrome-devtools-mcp`, `server-github`, `kimi-cu mcp`).\n   - Work-ish children: `caffeinate`, compilers, `git`, test runners — not MCP.\n\n3. **TTY last-write + source mtimes**\n   - `ls -lT /dev/ttysXXX` — terminal still printing?\n   - Walk the repo excluding `node_modules` / `.next` / `.git` for `.ts/.tsx/.md` mtime in the last hour.\n   - `git status -sb` + recent commits. Uncommitted files with fresh mtimes = still editing.\n\n4. **Host telemetry (Orca)**\n   - `~/Library/Application Support/orca/agent-hooks/last-status.json` — last prompt, `state`, worktree path.\n   - `orca-stats.json` `agent_start` / `agent_stop`.\n   - Paths and parse pitfalls: `references/orca-claude-liveness.md`."
-      },
-      {
-        "heading": "Optional: screenshot",
-        "level": 2,
-        "raw": "`computer_use` capture of the host window can confirm the TUI. If capture returns empty / 0×0, **stop looping captures** and ship the process+file verdict. Do not raise the window unless the user asked to look at the screen itself."
-      },
-      {
-        "heading": "Pitfalls",
-        "level": 2,
-        "raw": "- **Alive ≠ working.** MCP children spawn at session start and stay.\n- **`~/.claude/projects/**/*.jsonl` mtime can lag days** while the process is live. Never use stale jsonl as \"not working\".\n- **`orca-stats` unmatched `agent_start`** can be months-old ghosts. Prefer `last-status.json` + CPU + files.\n- **`last-status` `state=done` can lag** behind an already-resumed edit loop. `state=working` can stick on the last tool. Corroborate with file mtimes. Parse pitfalls: `references/orca-claude-liveness.md`.\n- `terminal-history/` entries are **directories**, not files.\n- Iterating `Application Support/orca` can hit disappearing Electron cookies — skip `FileNotFoundError`, don't abort the check."
-      },
-      {
-        "heading": "Out of scope",
-        "level": 2,
-        "raw": "Starting, stopping, or steering the agent. This skill is **read-only status**."
-      }
-    ]
-  },
-  {
     "slug": "dev-environment-roi-audit",
     "sections": [
       {

@@ -283,19 +283,6 @@ skills:
       - "丢一个网址，拿回它的强调色、中性色冷暖、按钮对比度和选中态做法，每项标明实测还是推断。"
       - "新增一套强调色主题或接入一个站点，再检查插件里写死的颜色、后备色和不存在的角色。"
 
-  desktop-agent-activity:
-    displayName: { en: "Agent Activity Check", zh: "Agent 活跃检查" }
-    group: delegate
-    tags: [agent-workflow, docs-and-ops]
-    summary: "Check whether a desktop coding agent like Orca or Claude Code is actively working, idle, or stopped."
-    summary_zh: "通过进程 CPU、文件修改时间和终端状态，判断桌面端的 Claude Code 或 Orca 是否还在干活。"
-    use_cases:
-      - "Tell if a long-running Claude Code session is still editing files or just sitting idle with MCP children."
-      - "Get a quick status table across all running agent TTYs without dumping raw command logs."
-    use_cases_zh:
-      - "挂着跑了很久的 Claude Code 没动静时，查清楚它是在干活还是闲着挂着。"
-      - "同时开了多个终端窗口时，快速汇总每个实例的运行状态和判断依据。"
-
   dev-environment-roi-audit:
     displayName: { en: "Agent Setup Audit", zh: "Agent 环境体检" }
     group: docs

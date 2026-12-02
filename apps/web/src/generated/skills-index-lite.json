@@ -568,40 +568,6 @@
     }
   },
   {
-    "slug": "desktop-agent-activity",
-    "name": "desktop-agent-activity",
-    "description": "Use when 查 Orca/Claude Code 是否还在干活. Process+files first.",
-    "metadata": {
-      "author": "Adonis0123"
-    },
-    "files": {
-      "hasReferences": true,
-      "hasSrc": false
-    },
-    "updatedAt": "2026-09-23T16:23:48.000Z",
-    "catalog": {
-      "displayName": {
-        "en": "Agent Activity Check",
-        "zh": "Agent 活跃检查"
-      },
-      "group": "delegate",
-      "tags": [
-        "agent-workflow",
-        "docs-and-ops"
-      ],
-      "summary": "Check whether a desktop coding agent like Orca or Claude Code is actively working, idle, or stopped.",
-      "summary_zh": "通过进程 CPU、文件修改时间和终端状态，判断桌面端的 Claude Code 或 Orca 是否还在干活。",
-      "use_cases": [
-        "Tell if a long-running Claude Code session is still editing files or just sitting idle with MCP children.",
-        "Get a quick status table across all running agent TTYs without dumping raw command logs."
-      ],
-      "use_cases_zh": [
-        "挂着跑了很久的 Claude Code 没动静时，查清楚它是在干活还是闲着挂着。",
-        "同时开了多个终端窗口时，快速汇总每个实例的运行状态和判断依据。"
-      ]
-    }
-  },
-  {
     "slug": "dev-environment-roi-audit",
     "name": "dev-environment-roi-audit",
     "description": "Audit a local coding-agent environment with real logs and controlled ablations, then make evidence-backed keep, narrow, on-demand, or remove decisions for MCP servers, skills, instruction files, plugins, commands, hooks, and memory, plus the attention they cost the user (notifications, pending decisions, scheduled automations, and settings toggles). Use whenever the user asks to audit or slim a Claude, Codex, Grok, Cursor, or similar development setup; find unused tools; quantify context, startup, or attention tax; review noisy notifications or scheduled jobs; or clean agent configuration by ROI. Enforces discovered paths, per-file JSONL schema probes, OUT_DIR-only artifacts, secret-safe output, and item-by-item approval before mutations.",

@@ -15,7 +15,6 @@
   "managed": [
     "skills/agent-dispatch",
     "skills/agent-skill-evaluation",
-    "skills/desktop-agent-activity",
     "skills/dev-environment-roi-audit"
   ],
   "files": [
@@ -318,18 +317,6 @@
     {
       "path": "skills/agent-skill-evaluation/references/ui-design-ab-testing.md",
       "sha256": "eff6221ba66ed2778331a814e436c6d8f6aed02c2a7639f44dc881ade274fcf4"
-    },
-    {
-      "path": "skills/desktop-agent-activity/SKILL.md",
-      "sha256": "24fd68fc65c7a951499ca9fdb45f79e85e079040faacbcf67c99f08aa11595b5"
-    },
-    {
-      "path": "skills/desktop-agent-activity/references/display-asleep-lock-tui.md",
-      "sha256": "21cd901efc272297fccbe52188dd10681a58d0d50b084574d9a5de4b938e5f84"
-    },
-    {
-      "path": "skills/desktop-agent-activity/references/orca-claude-liveness.md",
-      "sha256": "c24d4d3eeb48d631bf8d63b6679d013e2d3a97c8061123ca3adac4ecdfa9f3fb"
     },
     {
       "path": "skills/dev-environment-roi-audit/SKILL.md",
