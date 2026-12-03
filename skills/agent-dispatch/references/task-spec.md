@@ -37,7 +37,7 @@ Runtime resources this Lane may use, because a worktree separates files, not por
 
 ## Acceptance
 
-The tests, commands, or page evidence that prove completion. Run only affected tests; no full suite unless listed here. No type check (`typecheck`, `tsc --noEmit`) in a Worker's acceptance: the session that pushes runs it once before the push, and a Worker that does not push reports it as `UNVERIFIED`. Examples in the request are a floor, not the spec: also test boundaries the examples skip (empty, zero, negative, NaN, rounding of halves, binary floating point). Never run a dev or preview server or a watch mode in the foreground: start it in the background, note its pid, stop it by pid when done, and give every command a timeout.
+The tests, commands, or page evidence that prove completion. Run only affected tests; no full suite unless listed here. No type check (`typecheck`, `tsc --noEmit`) in a Worker's acceptance: the session that pushes runs it once before the push, and a Worker that does not push reports it as `UNVERIFIED`. Examples in the request are a floor, not the spec: also test boundaries the examples skip (empty, zero, negative, NaN, rounding of halves, binary floating point). Never run a dev or preview server or a watch mode in the foreground: start it in the background, note its pid, stop it by pid when done, and give every command a timeout. Redirect long command output to a file and read back only its last 30 lines. Wait for a child task with one wait that has a timeout, not by polling with short `sleep` or `write_stdin` cycles.
 
 ## Progress
 
