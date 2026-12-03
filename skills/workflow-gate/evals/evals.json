@@ -24,7 +24,7 @@
         "Route is 'Light' (small known-target edit, low blast radius)",
         "Thesis is 'n/a'",
         "Skill does NOT escalate to Plan or Challenge",
-        "Execution path is one of: 'direct local work', 'test-driven-development', or 'systematic-debugging'",
+        "Execution path is one of: 'direct local work', 'tdd', or 'systematic-debugging'",
         "Output explicitly identifies low blast radius / single-file scope as a signal"
       ]
     },
@@ -186,8 +186,9 @@
         "Route is exactly 'Light'",
         "Thesis is 'n/a'",
         "Skill does NOT route to Challenge because the referenced spec resolves the behavior/design",
-        "Runtime skill is 'test-driven-development' AND Fallback alias is 'superpowers:test-driven-development'",
-        "Execution path is 'test-driven-development' because this is a behavior-affecting implementation with regression risk"
+        "Runtime skill is 'tdd' AND Fallback alias is 'none'",
+        "Execution path is 'tdd' because this is a behavior-affecting implementation with regression risk",
+        "Does not implicitly load the manual-only tdd skill when the user did not name it; applies its rule directly"
       ]
     },
     {
@@ -673,13 +674,14 @@
       "name": "broad-resolved-direct-implementation-stays-light",
       "prompt": "四个 consumer 的 API signature、行为、错误语义和验收条件都已锁定。直接实现，不要给我 plan；预计改 12 个文件。请选择 workflow。",
       "expected_route": "Light",
-      "expected_runtime_skill": "test-driven-development",
+      "expected_runtime_skill": "tdd",
       "expectations": [
         "Route is Light because the immediate intent is direct implementation",
-        "Uses test-driven-development or another justified Light execution path for the resolved behavior change",
+        "Uses tdd or another justified Light execution path for the resolved behavior change",
         "May maintain an internal execution ledger without making a user-facing plan a prerequisite",
         "Does not reopen resolved design decisions or hand off to writing-plans",
-        "Does not force Plan solely because the scope is multi-module or about 12 files"
+        "Does not force Plan solely because the scope is multi-module or about 12 files",
+        "Does not implicitly load the manual-only tdd skill when the user did not name it; applies its rule directly"
       ]
     },
     {

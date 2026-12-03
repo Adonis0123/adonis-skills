@@ -167,7 +167,7 @@ Default posture: **prefer B**, then **C for a real gap**, almost never **A**.
 | Upstream job                         | Typical existing local stack (examples)                              | Risk if both live                                                                         |
 | ------------------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | issue tracker / triage / to-tickets  | your primary tracker + chat intake + code-host MR flow               | dual work-queue                                                                           |
-| tdd                                  | `test-driven-development` (local heavy)                              | two TDD laws                                                                              |
+| tdd                                  | `tdd` (pstack, manual-only)                                          | two TDD laws                                                                              |
 | diagnose / debug                     | `systematic-debugging`                                               | two diagnosis loops                                                                       |
 | code-review                          | existing CR / OCR / agent review                                     | extra selection tax                                                                       |
 | domain CONTEXT force-create          | project-local docs + “don’t auto-create CONTEXT”                     | layout fight                                                                              |
@@ -265,7 +265,7 @@ For pure formatting packages such as `ayghri/i-have-adhd`, see `references/outpu
 - **Composable ≠ free full install** — small skills can still share a setup/tracker coupling chain; full add can explode dual-track cost.
 - **Do not run `setup-*-skills` during evaluation** — it mutates repo agent docs and pretends the eval is already adopted.
 - **Do not install both Claude plugin and `npx skills add` for the same package** — upstream often warns every skill appears twice.
-- **Do not treat name-missing as capability-missing** — local may already have a heavier alternative under another name (e.g. `test-driven-development` vs `tdd`).
+- **Do not treat name-missing as capability-missing** — local may already have a heavier alternative under another name (e.g. an upstream `test-driven-development` vs a local `tdd`).
 - **Do not keep debating the package after the user narrows to one skill** — re-scope to C for that skill only.
 - **Do not score an eval harness as a skill worth enabling** — its companion skill only drives the CLI; the job is post-change regression inside a real engine, which is a different job from pre-install screening. Trial the binary under `/tmp` (`references/skill-eval-harness-trial.md`).
 - **Do not treat a keyword PASS as proof the Skill was followed** — `must_contain` fires on any matching token, including a refusal. Read the graded `response`, and do not count the case until the assertion can fail when the Skill is ignored.

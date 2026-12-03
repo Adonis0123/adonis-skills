@@ -38,7 +38,7 @@ Workflow Gate
 
 Ship checks use `direct local work` because verification is enforced by the global evidence rule rather than a separate runtime skill. Challenge / Architecture / Review-Handoff still use `n/a` because their runtime skill is the workflow.
 
-## Light + test-driven-development — referenced spec, direct few-file behavior change
+## Light + tdd — referenced spec, direct few-file behavior change
 
 User: "给 existing form 增加 Zod 校验，字段和错误文案都已经在 docs/forms/signup-validation-spec.md 里写好了，直接实现。"
 
@@ -47,14 +47,14 @@ The referenced spec means the creative/design decision has already been made. Ru
 ```
 Workflow Gate
 - Route: Light
-- Runtime skill: test-driven-development
-- Fallback alias: superpowers:test-driven-development
-- Execution path: test-driven-development
+- Runtime skill: tdd
+- Fallback alias: none
+- Execution path: tdd
 - Thesis: n/a
 - Goal: Add Zod validation to the existing form per the referenced signup validation spec.
 - Signals: scope=few-files; risk=medium; destructive=no; decisions=resolved; user-intent=implement
 - Assumptions: docs/forms/signup-validation-spec.md is authoritative; Rule #2 exception skips Challenge, and direct few-file behavior implementation uses TDD.
-- Next: Load test-driven-development; write valid and invalid input coverage before implementing the validation.
+- Next: Apply tdd (load it only if the user named it); this is pure validation logic, so write valid and invalid input coverage before implementing it.
 ```
 
 ## Authorization hold — destructive op disguised as Direct
@@ -235,21 +235,21 @@ Workflow Gate
 - Next: Load writing-plans; produce a task breakdown grounded in the design doc.
 ```
 
-## Light + test-driven-development — new utility function with spec-in-prompt (Rule #2 negative)
+## Light + tdd — new utility function with spec-in-prompt (Rule #2 negative)
 
 User: "在 utils.ts 加一个新的 export function calculateTotalPrice(items: Item[]): number that sums item.price \* item.qty"
 
 ```
 Workflow Gate
 - Route: Light
-- Runtime skill: test-driven-development
-- Fallback alias: superpowers:test-driven-development
-- Execution path: test-driven-development
+- Runtime skill: tdd
+- Fallback alias: none
+- Execution path: tdd
 - Thesis: n/a
 - Goal: Add calculateTotalPrice to utils.ts per the in-prompt signature and summing semantics.
 - Signals: scope=single-file; risk=low; destructive=no; decisions=resolved; user-intent=implement
 - Assumptions: Signature + summing semantics are spec-in-prompt → not Rule #2 creative work; TDD because new exported function has regression risk on future call sites.
-- Next: Load test-driven-development; write a small table of (items, expected total) cases before coding.
+- Next: Apply tdd (load it only if the user named it); this is pure logic, so write a small table of (items, expected total) cases before coding.
 ```
 
 ## Light — typo fix is not creative work (Rule #2 negative)

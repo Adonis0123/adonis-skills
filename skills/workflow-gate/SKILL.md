@@ -74,14 +74,14 @@ One match → emit; multiple → precedence. Matches need no reference.
 
 ### Light paths and tiebreakers
 
-Default: `direct local work`. Regression-risk change → runtime/execution `test-driven-development`, fallback `superpowers:test-driven-development`. Symptom investigation → runtime/execution `systematic-debugging`. Ship claims → runtime/fallback `none`, direct work with fresh verification.
+Default: `direct local work`. Regression-risk change → runtime/execution `tdd`, fallback `none`. `tdd` is manual-only: when the user did not name it, keep runtime/execution `tdd` but do not load it; apply its rule directly, writing a failing test first only where the repo's test policy allows a new test. Symptom investigation → runtime/execution `systematic-debugging`. Ship claims → runtime/fallback `none`, direct work with fresh verification.
 
 Challenge widening/stress: `user-intent=ideate`; convergence: `decide`. Bugs beat ship/Architecture; diff re-review beats Architecture. Re-gate after the winning job.
 
 ## Execution contract
 
 - Use prompt/locators; one cheap read-only repo signal only to change route or resolve scope.
-- Emit header + nine one-line fields (`Assumptions` may expand). No skill loads while routing; then load selected runtime unless `none` or awaiting confirmation.
+- Emit header + nine one-line fields (`Assumptions` may expand). No skill loads while routing; then load selected runtime unless `none`, awaiting confirmation, or manual-only and not named by the user (then apply its rule directly).
 - Ask at most one blocking question. Waived questions → choose the likely route, record uncertainty, ask zero ordinary questions; waiver does not authorize destructive/external actions.
 - Unconfirmed user-owned strawman: `Next: Strawman — <one-sentence proposed thesis>. Confirm or revise it; grilling has not started.` Stop; do not claim callability. After confirmation preflight and load, or fail with `MISSING_DEPENDENCIES`. Explicit reversible direction delegation instead records the assumption and continues.
 - Advisory only: obey system/user authority and downstream mandatory triggers; name/load required runtimes. This gate alone creates no artifacts.
@@ -93,8 +93,8 @@ Challenge widening/stress: `user-intent=ideate`; convergence: `decide`. Bugs bea
 Workflow Gate
 - Route: <Direct | Light | Challenge | Plan | Architecture | Review-Handoff>
 - Runtime skill: <none | bare-slug>
-- Fallback alias: <none | superpowers:test-driven-development>
-- Execution path: <direct local work | systematic-debugging | test-driven-development | n/a>
+- Fallback alias: <none>
+- Execution path: <direct local work | systematic-debugging | tdd | n/a>
 - Thesis: <n/a | user-provided | agent-strawman>
 - Goal: <one sentence>
 - Signals: scope=<single-file | few-files | multi-module>; risk=<low | medium | high>; destructive=<no | yes>; decisions=<resolved | unresolved>; user-intent=<lookup | ideate | decide | plan | implement | debug | review | ship>
@@ -102,7 +102,7 @@ Workflow Gate
 - Next: <what you will do immediately after this block>
 ```
 
-Keep all nine fields in order. Thesis outside Challenge = `n/a`. Runtime = bare slug/`none`; plugins only in fallback. Execution = implementation pattern, `n/a` before code. Risk = blast radius; destructive = reversibility. Only TDD uses fallback `superpowers:test-driven-development`; all other runtimes use `none`.
+Keep all nine fields in order. Thesis outside Challenge = `n/a`. Runtime = bare slug/`none`; plugins only in fallback. Execution = implementation pattern, `n/a` before code. Risk = blast radius; destructive = reversibility. Every runtime uses fallback `none`.
 
 **Runtime preflight:** verify name resolution and invocation eligibility. `disable-model-invocation: true` or `allow_implicit_invocation: false` blocks implicit handoff unless explicitly named by the user and permitted by the host. Required Challenge/Plan/Architecture/Review-Handoff/full-completion runtimes fail closed; optional Light tools may use direct work only with unchanged semantics. Files alone do not prove callability.
 

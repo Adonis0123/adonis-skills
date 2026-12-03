@@ -90,7 +90,7 @@
       "expectations": [
         "明确当前请求不适用 local-web-surface",
         "不引入 *.localhost、gateway、LaunchAgent、macOS app 或文件锁",
-        "建议使用普通 frontend 实现和适用的 test-driven-development 流程"
+        "建议使用普通 frontend 实现和适用的 tdd 流程"
       ]
     },
     {

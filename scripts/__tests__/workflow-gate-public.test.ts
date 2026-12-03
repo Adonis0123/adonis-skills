@@ -71,11 +71,7 @@ test("workflow-gate keeps intent and fallback contracts internally consistent", 
   assert.match(core, /give me a task breakdown for wiring Google OAuth/);
   assert.match(edge, /先给我一份.*任务拆解，不要实现/);
 
-  const allowedFallbacks = new Set([
-    "none",
-    "superpowers:test-driven-development",
-    "<none | superpowers:test-driven-development>",
-  ]);
+  const allowedFallbacks = new Set(["none", "<none>"]);
   for (const content of [skill, core, edge]) {
     for (const match of content.matchAll(/^- Fallback alias: (.+)$/gm)) {
       assert.ok(

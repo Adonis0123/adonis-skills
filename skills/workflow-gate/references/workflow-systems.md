@@ -38,9 +38,9 @@ Do not vendor mattpocock logic into this gate; only route to installed bare slug
 
 The downstream skill owns recursive capability checks. Installed files do not prove callability: invocation-disabled dependencies, missing `codebase-design`, unavailable read-only delegation, or unavailable non-host peer / blind-audit sessions must fail closed before work starts.
 
-### obra debug / TDD / plans — keep for Light and Plan
+### Debug / TDD / plans — keep for Light and Plan
 
-`systematic-debugging`, `test-driven-development`, and `writing-plans` remain the Light/Plan runtimes. Do not replace them with mattpocock skills.
+`systematic-debugging`, `tdd`, and `writing-plans` remain the Light/Plan runtimes. Do not replace them with mattpocock skills.
 
 ### addyosmani/agent-skills — phase reference only
 
