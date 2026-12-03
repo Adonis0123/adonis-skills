@@ -1,6 +1,6 @@
 ---
 name: goal-gate
-description: "Gate whether a coding-agent task benefits from a durable, verifiable contract, then draft, validate, start, continue, or close it for Codex, Grok, Claude Code, Antigravity (agy), Cursor CLI, or an unknown host. Use for explicit goal or /goal requests and autonomous multi-checkpoint coding work with one checkable end state. Native Goal creation or mutation requires an explicit user or system request. Do not use for quick one-shot work, unrelated backlogs, OKRs, reminders, or token-budget-only changes."
+description: "Gate whether a coding task needs a durable, verifiable goal contract, then draft, start, continue or close it for Codex, Grok, Claude Code, Antigravity (agy), Cursor CLI or an unknown host. Use for explicit goal or /goal requests and long autonomous work with one checkable end state; creating or changing a native Goal needs an explicit request. Not for one-shot work, backlogs, OKRs, reminders or token budgets."
 metadata:
   author: adonis
   version: "2.4.0"

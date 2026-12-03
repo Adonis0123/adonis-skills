@@ -2,7 +2,7 @@
   {
     "slug": "agent-dispatch",
     "name": "agent-dispatch",
-    "description": "Choose the lightest agent setup for a coding, review, drafting or design-research task: do it yourself, fan out to 2-3 workers with independent parts across the Claude Code, Codex, Grok Build, Cursor or other CLIs and accounts on this machine, run a scoped architecture loop, or send one brief to independent researchers; pick a cross-model reviewer, test budget and cleanup; track dispatched work, external waits and user decisions on a Run Board. Use when work may need delegation, or the user asks to dispatch, fan out, parallelize, run several agents or accounts, get another AI's review or independent design opinions, or asks how dispatched work is going. Chinese triggers: 派活、并行、要不要多开几个 agent、分给多个 Claude 账号 / codex / grok、找另一个 AI 审、对比优秀设计、多方意见、进度看板、派出的任务进行到哪了。Not for unrelated read-only questions, trivial edits, research with no delegation, a single review of an existing diff (agentic-review-handoff), or the machine-wide session list (sideby sessions). Inside another named workflow, only size its workers.",
+    "description": "Pick the lightest agent setup for coding, review, drafting or design research: do it yourself, fan out 2-3 workers across local CLIs and accounts (Claude Code, Codex, Grok, Cursor), run a scoped architecture loop, or brief independent researchers; choose a cross-model reviewer and track dispatched work on a Run Board. Use when work may need delegation, or the user asks to dispatch, parallelize, run several agents or accounts, get another AI's review or independent design opinions, or check dispatched work. 中文触发：派活、并行、多开几个 agent、分给多个账号 / codex / grok、找另一个 AI 审、多方意见、派出的任务进行到哪了。Not for trivial edits, a single diff review (agentic-review-handoff) or the session list (sideby sessions); inside another named workflow, only size its workers.",
     "metadata": {
       "author": "adonis",
       "version": "1.16.0"
@@ -713,7 +713,7 @@
   {
     "slug": "goal-gate",
     "name": "goal-gate",
-    "description": "Gate whether a coding-agent task benefits from a durable, verifiable contract, then draft, validate, start, continue, or close it for Codex, Grok, Claude Code, Antigravity (agy), Cursor CLI, or an unknown host. Use for explicit goal or /goal requests and autonomous multi-checkpoint coding work with one checkable end state. Native Goal creation or mutation requires an explicit user or system request. Do not use for quick one-shot work, unrelated backlogs, OKRs, reminders, or token-budget-only changes.",
+    "description": "Gate whether a coding task needs a durable, verifiable goal contract, then draft, start, continue or close it for Codex, Grok, Claude Code, Antigravity (agy), Cursor CLI or an unknown host. Use for explicit goal or /goal requests and long autonomous work with one checkable end state; creating or changing a native Goal needs an explicit request. Not for one-shot work, backlogs, OKRs, reminders or token budgets.",
     "metadata": {
       "author": "adonis",
       "version": "2.4.0"
@@ -723,7 +723,7 @@
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-12-03T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Goal Contract",
