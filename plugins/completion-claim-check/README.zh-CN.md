@@ -26,6 +26,8 @@ agent 要结束回合时，`Stop` hook 运行 `scripts/completion-claim-check.sh
 
 脚本按输入字段自动识别宿主。Claude Code 和 Codex 用 snake_case 字段，Grok Build 用 camelCase。脚本两种都读。旧 hook 文件传的 `--agent claude|codex|grok` 仍然兼容。
 
+在 Antigravity CLI（`--agent agy`）里，工作还在进行时也放行：Stop 输入里 `fullyIdle` 为 `false`，或者回复写明在等什么（`等待后台任务跑完`、`子 agent 还在跑`、`waiting for the subagent`）。旧版 agy 不传 `fullyIdle` 时改读 transcript：有没回报的后台任务或子 agent 就放行；`schedule` 定时器不计入，它触发时不写进 transcript。`已完成，等你确认` 没写在等哪个任务，`已完成，无需等待后台任务` 是否定说法，两者都照常判定。
+
 任何异常都放行（exit 0、无输出）。`git status` 超过 3 秒就放弃。不联网，不调用模型。
 
 ## 会拦什么

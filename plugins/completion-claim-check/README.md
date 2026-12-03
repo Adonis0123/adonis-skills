@@ -25,6 +25,8 @@ A `Stop` hook runs `scripts/completion-claim-check.sh` when the agent tries to e
 
 The host is read from the payload itself. Claude Code and Codex send snake_case fields, Grok Build sends camelCase; both are read on every call. A `--agent claude|codex|grok` argument is still accepted for existing hook files.
 
+In Antigravity CLI (`--agent agy`), it also lets the stop through while the work is still in progress: the Stop input has `fullyIdle: false`, or the reply says what it is waiting for (`等待后台任务跑完`, `子 agent 还在跑`, `waiting for the subagent`). When an older agy sends no `fullyIdle`, the transcript is read instead: a background task or subagent that has not reported back yet counts; `schedule` timers do not, because their firing is not written to the transcript. `已完成，等你确认` names nothing it waits for and `已完成，无需等待后台任务` is negated; both are still checked.
+
 Every error allows the stop (exit 0, no output). `git status` is abandoned after 3 seconds. No network, no model call.
 
 ## What it blocks

@@ -225,4 +225,14 @@ if [[ $OSTYPE == darwin* ]]; then
   assert_equal block "$(PATH="$apple_bin:$PATH" judge "$project")" "macOS: AppleLanguages zh-Hans-CN means zh"
 fi
 
+# ── 10. PreInvocation (Antigravity): name the target language before the first model calls of a turn ──
+pre() { print -rn -- "$1" | python3 "$hook" --event pre-invocation }
+zh_reminder='面向用户的文字用中文（代码、命令、路径除外）。'
+assert_equal "$zh_reminder" "$(REPLY_LANGUAGE=zh pre '{"conversationId":"c1","invocationNum":0}' | jq -r '.injectSteps[0].systemMessage.systemMessage')" "first call of a turn (invocationNum 0) gets the reminder"
+assert_equal '{}' "$(REPLY_LANGUAGE=zh pre '{"conversationId":"c1","invocationNum":1}')" "the second call of the turn (invocationNum 1) gets nothing: one reminder per turn"
+assert_equal '{}' "$(REPLY_LANGUAGE=zh pre '{"conversationId":"c1","invocationNum":2}')" "later calls of the turn get nothing"
+assert_equal '{}' "$(REPLY_LANGUAGE=off pre '{"conversationId":"c1","invocationNum":0}')" "REPLY_LANGUAGE=off prints {}"
+assert_equal '{}' "$(REPLY_LANGUAGE=en pre '{"conversationId":"c1","invocationNum":0}')" "an unsupported language prints {}"
+assert_equal '{}' "$(REPLY_LANGUAGE=zh pre 'not json')" "bad input prints {}"
+
 print "reply-language-check: all tests passed"

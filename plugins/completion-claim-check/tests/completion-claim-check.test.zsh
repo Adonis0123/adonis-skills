@@ -88,4 +88,52 @@ assert_equal '' "$out" "COMPLETION_CHECK=0 disables"
 out=$(jq -nc --arg c "$dirty" '{last_assistant_message:"已完成",cwd:$c}' | sh "$hook" --agent bogus)
 assert_equal '' "$out" "unknown agent allows"
 
+# ── 7. Antigravity: a running background task or subagent, or a reply waiting on one, allows ──
+tr="$TMP/agy.jsonl"; : > "$tr"
+step() { jq -nc --arg t "$1" --arg c "$2" '{type:$t,content:$c}' >> "$tr" }
+reply() { step PLANNER_RESPONSE "$1" }
+# agy [continuationActive] [fullyIdle: true|false; omitted = field absent]
+agy() {
+  local out rc idle=${2:-null}
+  out=$(jq -nc --arg p "$tr" --arg c "$dirty" --argjson a "${1:-false}" --argjson i "$idle" \
+    '{conversationId:"c1",terminationReason:"NO_TOOL_CALL",transcriptPath:$p,cwd:$c,continuationActive:$a} + (if $i == null then {} else {fullyIdle:$i} end)' | sh "$hook" --agent agy); rc=$?
+  assert_equal 0 $rc "agy hook exit code"
+  print -rn -- "$out" | jq -r .decision
+}
+step USER_INPUT '跑一下扫描'
+reply '主扫描已完成。'
+assert_equal continue "$(agy)" "agy claim without evidence blocks"
+assert_equal '' "$(agy true)" "agy continuationActive allows"
+reply '已完成，等你确认。'
+assert_equal continue "$(agy)" "agy waiting for the user is a final reply and blocks"
+reply '任务已完成，服务正在运行。'
+assert_equal continue "$(agy)" "a running service in a final reply is not a wait"
+reply 'Done. The dev server is still running on :3000.'
+assert_equal continue "$(agy)" "still running without a task subject is not a wait"
+reply '主扫描已完成，等待后台任务跑完再汇总。'
+assert_equal '' "$(agy)" "agy reply waiting for a background task allows"
+reply '已完成，无需等待后台任务。'
+assert_equal continue "$(agy)" "negated wait (无需等待后台任务) blocks"
+reply 'Done. I am no longer actively waiting for the build task.'
+assert_equal continue "$(agy)" "an adverb between the negation and wait is still a negation"
+reply $'已完成一半。Build not ready\nWaiting for the build task.'
+assert_equal '' "$(agy)" "a negation does not reach across a line break"
+reply '主扫描已完成。'
+assert_equal '' "$(agy false false)" "fullyIdle=false allows"
+step GENERIC $'Tool is running as a background task with task id: c1/task-32\nTask Description: python3 mine.py'
+reply '主扫描已完成。'
+assert_equal '' "$(agy)" "agy running background task allows"
+assert_equal continue "$(agy false true)" "fullyIdle=true overrides a stale task launch in the transcript"
+step SYSTEM_MESSAGE '[Message] sender=c1/task-32 priority=MESSAGE_PRIORITY_HIGH content=Background command is still running after 60s: python3 mine.py'
+assert_equal '' "$(agy)" "a still-running reminder does not end the task"
+step SYSTEM_MESSAGE '[Message] sender=c1/task-32 content=Task id "c1/task-32" finished with result: Command exited with code 0.'
+assert_equal continue "$(agy)" "agy finished background task blocks again"
+step GENERIC $'Created the following subagent:\n{\n  "conversationId":  "sub-1",\n  "logAbsoluteUri": "file:///x"\n}'
+assert_equal '' "$(agy)" "agy running subagent allows"
+step SYSTEM_MESSAGE '[Message] sender=system content=Subagent sub-1 has gone idle. This was the subagent'"'"'s most recent response:'
+assert_equal continue "$(agy)" "agy idle subagent blocks again"
+step GENERIC $'Tool is running as a background task with task id: c1/task-40\nTask Description: Timer: 45s, Prompt: check'
+assert_equal continue "$(agy)" "a schedule timer is not counted as a running task"
+assert_equal block "$(run claude '主扫描已完成，等待后台任务跑完再汇总。' "$dirty" | jq -r .decision)" "Claude Code is unchanged by the agy waiting rule"
+
 print -r -- "PASS: completion-claim-check tests"

@@ -5,6 +5,9 @@ Stop (default): block once when the final reply to the user is mostly not in the
 PostToolUse (--event post-tool-use): when the latest progress note the user already saw (the text of
 the latest reply in the transcript) is mostly not in the target language, add a reminder to the
 model's context. It never blocks, and judges each reply once.
+PreInvocation (--event pre-invocation, Antigravity only): before the first model call of a turn
+(invocationNum 0; the field is 0-based), inject a one-line system message naming the target language, so the reply is
+written in it instead of being rewritten after a Stop block. Always prints a JSON object ({} = nothing).
 
 The target language is the first of these that has a value; later sources are not read:
   1. the environment variable REPLY_LANGUAGE (`off` or `none` turns the hook off);
@@ -35,7 +38,7 @@ NOTE_MIN_LATIN letters and NOTE_MIN_RIVAL rival characters.
 Field names are read in snake_case (Claude Code) and camelCase (other hosts that send the same hook
 payload), for example last_assistant_message / lastAssistantMessage.
 
-Usage: reply-language-check.py [--event stop|post-tool-use]
+Usage: reply-language-check.py [--event stop|post-tool-use|pre-invocation]
 Env:   REPLY_LANGUAGE=zh                 target language (overrides the settings and the system);
                                          off / none disables the hook
        REPLY_LANGUAGE_CHECK_STATE=DIR    state directory (default $CLAUDE_PLUGIN_DATA,
@@ -80,6 +83,10 @@ REASON = ("This reply is mostly not in {name}. Rewrite it in {name} (" + KEEP + 
           "and write the rest of this turn's progress notes in {name} too.")
 NOTE_REMINDER = ("The last progress note shown to the user was mostly not in {name}. Write user-facing text in "
                  "{name} (" + KEEP + "), starting with the next sentence.")
+
+# PreInvocation text per language code; a language without a line gets PROMPT_REMINDER_DEFAULT.
+PROMPT_REMINDER = {"zh": "面向用户的文字用中文（代码、命令、路径除外）。"}
+PROMPT_REMINDER_DEFAULT = "Write user-facing text in {name} (" + KEEP + ")."
 
 
 OFF = {"off", "none"}
@@ -305,14 +312,41 @@ def stop(data: dict, resolve_language: LanguageResolver) -> None:
             print(json.dumps({"decision": ""}))
 
 
+def pre_invocation(data: dict, resolve_language: LanguageResolver) -> None:
+    # invocationNum is 0-based and restarts each turn; an injected message stays in the history,
+    # so later calls of the turn already carry it.
+    inv = data.get("invocationNum")
+    lang = None if isinstance(inv, int) and inv > 0 else resolve_language()
+    if lang is None:
+        print("{}")
+        return
+    code = next(k for k, v in LANGUAGES.items() if v is lang)
+    text = PROMPT_REMINDER.get(code) or PROMPT_REMINDER_DEFAULT.format(name=lang.name)
+    print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": text}}]}, ensure_ascii=False))
+
+
+def event_arg(args: list) -> str:
+    for a, b in zip(args, args[1:] + [""]):
+        if a.startswith("--event="):
+            return a.split("=", 1)[1]
+        if a == "--event":
+            return b
+    return "stop"
+
+
 def main() -> int:
+    event = event_arg(sys.argv[1:])
     if os.environ.get("REPLY_LANGUAGE", "").strip().lower() in OFF:
+        if event == "pre-invocation":
+            print("{}")
         return 0
     try:
         data = json.loads(sys.stdin.read() or "{}")
     except ValueError:
-        return 0
+        data = None
     if not isinstance(data, dict):
+        if event == "pre-invocation":
+            print("{}")
         return 0
     resolved = []
 
@@ -321,9 +355,10 @@ def main() -> int:
             resolved.append(target_language(data.get("cwd")))
         return resolved[0]
 
-    args = sys.argv[1:]
-    if "--event=post-tool-use" in args or any(a == "--event" and b == "post-tool-use" for a, b in zip(args, args[1:])):
+    if event == "post-tool-use":
         post_tool_use(data, resolve_language)
+    elif event == "pre-invocation":
+        pre_invocation(data, resolve_language)
     else:
         stop(data, resolve_language)
     return 0

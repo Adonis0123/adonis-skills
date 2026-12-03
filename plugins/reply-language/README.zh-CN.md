@@ -21,6 +21,7 @@
 
 - **Stop hook**：最终回复主要不是目标语言时，拦下一次结束。agent 重写后的重试会放行，所以每轮最多拦一次。别的 Stop hook 拦下后的重试照常判定。
 - **PostToolUse hook**：最近一段进度说明不是目标语言时，往 agent 上下文里加一条提醒。它从不拦截，每段说明只判一次。提醒会晚一次工具调用才出现。回复要等工具调用跑完，才写进 transcript（会话记录）。它只认 Claude Code 的 transcript 格式，在 Codex 里什么都不做。
+- **PreInvocation hook**（`--event pre-invocation`，只用于 Antigravity CLI）：每轮第一次模型调用前（`invocationNum` 为 0），注入一条写明目标语言的系统消息（`zh` 为 `面向用户的文字用中文（代码、命令、路径除外）。`）。回复一开始就用目标语言写，不用等 Stop 拦下再重写。在 `~/.gemini/config/hooks.json` 的 `PreInvocation` 键下接入。
 
 只统计正文。先去掉代码块、行内代码、URL 和路径。在剩下的文字里，满足任一条就判不合格：
 

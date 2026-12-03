@@ -20,6 +20,7 @@ In long sessions with many tool calls, replies drift into English without anyone
 
 - **Stop hook**: when the final reply is mostly not in the target language, it blocks the stop once. The agent's retry is let through, so a turn is blocked at most once. A retry caused by another Stop hook's block is still judged.
 - **PostToolUse hook**: when the latest progress note the user already saw is mostly not in the target language, it adds a reminder to the agent's context. It never blocks and judges each note once. The reminder arrives one tool call late, because a reply is written to the transcript after its tool calls finish. It reads Claude Code's transcript format; in Codex it does nothing.
+- **PreInvocation hook** (`--event pre-invocation`, Antigravity CLI only): before the first model call of each turn (`invocationNum` 0), it injects one system message naming the target language (for `zh`: `面向用户的文字用中文（代码、命令、路径除外）。`), so the reply is written in it instead of being rewritten after a Stop block. Wire it in `~/.gemini/config/hooks.json` under a `PreInvocation` key.
 
 Only prose is measured. Code blocks, inline code, URLs and paths are removed first. A reply fails when, in what is left:
 
