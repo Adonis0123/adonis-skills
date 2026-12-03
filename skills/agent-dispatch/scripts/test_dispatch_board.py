@@ -1242,6 +1242,14 @@ class TestCheckOwns(BoardTestCase):
         self.assertTrue(board.owns_covers(".github", ".github/ci.yml"))
         self.assertFalse(board.owns_overlap(".github", "github"))
         self.assertTrue(board.owns_overlap("./.github/**", ".github/ci.yml"))
+        self.assertFalse(board.owns_overlap("src/core/title*", "src/core/grok.ts"))
+        self.assertFalse(board.owns_overlap("src/core/title*", "src/core/grok*"))
+        self.assertTrue(board.owns_overlap("src/core/title*", "src/core/title-x*"))
+        self.assertTrue(board.owns_overlap("src/core/*", "src/core/grok.ts"))
+        self.assertTrue(board.owns_overlap("src/*.ts", "src"))
+        self.assertTrue(board.owns_overlap("**/x.ts", "lib"))
+        self.assertTrue(board.owns_overlap("src", "src/a.ts"))
+        self.assertFalse(board.owns_overlap("src/b9/**", "src/b90/x.ts"))
 
     def test_non_ascii_path_is_not_quoted(self):
         Path(self.repo, "src/b9/说明.md").write_text("y\n", encoding="utf-8")

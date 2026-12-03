@@ -453,20 +453,31 @@ def _pattern_base(pattern: str) -> str:
     return "/".join(parts)
 
 
+def _literal_prefix(pattern: str) -> str:
+    """Everything before the first wildcard: `src/core/title*` -> `src/core/title`."""
+    m = re.search(r"[*?\[]", pattern)
+    return pattern[: m.start()] if m else pattern
+
+
 def owns_overlap(a: str, b: str) -> bool:
     """Conservative: two ownership entries overlap when one could match a file the other also covers."""
     a, b = _strip_dot_slash(a), _strip_dot_slash(b)
     if not a or not b:
         return False
-    if a == b or fnmatch.fnmatch(a, b) or fnmatch.fnmatch(b, a):
+    a_glob, b_glob = _pattern_base(a) != a, _pattern_base(b) != b
+    if not a_glob and not b_glob:  # files or directories
+        return owns_covers(a, b) or owns_covers(b, a)
+    if a_glob and b_glob:
+        # A file both match starts with both literal prefixes, so one prefix extends the other.
+        pa, pb = _literal_prefix(a), _literal_prefix(b)
+        return pa.startswith(pb) or pb.startswith(pa)
+    glob, plain = (a, b) if a_glob else (b, a)
+    # The plain entry is the file the glob matches, or a directory the glob reaches into.
+    prefix = _literal_prefix(glob)
+    if owns_covers(glob, plain) or prefix.startswith(plain + "/"):
         return True
-    base_a, base_b = _pattern_base(a), _pattern_base(b)
-    a_dir, b_dir = base_a != a, base_b != b  # a glob covers everything under its literal base
-    if a_dir and (b == base_a or b.startswith(base_a + "/") or not base_a):
-        return True
-    if b_dir and (a == base_b or a.startswith(base_b + "/") or not base_b):
-        return True
-    return False
+    # `**` can reach any depth below its prefix, so a directory there may hold a match.
+    return "**" in glob and plain.startswith(prefix)
 
 
 def _glob_regex(pattern: str) -> re.Pattern:

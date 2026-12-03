@@ -4,11 +4,11 @@
   "repo": "Adonis0123/adonis-skills",
   "sources": [
     {
-      "source": "Adonis0123/dotagents@2bb1d9ee6d9cca9236e08f1cf3ef9872cbac796f",
+      "source": "Adonis0123/dotagents@c84b7dfe94d3cf39782315d88d14e8c66214fdae",
       "dirty": false
     },
     {
-      "source": "Adonis0123/dothermes@9d3ec970333abda6b1cd6d5fe78cdf5fccbef1dd",
+      "source": "Adonis0123/dothermes@99a77577e59b312970d078f5558fc0de9cd7f6de",
       "dirty": false
     }
   ],
@@ -176,7 +176,7 @@
     },
     {
       "path": "skills/agent-dispatch/scripts/dispatch_board.py",
-      "sha256": "551b2e5ed4cd8bb26909e910190046b109514dc528bb17565b87960cf1b85b85"
+      "sha256": "a69b35c1be8dc78b031513e940cce7b44ec1f0e8c0b12c3ebc93eba8cb5ea672"
     },
     {
       "path": "skills/agent-dispatch/scripts/isolated_case.py",
@@ -220,7 +220,7 @@
     },
     {
       "path": "skills/agent-dispatch/scripts/test_dispatch_board.py",
-      "sha256": "248cb7b5c77dd2803a0710f751dd4a952668155d6c83544b26f93abb0eae466b"
+      "sha256": "99bfb9aeed95bb44142c661edae521e8677cd1c2a7ded8152bf7c26c1b68325f"
     },
     {
       "path": "skills/agent-dispatch/scripts/test_harness_limits.py",
