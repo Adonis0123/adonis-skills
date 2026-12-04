@@ -4,11 +4,11 @@
   "repo": "Adonis0123/adonis-skills",
   "sources": [
     {
-      "source": "Adonis0123/dotagents@c84b7dfe94d3cf39782315d88d14e8c66214fdae",
+      "source": "Adonis0123/dotagents@88acf7e2b39ea4f7dadfe1bd150a8bc73d532159",
       "dirty": false
     },
     {
-      "source": "Adonis0123/dothermes@99a77577e59b312970d078f5558fc0de9cd7f6de",
+      "source": "Adonis0123/dothermes@79ed4c2485edfc1d525cf3e5900a17580210e45c",
       "dirty": false
     }
   ],
@@ -24,7 +24,7 @@
     },
     {
       "path": "skills/agent-dispatch/SKILL.md",
-      "sha256": "591c6f94279b544d1a2e5717edf92398afcd92fb0e8c8eab86636128911cc4be"
+      "sha256": "5dfa78ebcbc8c1096492cd76e8238d02499ff067f65ec82d48dfebfd2b65b335"
     },
     {
       "path": "skills/agent-dispatch/evals/README.md",
@@ -56,7 +56,7 @@
     },
     {
       "path": "skills/agent-dispatch/evals/evals.json",
-      "sha256": "1a3804008c49f872a312871cf39e3e80747b2183e1876a0693029e98de043df2"
+      "sha256": "f374be2d472691e41bd50c1bbe36ad71f0ba0213d32be9b4a97de52698b072a9"
     },
     {
       "path": "skills/agent-dispatch/evals/results.md",
@@ -124,7 +124,7 @@
     },
     {
       "path": "skills/agent-dispatch/references/accounts.md",
-      "sha256": "fff94d514b920dc481eb1c560d7ebb686c7bf54fec45498d0c6a90b676b1b75f"
+      "sha256": "9144563f6514e39d337890783da0d6ee38f699b12a45b4b8017bfb8305406221"
     },
     {
       "path": "skills/agent-dispatch/references/context-budget.md",
@@ -132,11 +132,11 @@
     },
     {
       "path": "skills/agent-dispatch/references/fallbacks.md",
-      "sha256": "59eb3764a480ab41043c5e6062622319e170ee74fb2a09b407daaaf3288dcf90"
+      "sha256": "1c4f8157ad4ca094fc5699c7b51232753a8cf6aca0fb06c44cbe590becc0c406"
     },
     {
       "path": "skills/agent-dispatch/references/launch.md",
-      "sha256": "e2d202653a777f24ba34076d8e4e8fb15ebb0d88741d7d34ed8623c2480444d3"
+      "sha256": "63090746be260f40430e38dcb29ab833580a0216b9dbad1da5f39ba36f0b4f60"
     },
     {
       "path": "skills/agent-dispatch/references/measure.md",
@@ -144,7 +144,7 @@
     },
     {
       "path": "skills/agent-dispatch/references/quick-card.md",
-      "sha256": "565c7c47621e9f06da3ae38f380d286744aba0e8ce443f84e8e67d895c2d6f44"
+      "sha256": "24efb3c9abd869427cbb61507b727c529065dc003dbc23703d9b64ab0ced8d3d"
     },
     {
       "path": "skills/agent-dispatch/references/research-brief.md",
@@ -152,11 +152,11 @@
     },
     {
       "path": "skills/agent-dispatch/references/run-board.md",
-      "sha256": "294bf595c71f5f5258311f023fb8c2f1cff26881eeccd209c0621359ccffbc31"
+      "sha256": "a6555cc6d9d546513123e74a2f6b2f611f529a44c4c3c3743b61c1dcf553700d"
     },
     {
       "path": "skills/agent-dispatch/references/task-spec.md",
-      "sha256": "8db1b448003252c79169e5514a1af3fb94f43986f448f1416fad44c1baffd2c5"
+      "sha256": "7a5992e1aca4f128913b373a67724589fe31f035113fa5c12969e30205526b8d"
     },
     {
       "path": "skills/agent-dispatch/scripts/board.css",
@@ -256,7 +256,7 @@
     },
     {
       "path": "skills/agent-skill-evaluation/SKILL.md",
-      "sha256": "21407fb97b109a09c8ad7b790857cd1d2b8d41ca8165eacbe3a7584b4e4bb1d0"
+      "sha256": "2cb4b58c4c7327f2c577f140fe3551cff9d73c5afb888fd934b70fcd7c971e7f"
     },
     {
       "path": "skills/agent-skill-evaluation/references/conceptual-multi-agent-skill-trial.md",
@@ -320,7 +320,11 @@
     },
     {
       "path": "skills/dev-environment-roi-audit/SKILL.md",
-      "sha256": "3b4c8f31a7986b2305c1b889ca73183886dcea99ede50fb2fc5ef887479382e1"
+      "sha256": "30cf89203294ebd270c1b171a11df71f025cf199237c5fa1bf2cfd36d12eac12"
+    },
+    {
+      "path": "skills/dev-environment-roi-audit/agents/openai.yaml",
+      "sha256": "fa0d70a337838b06bd922aea88f29b60c141378dedcc4f16b86509d45507028e"
     },
     {
       "path": "skills/dev-environment-roi-audit/evals/evals.json",

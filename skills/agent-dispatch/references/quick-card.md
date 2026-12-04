@@ -27,7 +27,7 @@ Define `B() { python3 <skill>/scripts/dispatch_board.py "$@"; }` (never `$B`). `
 B sync --run "$RUN_DIR" <<'JSON'
 {
   "steps": [{"id": "S1", "title": "实现", "state": "working", "note": "已派 B1"}, {"id": "S2", "title": "验收", "state": "queued"}],
-  "lanes": [{"id": "B1", "title": "核心模块", "role": "write", "account": "claude:003", "pool": "claude:003", "billing": "subscription", "owns": "src/core/**", "output": "B1.jsonl", "state": "working"}],
+  "lanes": [{"id": "B1", "title": "核心模块", "role": "write", "account": "claude:work", "pool": "claude:work", "billing": "subscription", "owns": "src/core/**", "output": "B1.jsonl", "state": "working"}],
   "waits": [{"id": "W1", "title": "CI", "stage": "测试中", "log": "ci.log"}],
   "decisions": [{"what": "方案", "choice": "批量 sync", "why": "省上下文"}],
   "commits": [{"repo": "/repo", "hash": "abc1234", "subject": "feat: ..."}],

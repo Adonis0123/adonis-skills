@@ -69,9 +69,9 @@ The user is treated as a non-technical reader: every command on this page is run
 ```bash
 B init --objective "<what this Run delivers>" --account <coordinator account> --coordinator-session <session id> [--budget-usd 20] [--quota-stop-percent 80] [--context-handoff-tokens 150000] [--session-stale-seconds 1200] [--orca-run <orca run id>]
 B run set --budget-usd 30           # API money: only after the user agreed to spend more
-B lane add --id B9 --title "B9 卡片" --role write --account claude:003 --pool claude:003 --billing subscription \
+B lane add --id B9 --title "B9 卡片" --role write --account claude:work --pool claude:work --billing subscription \
   --branch feat/b9 --worktree <worktree> --owns "packages/web/src/b9/**" --output <run dir>/B9.jsonl [--dispatch <orca dispatch id>] [--session <session id>] --state working
-B lane add --id R-B9 --title "B9 审" --role review --reviews B9 --account codex:002 --pool codex:002 --output ...
+B lane add --id R-B9 --title "B9 审" --role review --reviews B9 --account codex:work --pool codex:work --output ...
 B lane add --id S1 --kind subagent --parent coordinator --title "S1 查 catalog" --state working
 B lane set --id B9 --state done --note "集成到 main：3 个文件" [--round 2]
 B step add --id M1 --title "会话总表" --state working --note "正常流程已完成"

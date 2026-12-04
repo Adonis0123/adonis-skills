@@ -5,14 +5,14 @@
     "description": "Pick the lightest agent setup for coding, review, drafting or design research: do it yourself, fan out 2-3 workers across local CLIs and accounts (Claude Code, Codex, Grok, Cursor), run a scoped architecture loop, or brief independent researchers; choose a cross-model reviewer and track dispatched work on a Run Board. Use when work may need delegation, or the user asks to dispatch, parallelize, run several agents or accounts, get another AI's review or independent design opinions, or check dispatched work. 中文触发：派活、并行、多开几个 agent、分给多个账号 / codex / grok、找另一个 AI 审、多方意见、派出的任务进行到哪了。Not for trivial edits, a single diff review (agentic-review-handoff) or the session list (sideby sessions); inside another named workflow, only size its workers.",
     "metadata": {
       "author": "adonis",
-      "version": "1.16.0"
+      "version": "1.17.0"
     },
     "files": {
       "hasReferences": true,
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-12-03T00:00:00.000Z",
+    "updatedAt": "2026-12-04T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Agent Dispatcher",
@@ -570,7 +570,7 @@
   {
     "slug": "dev-environment-roi-audit",
     "name": "dev-environment-roi-audit",
-    "description": "Audit a local coding-agent environment with real logs and controlled ablations, then make evidence-backed keep, narrow, on-demand, or remove decisions for MCP servers, skills, instruction files, plugins, commands, hooks, and memory, plus the attention they cost the user (notifications, pending decisions, scheduled automations, and settings toggles). Use whenever the user asks to audit or slim a Claude, Codex, Grok, Cursor, or similar development setup; find unused tools; quantify context, startup, or attention tax; review noisy notifications or scheduled jobs; or clean agent configuration by ROI. Enforces discovered paths, per-file JSONL schema probes, OUT_DIR-only artifacts, secret-safe output, and item-by-item approval before mutations.",
+    "description": "Audit coding-agent MCPs, skills, rules, plugins, hooks & notification tax via logs and ablations for keep/slim/remove ROI decisions.",
     "metadata": {
       "author": "Adonis0123"
     },
@@ -579,7 +579,7 @@
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-10-31T00:00:00.000Z",
+    "updatedAt": "2026-12-04T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Agent Setup Audit",

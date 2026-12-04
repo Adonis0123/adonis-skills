@@ -1,6 +1,6 @@
 # Accounts, pools and the probe
 
-Read this before choosing a tier above L0, and whenever the user restricts accounts ("只用 cc001 cc002 cc003 cc008"), asks for 多开, or names a product you have not seen the probe report.
+Read this before choosing a tier above L0, and whenever the user restricts accounts ("只用 work 和 personal 两个账号", "only use cwork and cpersonal"), asks for 多开, or names a product you have not seen the probe report.
 
 ## Run the probe once per session
 
@@ -42,7 +42,7 @@ Read pools from the probe, never from account names: one login can sit behind tw
 
 ## Restricting accounts
 
-Pass the names via `AGENT_DISPATCH_ALLOW` or the file's `allow`; it overrides discovery. Entries may be probe ids (`claude:001`), short commands (`cc001`, resolved from `sideby config get aliases` or the file's `aliases`) or a product name for all its accounts; check `allow_unmatched` for typos.
+Pass the names via `AGENT_DISPATCH_ALLOW` or the file's `allow`; it overrides discovery. Entries may be probe ids (`claude:work`), short commands (`cwork`, resolved from `sideby config get aliases` or the file's `aliases`) or a product name for all its accounts; check `allow_unmatched` for typos.
 
 ## Accounts file
 

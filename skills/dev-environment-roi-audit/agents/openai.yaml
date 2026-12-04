@@ -1,0 +1,5 @@
+interface:
+  display_name: "Dev Environment ROI Audit"
+  short_description: "Audit coding-agent setup and attention tax by ROI"
+policy:
+  allow_implicit_invocation: false

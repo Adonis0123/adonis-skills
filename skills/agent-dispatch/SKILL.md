@@ -2,9 +2,10 @@
 name: agent-dispatch
 description: "Pick the lightest agent setup for coding, review, drafting or design research: do it yourself, fan out 2-3 workers across local CLIs and accounts (Claude Code, Codex, Grok, Cursor), run a scoped architecture loop, or brief independent researchers; choose a cross-model reviewer and track dispatched work on a Run Board. Use when work may need delegation, or the user asks to dispatch, parallelize, run several agents or accounts, get another AI's review or independent design opinions, or check dispatched work. 中文触发：派活、并行、多开几个 agent、分给多个账号 / codex / grok、找另一个 AI 审、多方意见、派出的任务进行到哪了。Not for trivial edits, a single diff review (agentic-review-handoff) or the session list (sideby sessions); inside another named workflow, only size its workers."
 license: MIT
+compatibility: "Needs Python 3 and git. Optional, detected at runtime with a fallback when missing (references/fallbacks.md): other agent CLIs (Codex, Grok, Antigravity, Cursor), a multi-account manager (sideby), Orca."
 metadata:
   author: adonis
-  version: "1.16.0"
+  version: "1.17.0"
 ---
 
 # Agent Dispatch
@@ -35,7 +36,7 @@ Background: Anthropic, "Building agents: When to fold subagents into your main a
 
 Respect established authority boundaries in order:
 
-- **Order of authority**: `workflow-gate` decides _what kind_ of work (debug / plan / challenge / architecture / review); `agent-dispatch` decides _how many agents and who reviews_; then the selected runtime skill runs.
+- **Order of authority**: when `workflow-gate` is installed, it decides _what kind_ of work (debug / plan / challenge / architecture / review); `agent-dispatch` decides _how many agents and who reviews_; then the selected runtime skill runs.
 - **Reviewer selection**: When `agentic-review-handoff` is installed, do not pick a reviewer yourself: run its review with `--host=<the Coordinator's product>` so its saved Reviewer preference picks the reviewer and timeout fallbacks, and state its `reviewerFrom` in the dispatch line; use this skill's "Reviewer choice" only when it is absent.
 - **Full pipelines**: When `task-completion-loop` owns the task, it already runs its own peers and reviews; agent-dispatch only sizes workers inside it and starts no second review loop.
 - **Goals**: When a native Goal (via `goal-gate`) is active, dispatch and review as usual, report each batch as a checkpoint of that Goal, and never complete, replace or clear the Goal yourself.
@@ -112,7 +113,7 @@ Reviewer prompts, merge-commit review and sandbox limits: `references/launch.md`
 - Exactly one session dispatches, integrates, decides and reports. A second session relaying the same events doubles the user's reading and invites conflicting decisions.
 - When the user has delegated decisions, decide reversible ones yourself and log each (what, options, choice, reason); show the list at milestones and at the end, e.g. `lane B base — shared base / lane A's branch — lane A's branch — B calls A's new API`. Destructive, production, billing, auth and external-message actions still need the user.
 - Report at milestones only: tier chosen, batch integrated, blocked on the user, done. Between milestones the Board answers "what is happening"; a report separates what is running, what is waited on, and the numbered Asks. One exception that is not a milestone report: after 10 minutes of waiting on background work with no readable text for the user, send one line (waiting on what, how long, what next; `references/run-board.md` rule 9).
-- A request that arrives mid-task and is unrelated to it (no shared files, no need for a result of this task that has not landed, its own acceptance check) gets no Lane and no work in this session: write a self-contained brief, open a Side Session without asking (at most 3 open; in Orca a new worktree and tab, else headless; on the allowed account with the most quota left), and tell the user in one sentence where it is. A wider scope for the current task stays here. Steps: `references/launch.md` § Side Sessions.
+- A request that arrives mid-task and is unrelated to it (no shared files, no need for a result of this task that has not landed, its own acceptance check) gets no Lane and no work in this session: write a self-contained brief, open a Side Session without asking (up to the open limit: sideby's `orca.openLimit` in Orca, else 3; in Orca a new worktree and tab, else headless; on the allowed account with the most quota left), and tell the user in one sentence where it is. A wider scope for the current task stays here. Steps: `references/launch.md` § Side Sessions.
 - Every question to the user, with or without a Run, is numbered and carries your recommendation, the evidence behind it and what it blocks; an outward one (a message to people or a channel) also names recipient, channel and the full draft, and asks for whichever of them the user did not give.
 - One integration line per batch: a shared package and its consumer change in the same batch and merge once.
 - Integrate Lanes one at a time, like a merge queue: run `check-owns` (below), merge the Lane onto the current integration head, and run that Lane's affected tests before taking the next. A conflict or test failure caused by a Lane goes back to that Lane as a fix round with the conflicting hunks and the other Lane's change; the Coordinator resolves it only when it fits the round-3 take-back rule.
