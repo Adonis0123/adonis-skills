@@ -4,7 +4,7 @@
   "repo": "Adonis0123/adonis-skills",
   "sources": [
     {
-      "source": "Adonis0123/dotagents@88acf7e2b39ea4f7dadfe1bd150a8bc73d532159",
+      "source": "Adonis0123/dotagents@1c488e0801f102f142b107204e28d83147e49d70",
       "dirty": false
     },
     {
@@ -60,7 +60,7 @@
     },
     {
       "path": "skills/agent-dispatch/evals/results.md",
-      "sha256": "84dce72e6cb80ccfd73e67d6357edb58bc7c7d6c59344d394e018f15e5279884"
+      "sha256": "b786e0c0dd377b9a561b1db023fd2a8d7ecf992ffbc919c803aecd937f1f8ac7"
     },
     {
       "path": "skills/agent-dispatch/evals/test_eval_harness.py",
