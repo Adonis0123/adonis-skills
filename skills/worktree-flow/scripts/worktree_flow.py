@@ -349,6 +349,10 @@ def orca_worktrees() -> Dict[str, dict]:
                 "status": w.get("workspaceStatus"),
                 "baseRef": w.get("baseRef"),
                 "main": bool(w.get("isMainWorktree")),
+                "displayName": w.get("displayName"),
+                "displayNameMode": w.get("displayNameMode"),
+                "comment": w.get("comment"),
+                "branch": (w.get("branch") or "").removeprefix("refs/heads/"),
             }
     ps = orca_json(["worktree", "ps", "--limit", "1000"]) or {}
     me = os.environ.get("ORCA_PANE_KEY")
@@ -649,6 +653,9 @@ def default_branch(repo: str) -> Optional[str]:
 
 
 MODE_CONFIG_OWNER: List[str] = []  # config.json "owner": host logins treated as the user
+# config.json "ownerTags": folder prefix -> short tag shown in a main worktree card's comment;
+# empty means no tags are written.
+OWNER_TAGS: Dict[str, str] = {}
 
 
 def repo_mode(repo: str, write: bool = True) -> Tuple[str, str]:
@@ -1805,8 +1812,8 @@ def sync_status(ctx: RepoCtx, path: str, branch: str, want: Optional[str], orca:
         row["action"] = "user-edited"
     elif cur == want:
         row["action"] = "unchanged"
-        if not dry_run:
-            state[key] = {"branch": branch, "status": want, "at": int(time.time())}
+        if not dry_run:  # nothing written: keep the time of our real last write, so activity since then counts
+            state[key] = {"branch": branch, "status": want, "at": mine.get("at", 0) if mine else 0}
     elif dry_run:
         row["action"] = "would-write"
     else:
@@ -1873,23 +1880,94 @@ def primary_status(row: dict, last_write: float, now: float) -> str:
     terminal, working agent, or Orca activity in the last PRIMARY_ACTIVE_DAYS), else todo. Activity
     within a minute of our own status write is ignored in case Orca counts the write as activity."""
     activity = row.get("activity") or 0.0
-    if last_write and activity <= last_write + 60:
+    if last_write and last_write - 5 <= activity <= last_write + 60:  # `at` is taken after the call returns
         activity = 0.0
     busy = row.get("live") or row.get("working") or (activity and now - activity < PRIMARY_ACTIVE_DAYS * 86400)
     return "in-progress" if busy else "todo"
 
 
 def sync_primaries(orca: Dict[str, dict], state: dict, dry_run: bool, now: float) -> List[dict]:
-    """Board status for every main worktree Orca lists, inside or outside the scanned roots; a status
-    the user set by hand is kept, as for linked worktrees."""
+    """Board status, title and owner tag for every main worktree Orca lists, inside or outside the
+    scanned roots; a status, title or comment the user set by hand is kept, as for linked worktrees."""
     rows = []
     for path, row in sorted(orca.items()):
         if not row.get("main"):
             continue
-        mine = state.get(path) if isinstance(state.get(path), dict) else None
+        key = os.path.realpath(path)
+        mine = state.get(key) if isinstance(state.get(key), dict) else None
         last_write = mine.get("at", 0) if mine and mine.get("branch") == PRIMARY_KEY else 0
-        rows.append(sync_status(None, path, PRIMARY_KEY, primary_status(row, last_write, now), orca, state, dry_run))
+        label = (state.get(LABEL_STATE_KEY) or {}).get(path)
+        if isinstance(label, dict):
+            last_write = max(last_write, label.get("at", 0))
+        out = sync_status(None, path, PRIMARY_KEY, primary_status(row, last_write, now), orca, state, dry_run)
+        out["label"] = sync_label(path, row, state, dry_run)
+        rows.append(out)
     return rows
+
+
+LABEL_STATE_KEY = "(primary-labels)"  # path -> last written {name, comment}; apart from status entries,
+# which sync_status replaces whole
+
+
+def owner_tag(path: str, tags: Dict[str, str]) -> Optional[str]:
+    """Tag of the longest configured folder prefix that holds path (whole path segments only)."""
+    real = os.path.realpath(path)
+    best, tag = -1, None
+    for prefix, value in tags.items():
+        root = os.path.realpath(os.path.expanduser(prefix))
+        if (real == root or real.startswith(root.rstrip(os.sep) + os.sep)) and len(root) > best:
+            best, tag = len(root), value
+    return tag
+
+
+def label_action(cur: Optional[str], want: Optional[str], last: Optional[str], automatic: bool) -> str:
+    """unchanged | write | user-edited | left. A value differing from our last write, or a hand-set
+    value with no write on record, is the user's and is kept."""
+    cur = cur or ""
+    if want is None:
+        return "left"
+    if cur == want:
+        return "unchanged"
+    if last is not None:
+        return "write" if cur == last else "user-edited"
+    return "write" if automatic else "user-edited"
+
+
+def sync_label(path: str, row: dict, state: dict, dry_run: bool) -> dict:
+    """Main worktree card: title = repository folder name, comment = owner tag (R8 as for status)."""
+    labels = state.setdefault(LABEL_STATE_KEY, {}) if not dry_run else dict(state.get(LABEL_STATE_KEY) or {})
+    mine = labels.get(path) if isinstance(labels.get(path), dict) else {}
+    name, tag = os.path.basename(path.rstrip(os.sep)), (owner_tag(path, OWNER_TAGS) if OWNER_TAGS else None)
+    cur_name, cur_comment = row.get("displayName") or "", row.get("comment") or ""
+    auto_name = row.get("displayNameMode") == "automatic" or cur_name in ("", row.get("branch") or "")
+    out = {"tag": tag,
+           "name": {"from": cur_name, "to": name, "action": label_action(cur_name, name, mine.get("name"), auto_name)},
+           "comment": {"from": cur_comment, "to": tag,
+                       "action": label_action(cur_comment, tag, mine.get("comment"), cur_comment == "")}}
+    flags = []
+    if out["name"]["action"] == "write":
+        flags += ["--display-name", name]
+    if out["comment"]["action"] == "write":
+        flags += ["--comment", tag]
+    if flags and dry_run:
+        out["action"] = "would-write"
+    elif flags:
+        if orca_json(["worktree", "set", "--worktree", "path:" + path, *flags]) is None:
+            out["action"], out["error"] = "error", "orca worktree set failed"
+            return out
+        out["action"] = "written"
+        out["at"] = time.time()
+    else:
+        out["action"] = "user-edited" if "user-edited" in (out["name"]["action"], out["comment"]["action"]) else "unchanged"
+    if not dry_run:
+        record = dict(mine)
+        if "at" in out:
+            record["at"] = out.pop("at")  # our own write: primary_status ignores the activity it may cause
+        for key in ("name", "comment"):
+            if out[key]["action"] in ("write", "unchanged"):
+                record[key] = out[key]["to"]
+        labels[path] = record
+    return out
 
 
 def reminder_text(result: dict) -> str:
@@ -2275,6 +2353,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     add_regenerable(cfg.get("regenerable", []))
     owner = cfg.get("owner")
     MODE_CONFIG_OWNER[:] = [owner] if isinstance(owner, str) else [o for o in owner or [] if isinstance(o, str)]
+    tags = cfg.get("ownerTags") or {}
+    if not isinstance(tags, dict) or not all(isinstance(k, str) and isinstance(v, str) and v for k, v in tags.items()):
+        raise SystemExit('config "ownerTags" must map folder prefixes to tags, e.g. {"~/work": "work", "~": "home"}')
+    OWNER_TAGS.clear()
+    OWNER_TAGS.update(tags)
     days = args.days if args.days is not None else int(cfg.get("days", DEFAULT_DAYS))
     use_orca = not args.no_orca and cfg.get("orca", True) is not False
     if args.command == "new":
@@ -2340,11 +2423,18 @@ def main(argv: Optional[List[str]] = None) -> int:
         moved = [row for row in res.get("primaries", []) if row["action"] not in ("unchanged", "left")]
         for row in moved:
             lines.append(f"  orca {row['action']:<12} primary {row['path']}  {row['from']} -> {row['to']}")
+        for row in res.get("primaries", []):
+            lab = row.get("label") or {}
+            if lab.get("action") not in (None, "unchanged"):
+                parts = [f"{k} {lab[k]['from']!r} -> {lab[k]['to']!r} ({lab[k]['action']})" for k in ("name", "comment")
+                         if lab[k]["action"] not in ("unchanged", "left")]
+                lines.append(f"  orca {lab['action']:<12} label {row['path']}  " + "; ".join(parts))
         if res["dryRun"]:
             lines.append("dry run: nothing fetched, changed or deleted"
                          + ("; the --report file was still written" if args.report else ""))
         emit(args, res, "\n".join(lines))
         rows = [row for r in res["repos"] for row in r["status"]] + res.get("primaries", [])
+        rows += [row["label"] for row in res.get("primaries", []) if row.get("label")]
         return 0 if not any(row.get("error") for row in rows) else 1
     if args.command == "abandon":
         res = abandon(args.targets, args.repo, args.include_dirty, use_orca, args.yes)

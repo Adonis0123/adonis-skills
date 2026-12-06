@@ -850,11 +850,146 @@ class PrimaryStatusTests(Base):
         self.assertEqual(row["action"], "user-edited")
         self.assertEqual([s for _, s in writes], ["todo", "in-progress"])
 
+    def test_unchanged_runs_keep_the_time_of_our_last_real_write(self):
+        home = os.path.realpath(self.repo.path)
+        orca = {"status": "in-progress", "main": True, "activity": 0.0, "live": 0, "working": 0}
+        clock = [1_000_000.0]
+
+        def fake_set(path, status):
+            orca["status"] = status
+
+        def run_sync():
+            with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), \
+                    mock.patch.object(WT, "orca_worktrees", side_effect=lambda: {home: dict(orca)}), \
+                    mock.patch.object(WT, "orca_set_status", side_effect=fake_set), \
+                    mock.patch.object(WT.time, "time", side_effect=lambda: clock[0]):
+                res = WT.sync([self.repo.path], dry_run=False, fetch=False, overdue_days=7, archive_days=30, use_orca=True)
+            return [r for r in res["primaries"] if r["path"] == home][0]
+
+        self.assertEqual(run_sync()["to"], "todo")  # idle home
+        orca["live"] = 1
+        clock[0] += 100
+        self.assertEqual(run_sync()["action"], "written")  # in-progress while a terminal is open
+        orca["live"], orca["activity"] = 0, clock[0] + 3600  # used an hour later, then the terminal closed
+        clock[0] += 7200
+        self.assertEqual(run_sync()["action"], "unchanged")
+        clock[0] += 600
+        row = run_sync()  # the hour-old activity still counts: no write happened in between
+        self.assertEqual((row["action"], row["to"]), ("unchanged", "in-progress"))
+
     def test_activity_right_after_our_own_write_is_not_counted(self):
         now = 1_000_000.0
         self.assertEqual(WT.primary_status({"activity": now - 3600}, 0, now), "in-progress")
         self.assertEqual(WT.primary_status({"activity": now - 3600}, now - 3610, now), "todo")
+        # activity before our write is real use, not an echo of the write
+        self.assertEqual(WT.primary_status({"activity": now - 3600}, now - 600, now), "in-progress")
+        # an echo stamped just before `at` (taken after the call returns) is still ignored
+        self.assertEqual(WT.primary_status({"activity": now - 3600.5}, now - 3600, now), "todo")
         self.assertEqual(WT.primary_status({"activity": now - 3 * 86400}, 0, now), "todo")
+
+
+class PrimaryLabelTests(Base):
+    def test_owner_tag_takes_the_longest_folder_prefix_on_segment_boundaries(self):
+        home = self.base / "home"
+        for d in ("work/app", "work-x/app", "oss/lib", "dots/.agents"):
+            (home / d).mkdir(parents=True)
+        tags = {str(home): "home", str(home / "work"): "work", str(home / "oss"): "oss"}
+        self.assertEqual(WT.owner_tag(str(home / "work/app"), tags), "work")
+        self.assertEqual(WT.owner_tag(str(home / "work-x/app"), tags), "home")
+        self.assertEqual(WT.owner_tag(str(home / "oss/lib"), tags), "oss")
+        self.assertEqual(WT.owner_tag(str(home / "dots/.agents"), tags), "home")
+        self.assertIsNone(WT.owner_tag(str(self.base / "elsewhere"), tags))
+        with mock.patch.dict(os.environ, {"HOME": str(home)}):
+            self.assertEqual(WT.owner_tag(str(home / "work/app"), {"~/work": "work", "~": "home"}), "work")
+
+    def test_label_action_only_replaces_automatic_or_own_values(self):
+        self.assertEqual(WT.label_action("master", "app", None, True), "write")  # automatic title
+        self.assertEqual(WT.label_action("My app", "app", None, False), "user-edited")  # hand-set, no record
+        self.assertEqual(WT.label_action("old", "app", "old", False), "write")  # our own earlier value
+        self.assertEqual(WT.label_action("", "app", "app", True), "user-edited")  # cleared by the user
+        self.assertEqual(WT.label_action("app", "app", None, False), "unchanged")
+        self.assertEqual(WT.label_action("note", None, None, False), "left")  # no tag configured
+
+    def test_sync_sets_title_and_tag_on_main_worktrees_and_keeps_user_values(self):
+        home = os.path.realpath(self.repo.path)
+        name = os.path.basename(home)
+        orca = {"status": "todo", "main": True, "activity": 0.0, "live": 0, "working": 0,
+                "displayName": "main", "displayNameMode": "fixed", "comment": "", "branch": "main"}
+        sets = []
+
+        def fake_json(args, timeout=30):
+            if args[:2] == ["worktree", "set"]:
+                sets.append(args[4:])
+                flags = dict(zip(args[4::2], args[5::2]))
+                orca["displayName"] = flags.get("--display-name", orca["displayName"])
+                orca["comment"] = flags.get("--comment", orca["comment"])
+                return {}
+            return None
+
+        def run_sync(dry_run=False):
+            with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), \
+                    mock.patch.object(WT, "orca_worktrees", side_effect=lambda: {home: dict(orca)}), \
+                    mock.patch.object(WT, "orca_set_status", return_value=None), \
+                    mock.patch.object(WT, "orca_json", side_effect=fake_json), \
+                    mock.patch.dict(WT.OWNER_TAGS, {str(self.base): "work"}, clear=True):
+                res = WT.sync([self.repo.path], dry_run=dry_run, fetch=False, overdue_days=7, archive_days=30, use_orca=True)
+            return [r for r in res["primaries"] if r["path"] == home][0]["label"]
+
+        label = run_sync(dry_run=True)
+        self.assertEqual(label["action"], "would-write")
+        self.assertEqual(sets, [])
+        self.assertFalse((self.base / "state").exists())
+        label = run_sync()  # title follows the branch: replaced by the repo name, tag added
+        self.assertEqual((label["action"], label["tag"]), ("written", "work"))
+        self.assertEqual(sets, [["--display-name", name, "--comment", "work"]])
+        self.assertEqual(run_sync()["action"], "unchanged")
+        orca["comment"] = "deploy box"  # the user writes their own comment
+        orca["displayName"] = "Main app"  # and renames the card
+        label = run_sync()
+        self.assertEqual((label["action"], label["name"]["action"], label["comment"]["action"]),
+                         ("user-edited", "user-edited", "user-edited"))
+        self.assertEqual(len(sets), 1)
+        state = json.loads((self.base / "state" / "worktree-flow" / "orca-status.json").read_text())
+        self.assertEqual({k: v for k, v in state[WT.LABEL_STATE_KEY][home].items() if k != "at"},
+                         {"name": name, "comment": "work"})
+        self.assertEqual(state[home]["branch"], WT.PRIMARY_KEY)  # status entry kept apart
+
+    def test_activity_echoing_our_label_write_does_not_mark_the_home_busy(self):
+        home = os.path.realpath(self.repo.path)
+        orca = {"status": "todo", "main": True, "activity": 0.0, "live": 0, "working": 0,
+                "displayName": "", "displayNameMode": "automatic", "comment": "", "branch": "main"}
+        clock = [1_000_000.0]
+        status_writes = []
+
+        def fake_json(args, timeout=30):
+            if args[:2] == ["worktree", "set"]:
+                orca["activity"] = clock[0]  # Orca may count the write as activity
+                return {}
+            return None
+
+        def run_sync():
+            with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), \
+                    mock.patch.object(WT, "orca_worktrees", side_effect=lambda: {home: dict(orca)}), \
+                    mock.patch.object(WT, "orca_set_status", side_effect=lambda p, s: status_writes.append(s)), \
+                    mock.patch.object(WT, "orca_json", side_effect=fake_json), \
+                    mock.patch.object(WT.time, "time", side_effect=lambda: clock[0]), \
+                    mock.patch.dict(WT.OWNER_TAGS, {str(self.base): "work"}, clear=True):
+                res = WT.sync([self.repo.path], dry_run=False, fetch=False, overdue_days=7, archive_days=30, use_orca=True)
+            return [r for r in res["primaries"] if r["path"] == home][0]
+
+        self.assertEqual(run_sync()["label"]["action"], "written")
+        clock[0] += 600
+        row = run_sync()
+        self.assertEqual(row["to"], "todo")
+        self.assertEqual(status_writes, [])
+
+    def test_hand_set_values_without_a_record_and_no_tags_configured_are_left(self):
+        home = os.path.realpath(self.repo.path)
+        row = {"main": True, "displayName": "Pretty", "displayNameMode": "fixed", "comment": "mine", "branch": "main"}
+        with mock.patch.object(WT, "orca_json", side_effect=AssertionError("no write expected")), \
+                mock.patch.dict(WT.OWNER_TAGS, {}, clear=True):
+            label = WT.sync_label(home, row, {}, dry_run=False)
+        self.assertEqual((label["name"]["action"], label["comment"]["action"]), ("user-edited", "left"))
 
 
 class RoundThreeTests(Base):
