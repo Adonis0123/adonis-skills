@@ -20,7 +20,7 @@ It guards against accidents only. It is not a sandbox: `eval` of a variable, a s
 
 Git has no hook that runs before `git worktree add` or `git branch -D`, and agents reach for those commands first. Claude Code also has a built-in `EnterWorktree` tool that creates worktrees in its own location without recording a base. Rules in an instructions file are easy to skip in a long session; a deny with a pointer is not.
 
-The pointer names the worktree-flow skill, the author's own worktree tool; an earlier version is published in this repository as [`worktree-tidy`](../../skills/worktree-tidy). If you use another tool, read the deny reason as "use your team's worktree tool" or turn the plugin off.
+The pointer names the worktree-flow skill, published in this repository as [`worktree-flow`](../../skills/worktree-flow). If you use another tool, read the deny reason as "use your team's worktree tool" or turn the plugin off.
 
 ## How it works
 

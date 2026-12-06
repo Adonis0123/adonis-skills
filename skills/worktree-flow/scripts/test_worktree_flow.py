@@ -1,0 +1,1143 @@
+#!/usr/bin/env python3
+"""Tests for worktree_flow.py: real temporary git repositories, hosts and Orca faked in-process."""
+
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+SCRIPT = Path(__file__).resolve().parent / "worktree_flow.py"
+SPEC = importlib.util.spec_from_file_location("worktree_flow", SCRIPT)
+assert SPEC is not None and SPEC.loader is not None
+WT = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(WT)
+REAL_PROCESS_CWDS = WT.process_cwds  # Base patches it out; the in-use tests need the real one
+
+OLD = time.time() - 30 * 86400
+ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
+       "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+
+def sh(*args: str, cwd: str, date: float = OLD) -> str:
+    stamp = f"@{int(date)} +0000"
+    env = {**os.environ, **ENV, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}
+    return subprocess.run(args, cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout
+
+
+class Repo:
+    """A main repository with one old commit; worktrees are aged to look idle unless told otherwise."""
+
+    def __init__(self, base: Path, name: str = "app"):
+        self.path = str(base / name)
+        os.makedirs(self.path)
+        sh("git", "init", "-q", "-b", "main", cwd=self.path)
+        Path(self.path, "a.txt").write_text("a")
+        sh("git", "add", ".", cwd=self.path)
+        sh("git", "commit", "-qm", "init", cwd=self.path)
+
+    def worktree(self, name: str, *, branch: bool = True, idle: bool = True) -> str:
+        wt = str(Path(self.path) / ".worktrees" / name)
+        if branch:
+            sh("git", "worktree", "add", "-q", "-b", name, wt, cwd=self.path)
+        else:
+            sh("git", "worktree", "add", "-q", "--detach", wt, cwd=self.path)
+        if idle:
+            self.age(wt)
+        return wt
+
+    def commit(self, wt: str, name: str, text: str = "x", msg: str = "") -> str:
+        Path(wt, name).write_text(text)
+        sh("git", "add", name, cwd=wt)
+        sh("git", "commit", "-qm", msg or "add " + name, cwd=wt)
+        return sh("git", "rev-parse", "HEAD", cwd=wt).strip()
+
+    def squash_into_main(self, branch: str) -> None:
+        """Land a branch the way a squash merge does: same content, new commit, no ancestry."""
+        sh("git", "merge", "--squash", "-q", branch, cwd=self.path)
+        sh("git", "commit", "-qm", "squash " + branch, cwd=self.path)
+
+    @staticmethod
+    def age(wt: str, when: float = OLD) -> None:
+        gitdir = sh("git", "rev-parse", "--absolute-git-dir", cwd=wt).strip()
+        for p in (Path(gitdir) / "logs" / "HEAD", Path(gitdir) / "index"):
+            if p.exists():
+                os.utime(p, (when, when))
+
+
+def by_path(report: dict) -> dict:
+    return {w["path"]: w for r in report["repos"] for w in r["worktrees"]}
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = Path(os.path.realpath(self.tmp.name))
+        patches = [mock.patch.dict(os.environ, {"WORKTREE_FLOW_ORCA": "", "XDG_CONFIG_HOME": str(self.base / "cfg"),
+                                                "XDG_STATE_HOME": str(self.base / "state")}),
+                   mock.patch.object(WT, "process_cwds", return_value=[]),
+                   mock.patch.object(WT, "host_login", return_value=None)]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = Repo(self.base)
+
+    def scan(self, **kw) -> dict:
+        return WT.scan([self.repo.path], kw.pop("days", 7), remote=kw.pop("remote", False),
+                       use_orca=kw.pop("use_orca", False), **kw)
+
+
+class ScanTests(Base):
+    def test_idle_clean_worktree_is_removable_and_main_is_never_listed(self):
+        wt = self.repo.worktree("idle")
+        report = self.scan()
+        rows = by_path(report)
+        self.assertEqual(list(rows), [wt])
+        self.assertTrue(rows[wt]["removable"], rows[wt]["blockers"])
+        self.assertEqual(report["summary"]["removable"], 1)
+
+    def test_parallel_scan_matches_serial_order_and_results(self):
+        other = Repo(self.base, "other")
+        mine = [self.repo.worktree(f"w{i}", idle=i % 2 == 0) for i in range(6)]
+        theirs = [other.worktree(f"o{i}") for i in range(3)]
+        Path(mine[1], "new.txt").write_text("x")
+        repos = [self.repo.path, other.path]
+        with mock.patch.object(WT, "SCAN_WORKERS", 4):
+            report = WT.scan(repos, 7, remote=False, use_orca=False)
+        serial = [WT.scan_repo(r, {}, report["generatedAt"], 7, False, False) for r in repos]
+        self.assertEqual([r["path"] for r in report["repos"]], repos)
+        self.assertEqual([[w["path"] for w in r["worktrees"]] for r in report["repos"]], [mine, theirs])
+        strip = lambda rs: [[{k: v for k, v in w.items() if k not in ("ageDays",)} for w in r["worktrees"]] for r in rs]
+        self.assertEqual(strip(report["repos"]), strip(serial))
+
+    def test_recent_activity_blocks_removal(self):
+        wt = self.repo.worktree("busy", idle=False)
+        self.assertEqual(by_path(self.scan())[wt]["blockers"], ["recent"])
+
+    def test_threshold_follows_days(self):
+        wt = self.repo.worktree("idle")
+        self.assertIn("recent", by_path(self.scan(days=60))[wt]["blockers"])
+
+    def test_uncommitted_changes_block_and_count_as_activity(self):
+        wt = self.repo.worktree("dirty")
+        Path(wt, "new.txt").write_text("x")
+        os.utime(Path(wt, "new.txt"), (OLD, OLD))
+        row = by_path(self.scan())[wt]
+        self.assertEqual(row["blockers"], ["dirty"])
+        self.assertEqual(row["dirty"], 1)
+        Path(wt, "new.txt").write_text("y")  # fresh edit
+        self.assertEqual(by_path(self.scan())[wt]["blockers"], ["dirty", "recent"])
+
+    def test_scanning_does_not_make_a_worktree_look_active(self):
+        wt = self.repo.worktree("idle")
+        self.scan()
+        self.assertTrue(by_path(self.scan())[wt]["removable"])
+
+    def test_missing_folder_is_pruned_and_dry_run_only_reports(self):
+        wt = self.repo.worktree("gone")
+        subprocess.run(["rm", "-rf", wt], check=True)
+        report = self.scan(dry_run=True)
+        self.assertEqual(report["repos"][0]["pruned"], ["gone"])
+        self.assertEqual(by_path(report)[wt]["blockers"], ["missing"])
+        report = self.scan()
+        self.assertEqual(report["repos"][0]["pruned"], ["gone"])
+        self.assertEqual(by_path(self.scan()), {})
+
+    def test_detached_head_needs_a_ref(self):
+        saved = self.repo.worktree("saved", branch=False)
+        self.assertTrue(by_path(self.scan())[saved]["removable"])
+        orphan = self.repo.worktree("orphan", branch=False)
+        Path(orphan, "b.txt").write_text("b")
+        sh("git", "add", ".", cwd=orphan)
+        sh("git", "commit", "-qm", "only here", cwd=orphan)
+        Repo.age(orphan)
+        self.assertEqual(by_path(self.scan())[orphan]["blockers"], ["unsaved-head"])
+
+    def test_locked_worktree_is_kept(self):
+        wt = self.repo.worktree("locked")
+        sh("git", "worktree", "lock", wt, cwd=self.repo.path)
+        self.assertIn("locked", by_path(self.scan())[wt]["blockers"])
+
+    def test_orca_pin_blocks_and_orca_activity_counts(self):
+        wt = self.repo.worktree("idle")
+        fake = {os.path.realpath(wt): {"pinned": True, "activity": 0.0}}
+        with mock.patch.object(WT, "orca_worktrees", return_value=fake):
+            self.assertEqual(by_path(self.scan(use_orca=True))[wt]["blockers"], ["pinned"])
+        fake = {os.path.realpath(wt): {"pinned": False, "activity": time.time()}}
+        with mock.patch.object(WT, "orca_worktrees", return_value=fake):
+            self.assertEqual(by_path(self.scan(use_orca=True))[wt]["blockers"], ["recent"])
+
+    def test_branch_deletable_only_when_landed_in_default(self):
+        landed = self.repo.worktree("landed")
+        self.repo.commit(landed, "l.txt")
+        self.repo.squash_into_main("landed")
+        open_ = self.repo.worktree("open")
+        self.repo.commit(open_, "o.txt")
+        for wt in (landed, open_):
+            Repo.age(wt)
+        # A merged request alone never makes a branch deletable (R1): only its Landing state does.
+        with mock.patch.object(WT, "request_states", side_effect=lambda repo, bs, since=0: {b: {"state": "merged", "url": None} for b in bs}):
+            rows = by_path(self.scan(remote=True))
+        self.assertEqual(rows[landed]["landing"], "in-default")
+        self.assertTrue(rows[landed]["branchDeletable"])
+        self.assertEqual(rows[open_]["landing"], "in-progress")
+        self.assertFalse(rows[open_]["branchDeletable"])
+
+    def test_unknown_host_means_unknown_request(self):
+        wt = self.repo.worktree("idle")
+        self.assertEqual(by_path(self.scan(remote=True))[wt]["request"]["state"], "unknown")
+
+
+class RemoveTests(Base):
+    def test_dry_run_changes_nothing(self):
+        wt = self.repo.worktree("idle")
+        res = WT.remove([wt], 7, delete_branch=False, use_orca=False, yes=False)
+        self.assertTrue(res["dryRun"])
+        self.assertTrue(res["results"][0]["wouldRemove"])
+        self.assertTrue(os.path.isdir(wt))
+
+    def test_remove_keeps_the_branch_by_default(self):
+        wt = self.repo.worktree("idle")
+        res = WT.remove([wt], 7, delete_branch=False, use_orca=False, yes=True)
+        self.assertTrue(res["results"][0]["removed"])
+        self.assertFalse(os.path.exists(wt))
+        self.assertIn("idle", sh("git", "branch", "--list", "idle", cwd=self.repo.path))
+
+    def test_remove_rechecks_and_refuses_dirty_or_recent(self):
+        dirty = self.repo.worktree("dirty")
+        Path(dirty, "x.txt").write_text("x")
+        busy = self.repo.worktree("busy", idle=False)
+        res = WT.remove([dirty, busy, str(self.base / "nope")], 7, delete_branch=False, use_orca=False, yes=True)
+        self.assertEqual(res["failed"], 3)
+        self.assertTrue(os.path.isdir(dirty) and os.path.isdir(busy))
+        self.assertIn("dirty", res["results"][0]["error"])
+        self.assertIn("recent", res["results"][1]["error"])
+
+    def test_main_worktree_is_never_removed(self):
+        res = WT.remove([self.repo.path], 0, delete_branch=False, use_orca=False, yes=True)
+        self.assertEqual(res["failed"], 1)
+        self.assertTrue(os.path.isdir(self.repo.path))
+
+    def test_branch_deleted_only_when_in_default(self):
+        merged = self.repo.worktree("merged")
+        self.repo.commit(merged, "m.txt")
+        self.repo.squash_into_main("merged")
+        Repo.age(merged)
+        opened = self.repo.worktree("opened")
+        self.repo.commit(opened, "o.txt")
+        Repo.age(opened)
+        with mock.patch.object(WT, "request_states",
+                               side_effect=lambda repo, bs, since=0: {b: {"state": "merged", "url": None} for b in bs}):
+            res = WT.remove([merged, opened], 7, delete_branch=True, use_orca=False, yes=True)
+        r1, r2 = res["results"]
+        self.assertTrue(r1["removed"] and r1["branchDeleted"])
+        self.assertTrue(r2["removed"] and not r2["branchDeleted"])
+        self.assertIn("not in-default or in-parent", r2["branchError"])
+        branches = sh("git", "branch", "--format=%(refname:short)", cwd=self.repo.path).split()
+        self.assertNotIn("merged", branches)
+        self.assertIn("opened", branches)
+
+
+class AllowRecentTests(Base):
+    def remove(self, wt, **kw):
+        return WT.remove([wt], 7, kw.pop("delete_branch", False), kw.pop("use_orca", False),
+                         kw.pop("yes", True), allow_recent=True)["results"][0]
+
+    def test_recent_requires_opt_in_and_keeps_branch(self):
+        wt = self.repo.worktree("recent", idle=False)
+        self.assertEqual(by_path(self.scan())[wt]["blockers"], ["recent"])
+        self.assertEqual(WT.remove([wt], 7, False, False, True)["failed"], 1)
+        self.assertTrue(self.remove(wt, yes=False)["wouldRemove"])
+        self.assertTrue(Path(wt).exists())
+        self.assertTrue(self.remove(wt)["removed"])
+        self.assertFalse(Path(wt).exists())
+        self.assertIn("recent", sh("git", "branch", "--list", "recent", cwd=self.repo.path))
+
+    def test_other_blockers_still_refuse_with_recent(self):
+        for blocker in ("dirty", "ignored", "unsaved-head", "locked", "pinned", "unreadable"):
+            with self.subTest(blocker=blocker):
+                wt = self.repo.worktree(blocker, idle=False, branch=blocker != "unsaved-head")
+                if blocker == "dirty":
+                    Path(wt, "a.txt").write_text("keep edit")
+                if blocker == "ignored":
+                    Path(self.repo.path, ".git/info/exclude").write_text("local-data/\n")
+                    Path(wt, "local-data").mkdir()
+                    Path(wt, "local-data/notes.txt").write_text("keep data")
+                if blocker == "unsaved-head":
+                    sh("git", "commit", "--allow-empty", "-qm", "only here", cwd=wt)
+                if blocker == "locked":
+                    sh("git", "worktree", "lock", wt, cwd=self.repo.path)
+                orca = {wt: {"pinned": blocker == "pinned", "activity": time.time()}}
+                original = WT.dirty_paths
+                with mock.patch.object(WT, "orca_worktrees", return_value=orca), mock.patch.object(
+                        WT, "dirty_paths", side_effect=lambda path: None if blocker == "unreadable" else original(path)):
+                    row = by_path(self.scan(use_orca=True))[wt]
+                    self.assertIn(blocker, row["blockers"])
+                    self.assertIn("recent", row["blockers"])
+                    result = self.remove(wt, use_orca=True)
+                self.assertIn(blocker, result["error"])
+                self.assertFalse(result["removed"])
+                self.assertTrue(Path(wt).exists())
+
+    def test_main_missing_and_locked_alone_refuse(self):
+        self.assertFalse(self.remove(self.repo.path)["removed"])
+        self.assertFalse(self.remove(str(self.base / "missing"))["removed"])
+        wt = self.repo.worktree("locked")
+        sh("git", "worktree", "lock", wt, cwd=self.repo.path)
+        self.assertEqual(by_path(self.scan())[wt]["blockers"], ["locked"])
+        self.assertIn("locked", self.remove(wt)["error"])
+
+    def test_rescan_changes_to_stale_or_dirty(self):
+        stale = self.repo.worktree("stale", idle=False)
+        dirty = self.repo.worktree("dirty", idle=False)
+        self.assertEqual(by_path(self.scan())[stale]["blockers"], ["recent"])
+        Repo.age(stale)
+        Path(dirty, "new.txt").write_text("keep me")
+        self.assertTrue(self.remove(stale)["removed"])
+        self.assertIn("dirty", self.remove(dirty)["error"])
+        self.assertEqual(Path(dirty, "new.txt").read_text(), "keep me")
+
+    def test_change_during_request_lookup_refuses(self):
+        for ignored in (False, True):
+            with self.subTest(ignored=ignored):
+                wt = self.repo.worktree("late" + str(ignored), idle=False)
+                Path(self.repo.path, ".git/info/exclude").write_text(".env\n")
+                target = Path(wt, ".env" if ignored else "new.txt")
+                def late(repo, branches, since=0):
+                    target.write_text("keep me")
+                    return {b: {"state": "merged", "url": None} for b in branches}
+                with mock.patch.object(WT, "request_states", side_effect=late):
+                    result = self.remove(wt, delete_branch=True)
+                self.assertEqual(result["error"], "not removable: changed since it was checked")
+                self.assertEqual(target.read_text(), "keep me")
+
+    def test_branch_deletion_follows_landing_not_request(self):
+        for state, landed, deleted in (("open", True, True), ("unknown", True, True),
+                                       ("merged", False, False), ("closed", False, False)):
+            with self.subTest(state=state, landed=landed):
+                name = state + str(landed)
+                wt = self.repo.worktree(name, idle=False)
+                self.repo.commit(wt, name + ".txt")
+                if landed:
+                    self.repo.squash_into_main(name)
+                with mock.patch.object(WT, "request_states", return_value={name: {"state": state, "url": None}}):
+                    result = self.remove(wt, delete_branch=True)
+                self.assertTrue(result["removed"])
+                self.assertEqual(result["branchDeleted"], deleted)
+                exists = bool(sh("git", "branch", "--list", name, cwd=self.repo.path).strip())
+                self.assertEqual(exists, not deleted)
+
+    def test_cli_flag_and_empty_paths(self):
+        wt = self.repo.worktree("cli", idle=False)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):  # in-process: process_cwds stays patched, no real lsof
+            rc = WT.main(["--no-orca", "--json", "remove", wt, "--allow-recent", "--yes"])
+        self.assertEqual(rc, 0, out.getvalue())
+        self.assertTrue(json.loads(out.getvalue())["results"][0]["removed"])
+        self.assertEqual(WT.remove([], 7, False, False, True, allow_recent=True)["results"], [])
+
+
+class SafetyContractTests(Base):
+    def ignored_worktree(self, name, paths):
+        exclude = Path(self.repo.path, ".git", "info", "exclude")
+        exclude.write_text(".env\nnode_modules/\n*.log\n.husky/_/\nsrc/generated/\nlocal-assets/\nbuild/\n")
+        wt = self.repo.worktree(name)
+        for path in paths:
+            target = Path(wt, path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("test")
+        return wt
+
+    def test_ignored_env_blocks_scan_and_remove(self):
+        wt = self.ignored_worktree("env", [".env"])
+        row = by_path(self.scan())[wt]
+        self.assertEqual(row["ignored"], 1)
+        self.assertEqual(row["ignoredFiles"], [".env"])
+        self.assertEqual(row["dirtyFiles"], [])
+        self.assertEqual(row["blockers"], ["ignored"])
+        res = WT.remove([wt], 7, False, False, True)["results"][0]
+        self.assertIn("ignored", res["error"])
+        self.assertTrue(Path(wt, ".env").exists())
+
+    def test_regenerable_ignored_paths_do_not_block(self):
+        wt = self.ignored_worktree("cache", ["node_modules/pkg/index.js", "debug.log"])
+        row = by_path(self.scan())[wt]
+        self.assertEqual(row["ignoredFiles"], [])
+        self.assertEqual(row["ignored"], 0)
+        self.assertTrue(row["removable"])
+
+    def test_tool_generated_paths_do_not_block(self):
+        wt = self.ignored_worktree("gen", [".husky/_/pre-commit", "src/generated/index.json"])
+        row = by_path(self.scan())[wt]
+        self.assertEqual((row["ignored"], row["removable"]), (0, True))
+
+    def test_config_adds_regenerable_names_and_prefixes(self):
+        wt = self.ignored_worktree("cfg", ["local-assets/a.png"])
+        self.assertEqual(by_path(self.scan())[wt]["ignored"], 1)
+        saved = (set(WT.REGENERABLE_DIRS), set(WT.REGENERABLE_PREFIXES))
+        try:
+            WT.add_regenerable(["local-assets/"])
+            self.assertEqual(by_path(self.scan())[wt]["ignored"], 0)
+        finally:
+            WT.REGENERABLE_DIRS.clear(); WT.REGENERABLE_DIRS.update(saved[0])
+            WT.REGENERABLE_PREFIXES.clear(); WT.REGENERABLE_PREFIXES.update(saved[1])
+
+    def test_secrets_inside_regenerable_folders_still_block(self):
+        wt = self.ignored_worktree("sec", ["build/.env", "src/generated/deploy.pem", "build/app.js"])
+        row = by_path(self.scan())[wt]
+        self.assertEqual(sorted(row["ignoredFiles"]), ["build/.env", "src/generated/deploy.pem"])
+        self.assertIn("ignored", row["blockers"])
+
+    def test_secrets_in_dependency_folders_do_not_block(self):
+        wt = self.ignored_worktree("dep", ["node_modules/pkg/.env"])
+        self.assertTrue(by_path(self.scan())[wt]["removable"])
+
+    def test_regenerable_config_must_be_a_list(self):
+        with self.assertRaises(SystemExit):
+            WT.add_regenerable("generated")
+
+    def test_remove_rechecks_ignored_files_right_before_deleting(self):
+        wt = self.ignored_worktree("late", [])
+        def late_env(repo, names, since=0):
+            Path(wt, ".env").write_text("SECRET")
+            return {n: {"state": "merged", "url": None} for n in names}
+        with mock.patch.object(WT, "request_states", side_effect=late_env):
+            res = WT.remove([wt], 7, delete_branch=True, use_orca=False, yes=True)["results"][0]
+        self.assertEqual(res.get("error"), "not removable: changed since it was checked")
+        self.assertFalse(res["removed"])
+        self.assertTrue(Path(wt, ".env").exists())
+
+    def pushed_worktree(self):
+        remote = str(self.base / "remote.git")
+        sh("git", "init", "--bare", "-q", remote, cwd=self.repo.path)
+        sh("git", "remote", "add", "origin", remote, cwd=self.repo.path)
+        wt = self.repo.worktree("topic")
+        self.repo.commit(wt, "topic.txt", msg="published")
+        sh("git", "push", "-qu", "origin", "topic", cwd=wt)
+        Repo.age(wt)
+        return wt
+
+    @staticmethod
+    def done(repo, branches, since=0):
+        return {b: {"state": "merged", "url": None} for b in branches}
+
+    def test_pushed_and_unsaved_branch_and_unpushed(self):
+        wt = self.pushed_worktree()
+        with mock.patch.object(WT, "request_states", side_effect=self.done):
+            row = by_path(self.scan(remote=True))[wt]
+            self.assertTrue(row["branchSaved"])
+            self.assertTrue(row["saved"])  # its own non-mr remote branch keeps it
+            self.assertEqual(row["unpushed"], 0)
+            self.assertEqual(row["subject"], "published")
+            self.assertEqual(row["shortHead"], row["head"][:7])
+            self.repo.commit(wt, "local.txt", msg="local only")
+            Repo.age(wt)
+            row = by_path(self.scan(remote=True))[wt]
+        self.assertFalse(row["branchSaved"])
+        self.assertFalse(row["saved"])
+        self.assertFalse(row["branchDeletable"])  # merged request, but not Landed
+        self.assertTrue(row["removable"])
+        self.assertEqual(row["unpushed"], 1)
+
+    def test_unpushed_is_null_without_remote_refs(self):
+        wt = self.repo.worktree("topic")
+        self.assertIsNone(by_path(self.scan())[wt]["unpushed"])
+
+    def test_remove_rechecks_landing_right_before_deleting_the_branch(self):
+        wt = self.repo.worktree("topic")
+        self.repo.commit(wt, "t.txt")
+        before = sh("git", "rev-parse", "main", cwd=self.repo.path).strip()
+        self.repo.squash_into_main("topic")
+        Repo.age(wt)
+        real, calls = WT.landing, []
+
+        def first_then_unland(ctx, branch, has_worktree, ref=None):
+            got = real(ctx, branch, has_worktree, ref)
+            calls.append(got["state"])
+            if len(calls) == 1:  # after remove()'s own check, before the deletion re-check
+                sh("git", "reset", "-q", "--hard", before, cwd=ctx.repo)
+            return got
+
+        with mock.patch.object(WT, "request_states", side_effect=self.done), \
+                mock.patch.object(WT, "landing", side_effect=first_then_unland):
+            res = WT.remove([wt], 7, True, False, True)["results"][0]
+        self.assertEqual(calls[0], "in-default")
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(res["removed"])
+        self.assertFalse(res["branchDeleted"])
+        self.assertIn("not in-default or in-parent; kept", res["branchError"])
+        self.assertTrue(sh("git", "branch", "--list", "topic", cwd=self.repo.path).strip())
+
+    def test_archive_ref_is_written_before_deleting_an_unsaved_branch(self):
+        wt = self.repo.worktree("topic")
+        tip = self.repo.commit(wt, "t.txt")
+        self.repo.squash_into_main("topic")  # squash: the branch's own commit is on no other ref
+        Repo.age(wt)
+        dry = WT.remove([wt], 7, True, False, False)["results"][0]
+        self.assertTrue(dry["wouldDeleteBranch"] and dry["wouldArchive"])
+        res = WT.remove([wt], 7, True, False, True)["results"][0]
+        self.assertTrue(res["removed"] and res["branchDeleted"])
+        ref = res["archive"]
+        self.assertRegex(ref, r"^refs/archive/\d{4}-\d{2}-\d{2}/topic-" + tip[:7] + "$")
+        self.assertEqual(sh("git", "rev-parse", ref, cwd=self.repo.path).strip(), tip)
+        self.assertFalse(sh("git", "branch", "--list", "topic", cwd=self.repo.path).strip())
+
+    def test_path_samples_counts_rename_and_status_call_budget(self):
+        wt = self.ignored_worktree("samples", [".env"])
+        sh("git", "mv", "a.txt", "renamed.txt", cwd=wt)
+        for n in range(12):
+            Path(wt, "file-%02d" % n).write_text("test")
+        with mock.patch.object(WT, "run", wraps=WT.run) as run:
+            row = by_path(self.scan())[wt]
+        self.assertEqual(row["dirty"], 13)
+        self.assertEqual(len(row["dirtyFiles"]), 10)
+        self.assertIn("renamed.txt", row["dirtyFiles"])
+        calls = [c.args[0] for c in run.call_args_list if wt in c.args[0]]
+        self.assertLessEqual(len(calls), 6)  # previous four calls plus saved-ref and unpushed checks
+        statuses = [c for c in calls if "status" in c]
+        self.assertEqual(len(statuses), 1)
+        self.assertIn("--no-optional-locks", statuses[0])
+        self.assertIn("--ignored=matching", statuses[0])
+
+    def test_missing_and_unreadable_facts_are_safe(self):
+        wt = self.repo.worktree("missing")
+        with mock.patch.object(WT, "dirty_paths", return_value=None):
+            self.assertIn("unreadable", by_path(self.scan())[wt]["blockers"])
+        with mock.patch.object(WT.os.path, "isdir", return_value=False):
+            row = WT.assess({"path": wt, "branch": "missing"}, {}, time.time(), 7)
+        for key, value in {"shortHead": "", "subject": "", "dirtyFiles": [], "ignored": 0,
+                           "ignoredFiles": [], "branchSaved": False, "unpushed": None,
+                           "liveTerminals": 0, "commitTime": 0, "upstream": None}.items():
+            self.assertEqual(row[key], value)
+        self.assertIn("dirMismatch", row)  # every documented JSON fact exists for a missing folder too
+
+
+class LandingTests(Base):
+    def ctx(self, **kw):
+        return WT.RepoCtx(self.repo.path, **kw)
+
+    def land(self, branch, has_worktree=True):
+        return WT.landing(self.ctx(), branch, has_worktree)
+
+    def test_squash_landed_branch_is_in_default_and_pinned(self):
+        wt = self.repo.worktree("feat/a")
+        self.repo.commit(wt, "a1.txt")
+        self.repo.commit(wt, "a2.txt")
+        self.assertEqual(self.land("feat/a")["state"], "in-progress")
+        self.repo.squash_into_main("feat/a")
+        got = self.land("feat/a")
+        self.assertEqual((got["state"], got["targets"]["main"]), ("in-default", "noop"))
+        self.assertFalse(got["saved"])  # the squash left the branch's own commits on no other ref
+        main = sh("git", "rev-parse", "main", cwd=self.repo.path).strip()
+        self.assertEqual(WT.cfg_get(self.repo.path, "branch.feat/a.landed"), main)
+        # Later default-branch edits to the same file break merge-tree's noop; the pin still holds.
+        Path(self.repo.path, "a1.txt").write_text("changed later")
+        sh("git", "commit", "-qam", "later edit", cwd=self.repo.path)
+        self.assertEqual(self.land("feat/a")["state"], "in-default")
+
+    def test_merge_commit_with_conflict_resolution_is_not_equivalent(self):
+        Path(self.repo.path, "b.txt").write_text("b")
+        sh("git", "add", ".", cwd=self.repo.path)
+        sh("git", "commit", "-qm", "b", cwd=self.repo.path)
+        wt = self.repo.worktree("feat/m")
+        b1 = self.repo.commit(wt, "b.txt", "b1", "change b")
+        Path(self.repo.path, "a.txt").write_text("main")
+        sh("git", "commit", "-qam", "main changes a", cwd=self.repo.path)
+        sh("git", "merge", "-q", "--no-commit", "main", cwd=wt)
+        Path(wt, "a.txt").write_text("resolved")  # content that exists only in the merge commit
+        sh("git", "commit", "-qam", "merge main", cwd=wt)
+        sh("git", "cherry-pick", b1, cwd=self.repo.path)  # every non-merge commit is now on main
+        got = self.land("feat/m")
+        self.assertNotIn(got["targets"]["main"], ("equiv", "noop"))
+        self.assertNotEqual(got["state"], "in-default")
+
+    def test_no_own_commits_is_in_progress(self):
+        self.repo.worktree("feat/empty")
+        got = self.land("feat/empty")
+        self.assertEqual((got["state"], got.get("why")), ("in-progress", "no own commits"))
+        sh("git", "branch", "feat/idle", cwd=self.repo.path)
+        self.assertEqual(self.land("feat/idle", has_worktree=False)["state"], "in-progress")
+
+    def test_revert_on_default_needs_review_and_clears_pin(self):
+        wt = self.repo.worktree("feat/r")
+        self.repo.commit(wt, "r.txt", msg="add r")
+        sh("git", "merge", "-q", "--no-ff", "-m", "merge feat/r", "feat/r", cwd=self.repo.path)
+        self.assertEqual(self.land("feat/r")["state"], "in-default")
+        self.assertTrue(WT.cfg_get(self.repo.path, "branch.feat/r.landed"))
+        sh("git", "revert", "--no-edit", "-m", "1", "HEAD", cwd=self.repo.path)  # Revert "merge feat/r"
+        got = self.land("feat/r")
+        self.assertEqual(got["state"], "needs-review")
+        self.assertIsNone(WT.cfg_get(self.repo.path, "branch.feat/r.landed"))
+
+    def fast_forward_then_revert(self, name, unrelated):
+        wt = self.repo.worktree(name)
+        r1 = self.repo.commit(wt, name.replace("/", "-") + ".txt", msg="add " + name)
+        sh("git", "merge", "-q", "--ff-only", name, cwd=self.repo.path)  # git's default when it can
+        self.assertEqual(self.land(name)["state"], "in-default")
+        self.assertTrue(WT.cfg_get(self.repo.path, f"branch.{name}.landed"))
+        if unrelated:
+            Path(self.repo.path, "other.txt").write_text("other")
+            sh("git", "add", "other.txt", cwd=self.repo.path)
+            sh("git", "commit", "-qm", "unrelated", cwd=self.repo.path)
+        sh("git", "revert", "--no-edit", r1, cwd=self.repo.path)
+        Repo.age(wt)
+        return wt
+
+    def assert_reverted(self, name, wt):
+        got = self.land(name)
+        self.assertEqual(got["state"], "needs-review")
+        self.assertIn("main", got["reverted"])
+        self.assertIsNone(WT.cfg_get(self.repo.path, f"branch.{name}.landed"))
+        self.assertFalse(by_path(self.scan())[wt]["branchDeletable"])
+
+    def test_fast_forward_then_revert_needs_review(self):
+        wt = self.fast_forward_then_revert("feat/ff", unrelated=False)
+        self.assert_reverted("feat/ff", wt)
+
+    def test_fast_forward_then_unrelated_commit_then_revert_needs_review(self):
+        wt = self.fast_forward_then_revert("feat/ff2", unrelated=True)
+        self.assert_reverted("feat/ff2", wt)
+
+    def test_fast_forward_revert_without_reflog_still_seen(self):
+        wt = self.fast_forward_then_revert("feat/ff3", unrelated=True)
+        sh("git", "reflog", "expire", "--expire=now", "--all", cwd=self.repo.path)
+        self.assertTrue(WT.cfg_get(self.repo.path, "branch.feat/ff3.landed"))  # pinned before the revert
+        self.assert_reverted("feat/ff3", wt)
+        # With neither reflog nor pin the tip on main's first-parent line reads as "no own commits":
+        # in-progress, which is never deletable.
+        self.assertEqual(self.land("feat/ff3")["state"], "in-progress")
+        self.assertFalse(by_path(self.scan())[wt]["branchDeletable"])
+
+    def test_mr_branches_are_not_saved(self):
+        remote = str(self.base / "remote.git")
+        sh("git", "init", "--bare", "-q", remote, cwd=self.repo.path)
+        sh("git", "remote", "add", "origin", remote, cwd=self.repo.path)
+        sh("git", "push", "-q", "origin", "main", cwd=self.repo.path)
+        wt = self.repo.worktree("feat/s")
+        self.repo.commit(wt, "s.txt")
+        sh("git", "push", "-q", "origin", "feat/s:mr/test/feat/s", cwd=wt)
+        sh("git", "fetch", "-q", "origin", cwd=self.repo.path)
+        self.assertTrue(WT.ref_exists(self.repo.path, "refs/remotes/origin/mr/test/feat/s"))
+        self.assertFalse(self.land("feat/s")["saved"])
+        self.assertTrue(WT.head_saved(self.repo.path, "feat/s"))  # the old check would call it saved
+        sh("git", "push", "-q", "origin", "feat/s", cwd=wt)
+        sh("git", "fetch", "-q", "origin", cwd=self.repo.path)
+        self.assertTrue(self.land("feat/s")["saved"])
+
+    def test_in_test_and_sub_branch_in_parent(self):
+        sh("git", "branch", "test", cwd=self.repo.path)
+        wt = self.repo.worktree("feat/t")
+        self.repo.commit(wt, "t.txt")
+        tw = str(self.base / "testwt")
+        sh("git", "worktree", "add", "-q", tw, "test", cwd=self.repo.path)
+        sh("git", "merge", "-q", "--no-ff", "-m", "to test", "feat/t", cwd=tw)
+        self.assertEqual(self.land("feat/t")["state"], "in-test")
+        integ = self.repo.worktree("feat/topic")
+        self.repo.commit(integ, "i.txt")
+        sub = self.repo.worktree("feat/topic-part")
+        sh("git", "reset", "-q", "--hard", "feat/topic", cwd=sub)
+        self.repo.commit(sub, "p.txt")
+        sh("git", "config", "branch.feat/topic-part.parent", "feat/topic", cwd=self.repo.path)
+        self.assertEqual(self.land("feat/topic-part")["state"], "in-progress")
+        sh("git", "merge", "-q", "--no-ff", "-m", "sub back", "feat/topic-part", cwd=integ)
+        self.assertEqual(self.land("feat/topic-part")["state"], "in-parent")
+
+    def test_archive_expiry_keeps_unlanded(self):
+        wt = self.repo.worktree("feat/done")
+        done = self.repo.commit(wt, "d.txt")
+        self.repo.squash_into_main("feat/done")
+        other = self.repo.worktree("feat/abandoned")
+        dropped = self.repo.commit(other, "x.txt")
+        old_day = time.strftime("%Y-%m-%d", time.localtime(time.time() - 40 * 86400))
+        refs = {"done": WT.archive_ref("feat/done", done, old_day),
+                "dropped": WT.archive_ref("feat/abandoned", dropped, old_day),
+                "young": WT.archive_ref("feat/abandoned", dropped)}
+        for name, ref in refs.items():
+            sh("git", "update-ref", ref, done if name == "done" else dropped, cwd=self.repo.path)
+        res = WT.expire_archives(self.ctx(), 30, dry_run=True, now=time.time())
+        self.assertEqual(res["wouldRemove"], [refs["done"]])
+        res = WT.expire_archives(self.ctx(), 30, dry_run=False, now=time.time())
+        self.assertEqual(res["removed"], [refs["done"]])
+        self.assertEqual(res["keptUnlanded"], [refs["dropped"]])
+        self.assertEqual(res["notExpired"], 1)
+        self.assertFalse(WT.ref_exists(self.repo.path, refs["done"]))
+        self.assertTrue(WT.ref_exists(self.repo.path, refs["dropped"]))
+
+
+class ModeTests(Base):
+    def test_unknown_owner_is_branch_and_not_cached(self):
+        sh("git", "remote", "add", "origin", "git@github.com:someone/app.git", cwd=self.repo.path)
+        self.assertEqual(WT.repo_mode(self.repo.path), ("branch", "unknown: could not ask the host who is signed in"))
+        self.assertIsNone(WT.cfg_get(self.repo.path, "worktree-flow.mode"))
+        with mock.patch.object(WT, "host_login", return_value="SomeOne"):  # owner compared case-insensitively
+            self.assertEqual(WT.repo_mode(self.repo.path)[0], "trunk")
+        self.assertEqual(WT.cfg_get(self.repo.path, "worktree-flow.mode"), "trunk")
+
+    def test_upstream_or_test_branch_means_branch_mode(self):
+        sh("git", "remote", "add", "origin", "git@github.com:me/app.git", cwd=self.repo.path)
+        sh("git", "branch", "test", cwd=self.repo.path)
+        with mock.patch.object(WT, "host_login", return_value="me"):
+            self.assertEqual(WT.repo_mode(self.repo.path, write=False)[0], "branch")
+        self.assertEqual(WT.repo_mode(Repo(self.base, "plain").path)[0], "branch")
+
+    def test_trunk_mode_has_only_three_states(self):
+        sh("git", "config", "worktree-flow.mode", "trunk", cwd=self.repo.path)
+        sh("git", "branch", "side", cwd=self.repo.path)
+        side = str(self.base / "side")
+        sh("git", "worktree", "add", "-q", side, "side", cwd=self.repo.path)
+        self.repo.commit(side, "s.txt")
+        sh("git", "worktree", "remove", side, cwd=self.repo.path)
+        got = WT.landing(WT.RepoCtx(self.repo.path), "side", False)
+        self.assertEqual(got["state"], "stray")
+        sh("git", "merge", "-q", "--no-ff", "-m", "land side", "side", cwd=self.repo.path)
+        self.assertEqual(WT.landing(WT.RepoCtx(self.repo.path), "side", False)["state"], "in-default")
+
+
+class LegacyNameTests(Base):
+    def test_former_name_is_read_until_migrated(self):
+        old = WT.LEGACY_NAME
+        sh("git", "config", old + ".mode", "trunk", cwd=self.repo.path)
+        sh("git", "config", old + ".trunk", "main", cwd=self.repo.path)
+        self.assertEqual(WT.repo_mode(self.repo.path), ("trunk", "git config worktree-flow.mode"))
+        self.assertEqual(WT.RepoCtx(self.repo.path).trunk, "main")
+        sh("git", "config", "worktree-flow.mode", "branch", cwd=self.repo.path)  # the new key wins
+        self.assertEqual(WT.repo_mode(self.repo.path)[0], "branch")
+        legacy_cfg = self.base / "cfg" / old / "config.json"
+        legacy_cfg.parent.mkdir(parents=True)
+        legacy_cfg.write_text("{}")
+        self.assertEqual(WT.config_path(), legacy_cfg)
+        new_cfg = self.base / "cfg" / "worktree-flow" / "config.json"
+        new_cfg.parent.mkdir(parents=True)
+        new_cfg.write_text("{}")
+        self.assertEqual(WT.config_path(), new_cfg)
+        legacy_state = self.base / "state" / old / "orca-status.json"
+        legacy_state.parent.mkdir(parents=True)
+        legacy_state.write_text(json.dumps({"/x": {"branch": "b", "status": "completed"}}))
+        self.assertEqual(WT.load_state()["/x"]["status"], "completed")
+        WT.save_state({})
+        self.assertTrue((self.base / "state" / "worktree-flow" / "orca-status.json").is_file())
+        self.assertEqual(WT.load_state(), {})
+
+
+class SyncTests(Base):
+    def test_status_sync_does_not_overwrite_a_user_edit(self):
+        wt = self.repo.worktree("feat/done")
+        self.repo.commit(wt, "d.txt")
+        self.repo.squash_into_main("feat/done")
+        orca = {"status": "in-progress"}
+        writes = []
+
+        def fake_set(path, status):
+            writes.append(status)
+            orca["status"] = status
+
+        def run_sync():
+            with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), \
+                    mock.patch.object(WT, "orca_worktrees", side_effect=lambda: {os.path.realpath(wt): dict(orca)}), \
+                    mock.patch.object(WT, "orca_set_status", side_effect=fake_set):
+                return WT.sync([self.repo.path], dry_run=False, fetch=False, overdue_days=7, archive_days=30, use_orca=True)
+
+        row = run_sync()["repos"][0]["status"][0]
+        self.assertEqual((row["action"], row["to"]), ("written", "completed"))
+        self.assertEqual(writes, ["completed"])
+        orca["status"] = "in-review"  # the user moves the card by hand
+        row = run_sync()["repos"][0]["status"][0]
+        self.assertEqual(row["action"], "user-edited")
+        self.assertEqual(writes, ["completed"])
+        state = json.loads((self.base / "state" / "worktree-flow" / "orca-status.json").read_text())
+        self.assertEqual(state[os.path.realpath(wt)]["status"], "completed")
+
+    def test_changes_only_reminder_is_sent_once_per_overdue_set(self):
+        res = {"repos": [{"path": "/r", "overdue": [{"branch": "feat/a", "days": 9, "exact": True}]}], "overdueDays": 7}
+        text = WT.reminder_text(res)
+        self.assertTrue(text)
+        self.assertEqual(WT.only_if_changed(res, text, save=True), text)
+        self.assertEqual(WT.only_if_changed(res, text, save=True), "")
+        res["repos"][0]["overdue"].append({"branch": "feat/b", "days": 8, "exact": True})
+        self.assertEqual(WT.only_if_changed(res, WT.reminder_text(res), save=False), WT.reminder_text(res))
+        self.assertEqual(WT.only_if_changed(res, WT.reminder_text(res), save=True), WT.reminder_text(res))
+
+    def test_dry_run_writes_nothing_and_report_lists_overdue(self):
+        sh("git", "branch", "test", cwd=self.repo.path)
+        wt = self.repo.worktree("feat/slow")
+        self.repo.commit(wt, "s.txt")
+        tw = str(self.base / "testwt")
+        sh("git", "worktree", "add", "-q", tw, "test", cwd=self.repo.path)
+        sh("git", "merge", "-q", "--no-ff", "-m", "to test", "feat/slow", cwd=tw)  # dated 30 days ago by sh()
+        with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), \
+                mock.patch.object(WT, "orca_worktrees", return_value={os.path.realpath(wt): {"status": "in-progress"}}), \
+                mock.patch.object(WT, "orca_set_status") as setter:
+            res = WT.sync([self.repo.path], dry_run=True, fetch=True, overdue_days=7, archive_days=30, use_orca=True)
+        setter.assert_not_called()
+        repo = res["repos"][0]
+        self.assertFalse(repo["fetch"]["fetched"])
+        self.assertEqual([o["branch"] for o in repo["overdue"]], ["feat/slow"])
+        self.assertEqual(repo["status"][0]["action"], "would-write")
+        self.assertIn("feat/slow  已在 test 30 天", WT.reminder_text(res))
+        self.assertFalse((self.base / "state").exists())
+        self.assertIsNone(WT.cfg_get(self.repo.path, "worktree-flow.mode"))
+
+
+class RoundThreeTests(Base):
+    def test_lsof_exit_1_with_stderr_still_reads_stdout(self):
+        wt = self.repo.worktree("busy")
+        real_sub, real_which = WT.subprocess.run, WT.shutil.which
+
+        def fake_sub(cmd, *a, **kw):
+            if cmd[0] == "lsof":  # some process unreadable: exit 1, warning on stderr, list on stdout
+                return subprocess.CompletedProcess(cmd, 1, stdout=f"p123\nfcwd\nn{wt}/src\n", stderr="lsof: WARNING: can't stat()\n")
+            return real_sub(cmd, *a, **kw)
+
+        with mock.patch.object(WT, "process_cwds", REAL_PROCESS_CWDS), \
+                mock.patch.object(WT.shutil, "which", side_effect=lambda n: "/usr/sbin/lsof" if n == "lsof" else real_which(n)), \
+                mock.patch.object(WT.subprocess, "run", side_effect=fake_sub):
+            self.assertIn(os.path.join(os.path.realpath(wt), "src"), WT.process_cwds())
+            res = WT.remove([wt], 7, False, False, True)["results"][0]
+        self.assertIn("in-use", res["error"])
+        self.assertTrue(Path(wt).is_dir())
+
+    def test_no_default_branch_keeps_branch_with_error(self):
+        sh("git", "branch", "-m", "main", "work", cwd=self.repo.path)
+        sh("git", "checkout", "-q", "--detach", cwd=self.repo.path)
+        wt = self.repo.worktree("topic")
+        self.assertIsNone(WT.default_branch(self.repo.path))
+        res = WT.remove([wt], 7, True, False, True)["results"][0]
+        self.assertTrue(res["removed"])
+        self.assertFalse(res["branchDeleted"])
+        self.assertEqual(res["branchError"], "landing unknown (no default branch); kept")
+
+    def test_failing_orca_cli_is_a_warning(self):
+        self.repo.worktree("idle")
+        with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), mock.patch.object(WT, "orca_json", return_value=None):
+            self.assertIn(WT.ORCA_FAILED, self.scan(use_orca=True)["warnings"])
+            self.assertIn(WT.ORCA_FAILED, WT.remove([], 7, False, True, False)["warnings"])
+        with mock.patch.object(WT, "orca_cli", return_value=None):
+            self.assertEqual(self.scan(use_orca=True)["warnings"], [])  # Orca not installed: nothing to warn
+
+    def test_notify_reads_only_stdout_of_the_real_send(self):
+        stub_dir = self.base / "stub"
+        stub_dir.mkdir()
+        stub = stub_dir / "lark-cli"
+        stub.write_text("""#!/bin/zsh
+if [ "$1" = auth ]; then echo '{"identities":{"user":{"openId":"ou_test"}}}'; exit 0; fi
+for a in "$@"; do
+  if [ "$a" = --dry-run ]; then
+    echo '{"data":{"api":[{"body":{"receive_id":"ou_test"}}],"context":{"user_open_id":"ou_test"}}}'; exit 0
+  fi
+done
+echo "notice: a newer lark-cli is available" >&2
+echo '{"ok":true}'
+""")
+        stub.chmod(0o755)
+        report = self.base / "report.txt"
+        report.write_text("worktree-flow: 1 branch\n")
+        env = {**os.environ, "PATH": f"{stub_dir}:/usr/bin:/bin", "HOME": str(self.base)}
+        proc = subprocess.run(["/bin/zsh", str(SCRIPT.parent / "notify.zsh"), str(report)],
+                              capture_output=True, text=True, env=env)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("sent to self", proc.stdout)
+
+
+class ExistingBranchAndAbandonTests(Base):
+    def branch_with_commit(self, name, landed=False):
+        side = str(self.base / ("side-" + name.replace("/", "-")))
+        sh("git", "worktree", "add", "-q", "-b", name, side, cwd=self.repo.path)
+        tip = self.repo.commit(side, name.replace("/", "-") + ".txt")
+        sh("git", "worktree", "remove", side, cwd=self.repo.path)
+        if landed:
+            self.repo.squash_into_main(name)
+        return tip
+
+    def test_new_checks_out_an_existing_local_branch(self):
+        tip = self.branch_with_commit("feat/pr")
+        res = WT.new_worktree(self.repo.path, "feat/pr", None, None, None, use_orca=False)
+        self.assertTrue(res["created"], res)
+        self.assertEqual(res["existing"], "local")
+        wt = str(Path(self.repo.path, ".worktrees", "feat/pr"))
+        self.assertEqual(sh("git", "rev-parse", "HEAD", cwd=wt).strip(), tip)
+        self.assertIsNone(WT.cfg_get(self.repo.path, "branch.feat/pr.base"))  # lineage only when given
+        again = WT.new_worktree(self.repo.path, "feat/pr", None, None, None, use_orca=False)
+        self.assertIn("already checked out", again["error"])
+        self.branch_with_commit("feat/pr2")
+        res = WT.new_worktree(self.repo.path, "feat/pr2", "feat/pr", "main", None, use_orca=False)
+        self.assertEqual(WT.cfg_get(self.repo.path, "branch.feat/pr2.base"), "refs/heads/main")
+        self.assertEqual(WT.cfg_get(self.repo.path, "branch.feat/pr2.parent"), "feat/pr")
+        self.branch_with_commit("feat/busy")
+        Path(self.repo.path, ".worktrees", "feat/busy").mkdir(parents=True)
+        self.assertIn("occupied", WT.new_worktree(self.repo.path, "feat/busy", None, None, None, False)["error"])
+
+    def test_new_checks_out_a_branch_that_exists_only_on_origin(self):
+        remote = str(self.base / "remote.git")
+        sh("git", "init", "--bare", "-q", remote, cwd=self.repo.path)
+        sh("git", "remote", "add", "origin", remote, cwd=self.repo.path)
+        tip = self.branch_with_commit("feat/review")
+        sh("git", "push", "-q", "origin", "feat/review", cwd=self.repo.path)
+        sh("git", "branch", "-D", "feat/review", cwd=self.repo.path)
+        sh("git", "fetch", "-q", "origin", cwd=self.repo.path)
+        res = WT.new_worktree(self.repo.path, "feat/review", None, None, None, use_orca=False)
+        self.assertEqual((res.get("error"), res["existing"]), (None, "remote"))
+        self.assertEqual(sh("git", "rev-parse", "feat/review", cwd=self.repo.path).strip(), tip)
+
+    def test_remove_branch_without_worktree_follows_landing(self):
+        tip = self.branch_with_commit("feat/landed", landed=True)
+        self.branch_with_commit("feat/open")
+        wt = self.repo.worktree("feat/held")
+        dry = WT.remove_branches(self.repo.path, ["feat/landed", "feat/open", "feat/held"], yes=False)
+        landed, open_, held = dry["results"]
+        self.assertTrue(landed["wouldDeleteBranch"] and landed["wouldArchive"])
+        self.assertIn("not in-default or in-parent", open_["error"])
+        self.assertIn("remove it by path", held["error"])
+        self.assertTrue(WT.ref_exists(self.repo.path, "refs/heads/feat/landed"))  # dry run
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = WT.main(["--no-orca", "--json", "remove", "--branch", "feat/landed", "--repo", self.repo.path, "--yes"])
+        res = json.loads(out.getvalue())["results"][0]
+        self.assertEqual(rc, 0)
+        self.assertTrue(res["branchDeleted"])
+        self.assertEqual(sh("git", "rev-parse", res["archive"], cwd=self.repo.path).strip(), tip)
+        self.assertTrue(WT.ref_exists(self.repo.path, "refs/heads/feat/open"))
+        self.assertTrue(Path(wt).is_dir())
+
+    def test_abandon_archives_dirty_work_then_removes(self):
+        wt = self.repo.worktree("feat/drop")
+        tip = self.repo.commit(wt, "kept.txt")
+        Path(wt, "a.txt").write_text("edited, not committed")
+        Path(wt, "new.txt").write_text("untracked")
+        refused = WT.abandon([wt], None, include_dirty=False, use_orca=False, yes=True)["results"][0]
+        self.assertIn("--include-dirty", refused["error"])
+        self.assertTrue(Path(wt, "new.txt").exists())
+        dry = WT.abandon([wt], None, include_dirty=True, use_orca=False, yes=False)["results"][0]
+        self.assertTrue(dry["wouldArchive"].startswith("refs/archive/abandoned/"))
+        self.assertTrue(Path(wt).is_dir())
+        res = WT.abandon([wt], None, include_dirty=True, use_orca=False, yes=True)["results"][0]
+        self.assertNotIn("error", res)
+        self.assertRegex(res["archive"], r"^refs/archive/abandoned/\d{4}-\d{2}-\d{2}/feat/drop-" + tip[:7] + "$")
+        self.assertEqual(sh("git", "rev-parse", res["archive"], cwd=self.repo.path).strip(), tip)
+        self.assertRegex(res["dirtyArchive"], r"^refs/archive/abandoned/\d{4}-\d{2}-\d{2}/feat/drop-dirty-[0-9a-f]{7}$")
+        self.assertEqual(sh("git", "show", res["dirtyArchive"] + ":new.txt", cwd=self.repo.path), "untracked")
+        self.assertEqual(sh("git", "show", res["dirtyArchive"] + ":a.txt", cwd=self.repo.path), "edited, not committed")
+        self.assertIn(f"git branch feat/drop {res['archive']}", res["restore"])
+        self.assertFalse(Path(wt).exists())
+        self.assertFalse(WT.ref_exists(self.repo.path, "refs/heads/feat/drop"))
+
+    def test_abandon_refuses_in_use_and_takes_branch_names(self):
+        wt = self.repo.worktree("feat/busy")
+        self.repo.commit(wt, "b.txt")
+        with mock.patch.object(WT, "process_cwds", return_value=[wt]):
+            dry = WT.abandon([wt], None, include_dirty=True, use_orca=False, yes=False)["results"][0]
+            res = WT.abandon([wt], None, include_dirty=True, use_orca=False, yes=True)["results"][0]
+        self.assertIn("in-use", dry["error"])
+        self.assertIn("in-use", res["error"])
+        self.assertTrue(Path(wt).is_dir())
+        self.assertTrue(WT.ref_exists(self.repo.path, "refs/heads/feat/busy"))
+        tip = self.branch_with_commit("feat/gone")
+        res = WT.abandon(["feat/gone"], self.repo.path, include_dirty=False, use_orca=False, yes=True)["results"][0]
+        self.assertTrue(res["branchDeleted"])
+        self.assertEqual(sh("git", "rev-parse", res["archive"], cwd=self.repo.path).strip(), tip)
+
+    def test_archive_expiry_touches_only_its_own_shape(self):
+        tip = self.branch_with_commit("feat/done", landed=True)
+        old_day = time.strftime("%Y-%m-%d", time.localtime(time.time() - 40 * 86400))
+        others = [f"refs/archive/abandoned/{old_day}/feat/done-{tip[:7]}",
+                  f"refs/archive/clone3/{old_day}/feat/done-{tip[:7]}", "refs/archive/clone3/feat/done"]
+        own = WT.archive_ref("feat/done", tip, old_day)
+        for ref in others + [own]:
+            sh("git", "update-ref", ref, tip, cwd=self.repo.path)
+        res = WT.expire_archives(WT.RepoCtx(self.repo.path), 30, dry_run=False, now=time.time())
+        self.assertEqual(res["removed"], [own])
+        self.assertEqual(res["otherShapes"], 3)
+        for ref in others:
+            self.assertTrue(WT.ref_exists(self.repo.path, ref), ref)
+
+
+class OrcaLocationTests(Base):
+    def orca_worktree(self, branch, folder):
+        root = self.base / "orca" / "workspaces"
+        path = str(root / "app" / folder)
+        sh("git", "worktree", "add", "-q", "-b", branch, path, cwd=self.repo.path)
+        return path
+
+    def test_orca_location_is_scanned_and_never_dir_mismatch(self):
+        with mock.patch.object(WT, "ORCA_WORKSPACES", str(self.base / "orca" / "workspaces")):
+            orca_wt = self.orca_worktree("feat/session-restart", "app-restart")
+            elsewhere = str(self.base / "loose" / "named-differently")
+            sh("git", "worktree", "add", "-q", "-b", "feat/loose", elsewhere, cwd=self.repo.path)
+            rows = by_path(self.scan())
+            report = self.scan()
+        self.assertIn(orca_wt, rows)  # git worktree list already covers Orca's own folders
+        self.assertFalse(rows[orca_wt]["dirMismatch"])
+        self.assertTrue(rows[elsewhere]["dirMismatch"])
+        text = WT.describe(report)
+        self.assertRegex(text, r"dir\s+branch\s+base\s+state")
+        self.assertRegex(text, r"app-restart\s+feat/session-restart\s+base unknown\s+in-progress")
+
+    def test_sync_imports_orca_base_ref_only_when_missing(self):
+        sh("git", "branch", "release-base", cwd=self.repo.path)
+        missing = self.repo.worktree("feat/missing")
+        kept = self.repo.worktree("feat/kept")
+        sh("git", "config", "branch.feat/kept.base", "refs/heads/main", cwd=self.repo.path)
+        orca = {os.path.realpath(p): {"status": "in-progress", "baseRef": "refs/heads/release-base"}
+                for p in (missing, kept)}
+        with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), \
+                mock.patch.object(WT, "orca_worktrees", return_value=orca), \
+                mock.patch.object(WT, "orca_set_status"):
+            dry = WT.sync([self.repo.path], dry_run=True, fetch=False, overdue_days=7, archive_days=30, use_orca=True)
+            self.assertEqual(dry["repos"][0]["baseImported"],
+                             [{"branch": "feat/missing", "base": "refs/heads/release-base", "action": "would-import"}])
+            self.assertIsNone(WT.cfg_get(self.repo.path, "branch.feat/missing.base"))
+            WT.sync([self.repo.path], dry_run=False, fetch=False, overdue_days=7, archive_days=30, use_orca=True)
+        self.assertEqual(WT.cfg_get(self.repo.path, "branch.feat/missing.base"), "refs/heads/release-base")
+        self.assertEqual(WT.cfg_get(self.repo.path, "branch.feat/kept.base"), "refs/heads/main")  # never overwritten
+
+
+class NewAndInUseTests(Base):
+    def test_new_creates_worktree_with_lineage_and_refuses_conflicts(self):
+        res = WT.new_worktree(self.repo.path, "feat/topic", None, None, None, use_orca=False)
+        self.assertTrue(res["created"], res)
+        wt = Path(self.repo.path, ".worktrees", "feat/topic")
+        self.assertTrue(wt.is_dir())
+        self.assertEqual(WT.cfg_get(self.repo.path, "branch.feat/topic.base"), "refs/heads/main")
+        self.assertIsNone(WT.cfg_get(self.repo.path, "branch.feat/topic.merge"))  # --no-track
+        sub = WT.new_worktree(self.repo.path, "feat/topic-part", "feat/topic", None, None, use_orca=False)
+        self.assertEqual(WT.cfg_get(self.repo.path, "branch.feat/topic-part.parent"), "feat/topic")
+        self.assertEqual(sub["base"], "refs/heads/feat/topic")
+        self.assertIn("conflicts with refs/heads/feat/topic",
+                      WT.new_worktree(self.repo.path, "feat/topic/part", None, None, None, False)["error"])
+        Path(self.repo.path, ".worktrees", "feat/busy").mkdir(parents=True)
+        self.assertIn("occupied", WT.new_worktree(self.repo.path, "feat/busy", None, None, None, False)["error"])
+        self.assertFalse(WT.ref_exists(self.repo.path, "refs/heads/feat/busy"))
+
+    def test_new_excludes_the_worktrees_folder_once(self):
+        WT.new_worktree(self.repo.path, "feat/one", None, None, None, use_orca=False)
+        WT.new_worktree(self.repo.path, "feat/two", None, None, None, use_orca=False)
+        self.assertNotIn(".worktrees", sh("git", "status", "--porcelain", cwd=self.repo.path))
+        exclude = Path(self.repo.path, ".git", "info", "exclude").read_text().splitlines()
+        self.assertEqual(exclude.count("/.worktrees/"), 1)
+
+    def test_unknown_process_list_refuses_real_removal(self):
+        wt = self.repo.worktree("idle")
+        real_run = WT.run
+
+        def lsof_times_out(cmd, cwd=None, timeout=60, both=False, **kw):
+            return (127, "timed out") if cmd[0] == "lsof" else real_run(cmd, cwd, timeout, both, **kw)
+
+        with mock.patch.object(WT, "process_cwds", REAL_PROCESS_CWDS), \
+                mock.patch.object(WT.shutil, "which", side_effect=lambda n: "/usr/sbin/lsof" if n == "lsof" else None), \
+                mock.patch.object(WT, "run", side_effect=lsof_times_out):
+            self.assertIsNone(WT.process_cwds())
+            self.assertTrue(self.scan()["warnings"])
+            dry = WT.remove([wt], 7, False, False, False)["results"][0]
+            res = WT.remove([wt], 7, False, False, True)["results"][0]
+        self.assertIn("--yes will refuse", dry["warning"])
+        self.assertIn("in-use unknown", res["error"])
+        self.assertFalse(res["removed"])
+        self.assertTrue(Path(wt).is_dir())
+
+    def test_in_use_blocks_even_with_allow_recent(self):
+        wt = self.repo.worktree("busy", idle=False)
+        with mock.patch.object(WT, "process_cwds", return_value=[os.path.join(wt, "src")]):
+            self.assertEqual(by_path(self.scan())[wt]["blockers"], ["in-use", "recent"])
+            res = WT.remove([wt], 7, False, False, True, allow_recent=True)["results"][0]
+        self.assertIn("in-use", res["error"])
+        self.assertTrue(Path(wt).is_dir())
+        orca = {os.path.realpath(wt): {"pinned": False, "activity": 0.0, "live": 1}}
+        with mock.patch.object(WT, "orca_worktrees", return_value=orca):
+            self.assertIn("in-use", by_path(self.scan(use_orca=True))[wt]["blockers"])
+
+    def test_scan_reports_stray_branches_and_primary(self):
+        sh("git", "config", "worktree-flow.mode", "trunk", cwd=self.repo.path)
+        side = self.repo.worktree("side")
+        self.repo.commit(side, "s.txt")
+        sh("git", "worktree", "remove", side, cwd=self.repo.path)
+        repo = self.scan()["repos"][0]
+        self.assertEqual((repo["mode"], repo["strayBranches"]), ("trunk", ["side"]))
+        self.assertFalse(repo["primary"]["offDefault"])
+
+
+class DiscoveryAndHostTests(Base):
+    def test_roots_list_first_level_main_repos_only(self):
+        other = Repo(self.base, "other")
+        self.repo.worktree("idle")
+        Path(self.base, "plain").mkdir()
+        self.assertEqual(WT.repos_under(str(self.base)), [self.repo.path, other.path])
+
+    def test_repo_argument_resolves_a_linked_worktree_to_its_main_repo(self):
+        wt = self.repo.worktree("idle")
+        self.assertEqual(WT.discover_repos([], [wt, self.repo.path]), [self.repo.path])
+
+    def test_config_supplies_roots_and_days(self):
+        self.repo.worktree("idle")
+        cfg = self.base / "cfg" / "worktree-flow" / "config.json"
+        cfg.parent.mkdir(parents=True)
+        cfg.write_text(json.dumps({"roots": [str(self.base)], "days": 60}))
+        out = subprocess.run([sys.executable, str(SCRIPT), "--json", "scan", "--no-remote"], capture_output=True,
+                             text=True, env={**os.environ}, cwd=str(self.base), check=True).stdout
+        report = json.loads(out)
+        self.assertEqual(report["days"], 60)
+        self.assertEqual(report["summary"], {"repos": 1, "worktrees": 1, "removable": 0,
+                                             "branchDeletable": 0, "pruned": 0})
+
+    def test_remote_parsing(self):
+        cases = {
+            "git@github.com:owner/repo.git": ("github", "owner/repo"),
+            "https://github.com/owner/repo": ("github", "owner/repo"),
+            "https://cnb.cool/org/group/repo.git": ("cnb", "org/group/repo"),
+            "git@gitlab.com:group/sub/repo.git": ("gitlab", "group/sub/repo"),
+            "https://example.com/a/b.git": (None, None),
+        }
+        sh("git", "remote", "add", "origin", "x", cwd=self.repo.path)
+        for url, want in cases.items():
+            sh("git", "remote", "set-url", "origin", url, cwd=self.repo.path)
+            self.assertEqual(WT.remote_of(self.repo.path), want, url)
+
+    def test_cnb_pages_until_every_branch_is_found(self):
+        pages = {
+            "1": {"data": [{"number": "9", "state": "open", "is_merged": False, "head": {"ref": "refs/heads/a"}},
+                           {"number": "8", "state": "closed", "is_merged": True, "head": {"ref": "refs/heads/a"}}]},
+            "2": {"data": [{"number": "5", "state": "closed", "is_merged": True, "head": {"ref": "refs/heads/b"}}]},
+            "3": {"data": []},
+        }
+        calls = []
+
+        def fake_run(cmd, cwd=None, timeout=60):
+            if cmd[1] == "users":
+                return 0, json.dumps({"data": {"username": "me"}})
+            self.assertEqual(cmd[cmd.index("--authors") + 1], "me")
+            page = cmd[cmd.index("--page") + 1]
+            calls.append(page)
+            return 0, json.dumps(pages[page])
+
+        with mock.patch.object(WT, "run", side_effect=fake_run), mock.patch.object(WT, "_cnb_user", []):
+            got = WT.cnb_states("org/repo", ["a", "b", "c"])
+        self.assertEqual(got["a"]["state"], "open")  # newest request wins
+        self.assertEqual(got["b"], {"state": "merged", "url": "https://cnb.cool/org/repo/-/pulls/5"})
+        self.assertEqual(got["c"]["state"], "none")
+        self.assertEqual(calls, ["1", "2", "3"])
+
+    def test_failing_cnb_cli_leaves_branches_unknown(self):
+        with mock.patch.object(WT, "run", return_value=(1, "env: node: No such file or directory")), \
+                mock.patch.object(WT, "_cnb_user", []):
+            self.assertEqual(WT.cnb_states("org/repo", ["a"]), {})
+        sh("git", "remote", "add", "origin", "https://cnb.cool/org/repo.git", cwd=self.repo.path)
+        with mock.patch.object(WT, "run", return_value=(1, "")), mock.patch.object(WT.shutil, "which", return_value="/x/cnb"), \
+                mock.patch.object(WT, "_cnb_user", []):
+            self.assertEqual(WT.request_states(self.repo.path, ["a"]), {"a": {"state": "unknown", "url": None}})
+
+    def test_pick_state_prefers_open_then_merged(self):
+        self.assertEqual(WT.pick_state([("closed", "c"), ("merged", "m")])["state"], "merged")
+        self.assertEqual(WT.pick_state([("merged", "m"), ("open", "o")])["state"], "open")
+        self.assertEqual(WT.pick_state([])["state"], "none")
+
+
+if __name__ == "__main__":
+    unittest.main()

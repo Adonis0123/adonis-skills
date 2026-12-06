@@ -65,7 +65,7 @@ describe("searchSkills", () => {
   });
 
   it("tolerates one typo in longer Latin words", () => {
-    expect(slugsFor("worktre")).toContain("worktree-tidy");
+    expect(slugsFor("worktre")).toContain("worktree-flow");
     expect(slugsFor("reveiw")).toContain("agentic-review-handoff");
   });
 

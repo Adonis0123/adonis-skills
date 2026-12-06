@@ -35,7 +35,7 @@
 ## Repositories and worktrees (tier B)
 
 - Report per repository: total size, `.git` size, last commit, uncommitted changes, unpushed commits. Repositories untouched for 6+ months with nothing unpushed can be re-cloned later.
-- Worktrees go to worktree-tidy. Many are blocked by ignored files that are not secrets but local generated output (`locales/`, `.lingui/`, `.debug/`); the owner can mark those regenerable in worktree-tidy's config.
+- Worktrees go to worktree-flow. Many are blocked by ignored files that are not secrets but local generated output (`locales/`, `.lingui/`, `.debug/`); the owner can mark those regenerable in worktree-tidy's config.
 - Rendered media in a project (`out/` of a video project) is finished work, tier B, even when git ignores it. Intermediate frames next to it (`out/frames*`, `vframes`) add 3-8 GB per render and are rebuildable once the final video exists; offer them separately from the finished files.
 - Several full clones of one repository (`app`, `app2`, `app3`, ...) each carry their own `node_modules` and build output; ask which clones are still used before suggesting worktrees instead.
 - `node_modules/.cache` holds webpack, babel-loader and Remotion caches (5.5 GB in one old app); `artifacts` reports it with the package that owns it.

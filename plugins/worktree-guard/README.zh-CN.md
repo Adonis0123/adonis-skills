@@ -20,7 +20,7 @@
 
 git 没有在 `git worktree add` 或 `git branch -D` 之前触发的 hook，agent 又最先想到这些命令。Claude Code 还自带 `EnterWorktree` 工具，会在自己的目录建 worktree，也不记 base。规则写在说明文件里，长会话中容易被跳过；拦下并给出指引就跳不过去。
 
-拒绝理由里的 worktree-flow 是作者自己的 worktree 工具，本仓库公开的 [`worktree-tidy`](../../skills/worktree-tidy) 是它的早期版本。你用别的工具的话，就把理由理解成“改用团队的 worktree 工具”，或者停用本插件。
+拒绝理由里的 worktree-flow 是本仓库公开的 [`worktree-flow`](../../skills/worktree-flow) 技能。你用别的工具的话，就把理由理解成“改用团队的 worktree 工具”，或者停用本插件。
 
 ## 怎么做到的
 

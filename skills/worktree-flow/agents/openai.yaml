@@ -1,0 +1,6 @@
+interface:
+  display_name: "Worktree Flow"
+  short_description: "Create worktrees with recorded base, check whether branches landed, sync Orca status, remove stale worktrees safely"
+  default_prompt: "Use $worktree-flow to create a worktree for a new task, check whether a branch has landed, or find stale worktrees and remove only the ones I confirm."
+policy:
+  allow_implicit_invocation: true

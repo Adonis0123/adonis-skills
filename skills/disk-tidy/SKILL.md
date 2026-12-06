@@ -73,7 +73,7 @@ Show A and B as tables with size, what is lost, and the risk, with an A total th
 - **Build output**: `python3 "$TIDY" clean <artifacts.json>` as a dry run, then `--yes`. It deletes only known build-output folder names that git ignores and that no dev or build process uses (editors, shells and agents sitting in a repository root do not count; any process inside the folder itself does), re-checks each just before deletion, and prints the free-space gain.
 - **Caches**: the tool's own cleaner from the hotspots list.
 - **Old versions and leftovers**: list exact targets with sizes, check running binaries (`lsof -p <pid>` for each session) and launcher links, keep current and previous, then delete. Re-run each tool's `--version` afterwards.
-- **Worktrees**: the worktree-tidy skill. Removing worktrees frees less than `du` suggests because `node_modules` is cloned.
+- **Worktrees**: the worktree-flow skill. Removing worktrees frees less than `du` suggests because `node_modules` is cloned.
 - **Apps**: quit check with `pgrep`, then move the `.app` and its own Library folders (Application Support, Containers, Group Containers, Caches, Preferences, Saved Application State, matched by bundle id) to the Trash through Finder: `osascript -e 'tell application "Finder" to delete {POSIX file "<path>", ...}'`. Finder may answer `-15260` (busy); wait a few seconds and retry. Confirm each path is gone.
 - **In-app data** (WeChat, Feishu, WeCom, Chrome site storage): tell the user where the app's storage manager is; do not delete these folders behind the app's back.
 - **The owner's files**: the file-tidy skill, with its Plan and dry run.

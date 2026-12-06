@@ -4,18 +4,19 @@
   "repo": "Adonis0123/adonis-skills",
   "sources": [
     {
-      "source": "Adonis0123/dotagents@1c488e0801f102f142b107204e28d83147e49d70",
+      "source": "Adonis0123/dotagents@b285deaf1d67e035945ad0899a409b3d4b40ced2",
       "dirty": false
     },
     {
-      "source": "Adonis0123/dothermes@79ed4c2485edfc1d525cf3e5900a17580210e45c",
+      "source": "Adonis0123/dothermes@a53a9699aeeb3cc9a3ef5b2c1f11ecbbaaed987f",
       "dirty": false
     }
   ],
   "managed": [
     "skills/agent-dispatch",
     "skills/agent-skill-evaluation",
-    "skills/dev-environment-roi-audit"
+    "skills/dev-environment-roi-audit",
+    "skills/worktree-flow"
   ],
   "files": [
     {
@@ -24,7 +25,7 @@
     },
     {
       "path": "skills/agent-dispatch/SKILL.md",
-      "sha256": "5dfa78ebcbc8c1096492cd76e8238d02499ff067f65ec82d48dfebfd2b65b335"
+      "sha256": "225676cc4485327f98e5eeb8711d68b673bd06e5145fa4ba4d5b282d7d00f376"
     },
     {
       "path": "skills/agent-dispatch/evals/README.md",
@@ -152,7 +153,7 @@
     },
     {
       "path": "skills/agent-dispatch/references/run-board.md",
-      "sha256": "a6555cc6d9d546513123e74a2f6b2f611f529a44c4c3c3743b61c1dcf553700d"
+      "sha256": "243739c74a24281f1c754144fea704d0c88d68d93f2636fc39e5483085d3a79e"
     },
     {
       "path": "skills/agent-dispatch/references/task-spec.md",
@@ -357,6 +358,30 @@
     {
       "path": "skills/dev-environment-roi-audit/scripts/probe_jsonl_schema.py",
       "sha256": "818f05ca1d88fb4b41f8709878c7d831d9f59dd91c8e91142d0eee44d03ff6f9"
+    },
+    {
+      "path": "skills/worktree-flow/SKILL.md",
+      "sha256": "88587eda94c1222560df5557a474ca554b18bb863aaf67360a1d0d3df489fd80"
+    },
+    {
+      "path": "skills/worktree-flow/agents/openai.yaml",
+      "sha256": "f8bcf1e9d7fb51994fdd9847224203cd9919bc360bd431a4c2319644a24411cf"
+    },
+    {
+      "path": "skills/worktree-flow/references/glossary.md",
+      "sha256": "b814263237c565a85a62ffd7e6ef9cef81be93438ceaad33e735005ea6ddab4d"
+    },
+    {
+      "path": "skills/worktree-flow/scripts/notify.zsh",
+      "sha256": "7628c792d3e0a4c903ac1eeeace910063cf20f4e2c645fd524f867d72c8de571"
+    },
+    {
+      "path": "skills/worktree-flow/scripts/test_worktree_flow.py",
+      "sha256": "ddfb7d1fd8d27ae94890aa2beed9dfe80313de7ad09bfbb37901faa15efe7d35"
+    },
+    {
+      "path": "skills/worktree-flow/scripts/worktree_flow.py",
+      "sha256": "676bab9377400bf14c7784d74e18077950e5b4c90fc984505e350400a04382a0"
     }
   ]
 }

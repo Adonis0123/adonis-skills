@@ -527,15 +527,15 @@ skills:
       - "在写代码前拦住不可逆的高危操作，或者把还没想清楚的功能需求先导向方案追问。"
       - "避免简单改动被过度规划，也防止复杂架构或调试任务不经排查就直接硬改。"
 
-  worktree-tidy:
-    displayName: { en: "Worktree Cleanup", zh: "Worktree 清理" }
+  worktree-flow:
+    displayName: { en: "Worktree Flow", zh: "Worktree 全流程" }
     group: git
     tags: [git, docs-and-ops]
-    summary: "Scan repositories for idle Git worktrees, check PR/MR merge status, and remove only clean ones you confirm."
-    summary_zh: "扫描一个或多个仓库里闲置的 Git worktree，结合 PR/MR 状态只清理你确认过的干净目录。"
+    summary: "Open worktrees with a recorded base, check if a branch really landed (squash-aware), sync Orca status, and remove finished work you confirm."
+    summary_zh: "开 worktree 时记下起点分支，按内容判断分支是否真的合入（识别 squash），同步 Orca 看板状态，只删你确认过的已完成工作。"
     use_cases:
-      - "Clean up leftover agent worktrees crowding your Orca sidebar or code folders without losing uncommitted work."
-      - "Check idle days and GitHub, GitLab, or cnb.cool merge state before pruning worktrees and merged branches."
+      - "Answer \"has this branch reached master yet?\" correctly after squash merges, cherry-picks and reverts, instead of guessing from commit hashes."
+      - "Split one feature across several agents with an integration branch, then clean up worktrees and branches without losing unpushed commits."
     use_cases_zh:
-      - "清理并行派活或看 PR 后残留的大量 worktree，释放侧边栏和磁盘目录。"
-      - "结合闲置天数、未提交改动和远端 PR/MR 合并状态，安全删掉已合并的旧工作树。"
+      - "squash、cherry-pick 或 revert 之后，仍能准确回答「这个分支合进 master 了吗」，不靠比对提交号猜。"
+      - "一个需求拆给多个 agent 时用集成分支收拢，做完再清理 worktree 和分支，没推送的提交先存档再删。"
