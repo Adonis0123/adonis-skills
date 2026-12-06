@@ -22,6 +22,13 @@
       "tags": ["hooks", "safety", "rm", "trash", "git"]
     },
     {
+      "name": "worktree-guard",
+      "source": "./plugins/worktree-guard",
+      "description": "Hook plugin: denies raw worktree commands (git worktree add/remove, git branch -D, orca worktree rm) and Claude Code's EnterWorktree tool, and points the agent to the worktree-flow skill.",
+      "category": "safety",
+      "tags": ["hooks", "safety", "git", "worktree"]
+    },
+    {
       "name": "bash-prompt-guard",
       "source": "./plugins/bash-prompt-guard",
       "description": "Hook plugin: denies Bash commands Claude Code's permission check cannot parse, so unattended runs do not stall on a prompt.",

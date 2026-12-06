@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DELETE_GUARD_PROBE,
+  WORKTREE_GUARD_PROBE,
   buildInstallPrompt,
   claudeInstallCommand,
   claudeManageCommands,
@@ -100,6 +101,18 @@ describe("installCheckLine", () => {
       "bash-prompt-guard（仅 Claude）",
     );
     expect(installCheckLine([], "en")).toBe("");
+  });
+
+  it("checks worktree-guard with a worktree that does not exist, and needs python3", () => {
+    const worktreeGuard = [{ name: "worktree-guard", hosts: both }];
+    expect(WORKTREE_GUARD_PROBE).toContain("worktree-guard-probe-missing");
+    expect(installCheckLine(worktreeGuard, "zh")).toBe(
+      `逐项做并报结果：worktree-guard：执行 ${WORKTREE_GUARD_PROBE}，应被拦。`,
+    );
+    expect(installCheckLine(worktreeGuard, "en")).toBe(
+      `Do each check and report: worktree-guard: run ${WORKTREE_GUARD_PROBE}, expect a block.`,
+    );
+    expect(pluginRequirements(worktreeGuard)).toEqual(["python3"]);
   });
 });
 
