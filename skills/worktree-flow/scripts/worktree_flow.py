@@ -12,6 +12,10 @@ Archive ref first.
   scan    prune records of worktrees whose folder is gone, then report every linked worktree
   sync    project Landing states onto Orca's board status, list branches stuck in test, expire archives
   remove  remove the given worktrees after checking each one again (dry run unless --yes)
+  abandon give up unlanded work: archive it under refs/archive/abandoned/, remove the worktree and branch
+  ack-reminder  record a sent `sync --changes-only` reminder as delivered (notify.zsh calls it)
+
+Long-lived branches (the default and trunk branch, main, master, test, ...) are never deleted.
 
 A worktree is Stale when nothing happened in it for --days days (default 7), it has no uncommitted
 changes or non-regenerable ignored files, it is not locked, it is not pinned in a tool (Orca),
@@ -19,12 +23,13 @@ nobody works in it (in-use), and a detached HEAD is reachable from some ref. Onl
 removed by default; explicit --allow-recent also permits a worktree whose only Blocker is recent.
 Removal uses `git worktree remove` without --force.
 
-Python 3.9+, standard library only. Exit code 0 on success, 1 when any requested action failed.
+Python 3.9+, standard library only; git 2.38+. Exit code 0 on success, 1 when any requested action failed.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -45,10 +50,15 @@ LEGACY_NAME = "worktree-tidy"
 PRE_DEFAULT = ("test", "prerelease")
 # Branches that are never one task: skipped by status sync and never reported as stray.
 LONG_LIVED = {"main", "master", "develop", "dev", "staging", "release", "trunk", *PRE_DEFAULT}
+LONG_LIVED_KEPT = "long-lived branch (default, trunk, test or the like); never deleted, kept"
+# `rev-parse --path-format=absolute` needs 2.31, `merge-tree --write-tree` (squash detection) 2.38.
+MIN_GIT = (2, 38)
 FINISHED = ("in-default", "in-parent")
 LANDED_VERDICTS = ("equiv", "noop")
 SLOW = 300  # seconds for history walks in big repositories
 ORCA_DEFAULT_STATUS = "in-progress"
+PRIMARY_ACTIVE_DAYS = 2
+PRIMARY_KEY = "(primary)"
 ORCA_APP_CLI = "/Applications/Orca.app/Contents/Resources/bin/orca"
 CNB_MAX_PAGES = 20
 # Requests updated this long before a branch's newest commit are not looked at.
@@ -115,6 +125,18 @@ def run(cmd: List[str], cwd: Optional[str] = None, timeout: int = 60, both: bool
 
 def git(repo: str, *args: str, timeout: int = 60, both: bool = False) -> Tuple[int, str]:
     return run(["git", "-C", repo, *args], timeout=timeout, both=both)
+
+
+def git_too_old() -> Optional[str]:
+    """An error text when git is older than MIN_GIT; None when new enough or the version is unreadable.
+    Without this, an old git makes every command report "not inside a git repository"."""
+    rc, out = run(["git", "--version"], timeout=20)
+    m = re.search(r"(\d+)\.(\d+)", out) if rc == 0 else None
+    if not m or (int(m.group(1)), int(m.group(2))) >= MIN_GIT:
+        return None
+    need = ".".join(map(str, MIN_GIT))
+    return (f"{NAME} needs git >= {need} (found {out.strip()}): it uses `rev-parse --path-format=absolute` "
+            f"and `merge-tree --write-tree`; upgrade git")
 
 
 # ── configuration and repository discovery ────────────────────────────────────
@@ -323,6 +345,7 @@ def orca_worktrees() -> Dict[str, dict]:
                 "activity": at / 1000 if isinstance(at, (int, float)) else 0.0,
                 "status": w.get("workspaceStatus"),
                 "baseRef": w.get("baseRef"),
+                "main": bool(w.get("isMainWorktree")),
             }
     ps = orca_json(["worktree", "ps", "--limit", "1000"]) or {}
     me = os.environ.get("ORCA_PANE_KEY")
@@ -702,6 +725,11 @@ class RepoCtx:
             return self._tree[target]
 
 
+def long_lived_branch(repo: str, branch: str) -> bool:
+    """RepoCtx.long_lived without the Repository mode lookup (which may ask the host)."""
+    return branch in LONG_LIVED or branch in (default_branch(repo), tool_cfg(repo, "trunk"))
+
+
 def classify(ctx: RepoCtx, target: str, ref: str) -> str:
     """equiv | noop | subject | partial | none | unknown, by confidence (branch_classify):
     equiv   every commit the ref carries has a patch-equivalent on target (merge commits never do)
@@ -843,8 +871,10 @@ def target_name(ref: Optional[str]) -> str:
 
 def branch_saved(ctx: RepoCtx, ref: str) -> bool:
     """Saved (R1): every commit is reachable from default/test/prerelease, a non-`mr/*` remote branch
-    or an Archive ref. CI deletes `mr/*` branches, so they never count."""
-    rc, out = git(ctx.repo, "rev-list", "-n1", ref, "--not", *ctx.saved_refs(),
+    or an Archive ref. CI deletes `mr/*` branches, so they never count. The checked ref itself is left
+    out: a local default/trunk branch must not vouch for its own commits."""
+    others = [r for r in ctx.saved_refs() if r != ref]
+    rc, out = git(ctx.repo, "rev-list", "-n1", ref, "--not", *others,
                   "--exclude=*/mr/*", "--remotes", "--glob=refs/archive/*", timeout=SLOW)
     return rc == 0 and not out.strip()
 
@@ -1279,13 +1309,16 @@ def remove(paths: List[str], days: int, delete_branch: bool, use_orca: bool, yes
         if not info["removable"] and not (allow_recent and info["blockers"] == ["recent"]):
             res["error"] = "not removable: " + ", ".join(info["blockers"])
             continue
-        land = None
+        land, keep = None, None
         if delete_branch and info["branch"]:
-            since = info["commitTime"] - REQUEST_SLACK_DAYS * 86400 if info.get("commitTime") else 0
-            res["request"] = branch_requests(repo, [info["branch"]], since)[info["branch"]]["state"]
             ctx = RepoCtx(repo, write=yes)
-            land = landing(ctx, info["branch"], True) if ctx.target else None
-            res["landing"] = land["state"] if land else "unknown"
+            if ctx.long_lived(info["branch"]):
+                keep = res["branchError"] = LONG_LIVED_KEPT
+            else:
+                since = info["commitTime"] - REQUEST_SLACK_DAYS * 86400 if info.get("commitTime") else 0
+                res["request"] = branch_requests(repo, [info["branch"]], since)[info["branch"]]["state"]
+                land = landing(ctx, info["branch"], True) if ctx.target else None
+                res["landing"] = land["state"] if land else "unknown"
         if not yes:
             if cwds is None:
                 res["warning"] = PROCESSES_UNKNOWN + "; --yes will refuse"
@@ -1307,6 +1340,16 @@ def remove(paths: List[str], days: int, delete_branch: bool, use_orca: bool, yes
         if cwd_inside(path, live_cwds):
             res["error"] = "not removable: in-use"
             continue
+        # A lock, an Orca pin or a live terminal can also appear during the lookups: assess again with
+        # fresh worktree and Orca facts, by the same rule as above.
+        fresh = next((w for w in list_worktrees(repo) if os.path.realpath(w["path"]) == os.path.realpath(path)), None)
+        again = assess(fresh, orca_worktrees() if use_orca else {}, time.time(), days, live_cwds) if fresh else None
+        if again is None:
+            res["error"] = "not a linked worktree"
+            continue
+        if not again["removable"] and not (allow_recent and again["blockers"] == ["recent"]):
+            res["error"] = "not removable: " + ", ".join(again["blockers"])
+            continue
         rc, out = git(repo, "worktree", "remove", path)
         if rc != 0:
             res["error"] = out.strip() or "git worktree remove failed"
@@ -1314,7 +1357,7 @@ def remove(paths: List[str], days: int, delete_branch: bool, use_orca: bool, yes
         res["removed"] = True
         if land is not None:
             delete_finished_branch(repo, info["branch"], res)
-        elif delete_branch and info["branch"]:
+        elif delete_branch and info["branch"] and not keep:
             res["branchError"] = "landing unknown (no default branch); kept"
         prune(repo)
     return {"dryRun": not yes, "results": results, "warnings": list(ORCA_ERRORS),
@@ -1325,6 +1368,9 @@ def delete_finished_branch(repo: str, branch: str, res: dict) -> None:
     """Delete a branch only when a fresh check still finds it in-default or in-parent; archive it
     first when its commits are not Saved, and keep it if the archive cannot be written."""
     ctx = RepoCtx(repo)
+    if ctx.long_lived(branch):
+        res["branchError"] = LONG_LIVED_KEPT
+        return
     land = landing(ctx, branch, False) if ctx.target else {"state": "unknown", "saved": False}
     if land["state"] not in FINISHED:
         res["branchError"] = f"branch is {land['state']}, not in-default or in-parent; kept"
@@ -1360,11 +1406,14 @@ def remove_branches(repo_arg: Optional[str], branches: List[str], yes: bool) -> 
         if not ref_exists(repo, "refs/heads/" + b):
             res["error"] = f"no local branch {b}"
             continue
+        ctx = RepoCtx(repo, write=yes)
+        if ctx.long_lived(b):  # before landing(), which would pin branch.<b>.landed
+            res["error"] = LONG_LIVED_KEPT
+            continue
         holder = worktree_branches(repo).get(b)
         if holder:
             res["error"] = f"branch has a worktree at {holder}; remove it by path (remove <path> --delete-branch)"
             continue
-        ctx = RepoCtx(repo, write=yes)
         land = landing(ctx, b, False) if ctx.target else {"state": "unknown", "saved": False}
         res["landing"] = land["state"]
         if land["state"] not in FINISHED:
@@ -1440,6 +1489,9 @@ def abandon(targets: List[str], repo_arg: Optional[str], include_dirty: bool, us
         if not branch or not ref_exists(repo, "refs/heads/" + branch):
             res["error"] = "no branch to abandon (detached HEAD or missing branch)"
             continue
+        if long_lived_branch(repo, branch):
+            res["error"] = "not abandoned: " + LONG_LIVED_KEPT
+            continue
         if match and match.get("main"):
             res["error"] = "the branch is checked out in the main worktree; switch it there first"
             continue
@@ -1487,10 +1539,13 @@ def abandon(targets: List[str], repo_arg: Optional[str], include_dirty: bool, us
             continue
         force = []
         if path and os.path.isdir(path):
-            dirty, _ = dirty_paths(path) or (["?"], [])
-            if dirty and not include_dirty:
+            # Same re-check as remove(): unreadable or new ignored files refuse, since --force would
+            # delete ignored files and the snapshot does not hold them.
+            status = dirty_paths(path)
+            if status is None or status[1] or (status[0] and not include_dirty):
                 res["error"] = "not abandoned: changed since it was checked"
                 continue
+            dirty = status[0]
             if dirty:
                 snap, err = snapshot_changes(path)
                 if err or not snap:
@@ -1779,10 +1834,36 @@ def sync(repos: List[str], dry_run: bool, fetch: bool, overdue_days: int, archiv
                     "states": {s: sum(1 for d in lands.values() if d["state"] == s)
                                for s in sorted({d["state"] for d in lands.values()})},
                     "status": statuses, "baseImported": imported, "overdue": overdue, "archives": archives})
+    primaries = sync_primaries(orca, state, dry_run, now) if use_orca and orca_cli() else []
     if not dry_run and use_orca:
         save_state(state)
     return {"generatedAt": int(now), "dryRun": dry_run, "overdueDays": overdue_days,
-            "archiveDays": archive_days, "orca": bool(use_orca and orca_cli()), "repos": out}
+            "archiveDays": archive_days, "orca": bool(use_orca and orca_cli()), "repos": out,
+            "primaries": primaries}
+
+
+def primary_status(row: dict, last_write: float, now: float) -> str:
+    """Main worktrees are repo homes, not tasks: in-progress only while someone works there (live
+    terminal, working agent, or Orca activity in the last PRIMARY_ACTIVE_DAYS), else todo. Activity
+    within a minute of our own status write is ignored in case Orca counts the write as activity."""
+    activity = row.get("activity") or 0.0
+    if last_write and activity <= last_write + 60:
+        activity = 0.0
+    busy = row.get("live") or row.get("working") or (activity and now - activity < PRIMARY_ACTIVE_DAYS * 86400)
+    return "in-progress" if busy else "todo"
+
+
+def sync_primaries(orca: Dict[str, dict], state: dict, dry_run: bool, now: float) -> List[dict]:
+    """Board status for every main worktree Orca lists, inside or outside the scanned roots; a status
+    the user set by hand is kept, as for linked worktrees."""
+    rows = []
+    for path, row in sorted(orca.items()):
+        if not row.get("main"):
+            continue
+        mine = state.get(path) if isinstance(state.get(path), dict) else None
+        last_write = mine.get("at", 0) if mine and mine.get("branch") == PRIMARY_KEY else 0
+        rows.append(sync_status(None, path, PRIMARY_KEY, primary_status(row, last_write, now), orca, state, dry_run))
+    return rows
 
 
 def reminder_text(result: dict) -> str:
@@ -1802,16 +1883,47 @@ def reminder_text(result: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def reminder_digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def only_if_changed(result: dict, reminder: str, save: bool) -> str:
-    """Empty reminder when the overdue set equals the last one reported; the user asked not to get the same list daily."""
+    """Empty reminder when the overdue set equals the last one delivered; the user asked not to get
+    the same list daily. A new set is only recorded as pending: ack_reminder() marks it delivered after
+    notify.zsh sent it, so a failed send comes back on the next run. An empty set has nothing to send
+    and counts as delivered at once, so a branch that becomes overdue again is reported again."""
     current = sorted(f"{r['path']}::{o['branch']}" for r in result["repos"] for o in r["overdue"])
     state = load_state()
+    before = dict(state)
     if state.get("overdueReported") == current:
-        return ""
-    if save:
+        reminder = ""
+        state.pop("overduePending", None)
+    elif not current:
         state["overdueReported"] = current
+        state.pop("overduePending", None)
+    else:
+        state["overduePending"] = {"overdue": current, "digest": reminder_digest(reminder)}
+    if save and state != before:
         save_state(state)
     return reminder
+
+
+def ack_reminder(report: str) -> dict:
+    """Record the pending overdue set as delivered, but only when the report file holds exactly the
+    text `sync --changes-only` wrote for it (another report must not acknowledge it)."""
+    path = Path(report).expanduser()
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as e:
+        return {"acked": False, "report": str(path), "error": f"cannot read the report: {e}"}
+    state = load_state()
+    pending = state.get("overduePending")
+    if not isinstance(pending, dict) or pending.get("digest") != reminder_digest(text):
+        return {"acked": False, "report": str(path), "note": "no pending reminder matches this report"}
+    state["overdueReported"] = pending.get("overdue") or []
+    del state["overduePending"]
+    save_state(state)
+    return {"acked": True, "report": str(path), "overdue": state["overdueReported"]}
 
 
 # ── command line ──────────────────────────────────────────────────────────────
@@ -1905,13 +2017,18 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("sync", help="Orca status sync, test reminders, archive expiry")
     c.add_argument("--root", action="append", default=[], help="first-level repos under this folder")
     c.add_argument("--repo", action="append", default=[], help="this repository")
-    c.add_argument("--dry-run", action="store_true", help="fetch, write and delete nothing; show what would change")
+    c.add_argument("--dry-run", action="store_true",
+                   help="fetch, change and delete nothing (no ref, git config, Orca status or state file); "
+                        "show what would change. A --report file you name is still written")
     c.add_argument("--no-fetch", action="store_true", help="skip the targeted fetch")
     c.add_argument("--report", help="write a short plain-text reminder here (empty when nothing is overdue)")
     c.add_argument("--overdue-days", type=int, default=7, help="days in test before a branch is listed (default 7)")
     c.add_argument("--archive-days", type=int, default=30, help="days before an Archive ref may expire (default 30)")
     c.add_argument("--changes-only", action="store_true",
-                   help="leave the reminder empty when the overdue list is the same as the last one sent")
+                   help="leave the reminder empty when the overdue list is the same as the last one sent "
+                        "(sent = acknowledged by ack-reminder, which notify.zsh runs after a successful send)")
+    k = sub.add_parser("ack-reminder", help="record a sent `sync --changes-only` reminder as delivered")
+    k.add_argument("--report", required=True, help="the report file that was just sent")
     r = sub.add_parser("remove", help="remove Stale worktrees (dry run unless --yes)")
     r.add_argument("paths", nargs="*", help="worktree folders")
     r.add_argument("--branch", nargs="+", default=[], metavar="BRANCH",
@@ -1946,6 +2063,14 @@ def emit(args, data: dict, text: str) -> None:
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "ack-reminder":  # touches only the state file; no git needed
+        res = ack_reminder(args.report)
+        emit(args, res, res.get("error") or ("acknowledged: " + ", ".join(res["overdue"]) if res["acked"] else res["note"]))
+        return 1 if res.get("error") else 0
+    too_old = git_too_old()
+    if too_old:
+        print(too_old, file=sys.stderr)
+        return 1
     cfg = load_config(args.config)
     add_regenerable(cfg.get("regenerable", []))
     owner = cfg.get("owner")
@@ -1954,8 +2079,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     use_orca = not args.no_orca and cfg.get("orca", True) is not False
     if args.command == "new":
         res = new_worktree(args.repo, args.branch, args.parent, args.base, args.display_name, use_orca)
+        origin = f"from {res['base']}" if res.get("base") else "existing branch, no base recorded"
         text = f"FAILED  {res['error']}" if res.get("error") else \
-            f"created  {res['path']}  ({args.branch} from {res['base']})" + "".join("\n  warning: " + w for w in res["warnings"])
+            f"created  {res['path']}  ({args.branch}, {origin})" + "".join("\n  warning: " + w for w in res["warnings"])
         emit(args, res, text)
         return 1 if res.get("error") else 0
     if args.command == "ready":
@@ -2010,10 +2136,15 @@ def main(argv: Optional[List[str]] = None) -> int:
             for key in ("removed", "wouldRemove"):
                 for ref in a.get(key, []):
                     lines.append(f"  archive {key}  {ref}")
+        moved = [row for row in res.get("primaries", []) if row["action"] not in ("unchanged", "left")]
+        for row in moved:
+            lines.append(f"  orca {row['action']:<12} primary {row['path']}  {row['from']} -> {row['to']}")
         if res["dryRun"]:
-            lines.append("dry run: nothing fetched, written or deleted")
+            lines.append("dry run: nothing fetched, changed or deleted"
+                         + ("; the --report file was still written" if args.report else ""))
         emit(args, res, "\n".join(lines))
-        return 0 if not any(row.get("error") for r in res["repos"] for row in r["status"]) else 1
+        rows = [row for r in res["repos"] for row in r["status"]] + res.get("primaries", [])
+        return 0 if not any(row.get("error") for row in rows) else 1
     if args.command == "abandon":
         res = abandon(args.targets, args.repo, args.include_dirty, use_orca, args.yes)
         lines = []
@@ -2051,6 +2182,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             elif result["dryRun"]:
                 tail = " (and its branch)" if r.get("wouldDeleteBranch") else ""
                 tail += ", archiving it first" if r.get("wouldArchive") else ""
+                tail += f"; {r['branchError']}" if r.get("branchError") else ""
                 print(f"would remove  {r['path']}{tail}")
             else:
                 tail = f"; branch {r['branch']} deleted" if r["branchDeleted"] else ""

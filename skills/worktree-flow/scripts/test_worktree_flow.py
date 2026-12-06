@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -757,15 +758,46 @@ class SyncTests(Base):
         state = json.loads((self.base / "state" / "worktree-flow" / "orca-status.json").read_text())
         self.assertEqual(state[os.path.realpath(wt)]["status"], "completed")
 
+    def ack(self, text):
+        report = self.base / "report.txt"
+        report.write_text(text, encoding="utf-8")
+        return WT.ack_reminder(str(report))
+
     def test_changes_only_reminder_is_sent_once_per_overdue_set(self):
         res = {"repos": [{"path": "/r", "overdue": [{"branch": "feat/a", "days": 9, "exact": True}]}], "overdueDays": 7}
         text = WT.reminder_text(res)
         self.assertTrue(text)
         self.assertEqual(WT.only_if_changed(res, text, save=True), text)
+        self.assertTrue(self.ack(text)["acked"])
         self.assertEqual(WT.only_if_changed(res, text, save=True), "")
         res["repos"][0]["overdue"].append({"branch": "feat/b", "days": 8, "exact": True})
         self.assertEqual(WT.only_if_changed(res, WT.reminder_text(res), save=False), WT.reminder_text(res))
         self.assertEqual(WT.only_if_changed(res, WT.reminder_text(res), save=True), WT.reminder_text(res))
+
+    def test_failed_send_keeps_the_reminder_for_the_next_run(self):
+        res = {"repos": [{"path": "/r", "overdue": [{"branch": "feat/a", "days": 9, "exact": True}]}], "overdueDays": 7}
+        text = WT.reminder_text(res)
+        self.assertEqual(WT.only_if_changed(res, text, save=True), text)
+        # notify.zsh failed, so nothing acknowledged it: the same list must come back.
+        self.assertEqual(WT.only_if_changed(res, text, save=True), text)
+        self.assertFalse(self.ack("some other text\n")["acked"])  # only the pending report's text counts
+        self.assertEqual(WT.only_if_changed(res, text, save=True), text)
+        self.assertTrue(self.ack(text)["acked"])
+        self.assertEqual(WT.only_if_changed(res, text, save=True), "")
+        # The list empties (nothing to send), then the same branch is overdue again: remind again.
+        empty = {"repos": [{"path": "/r", "overdue": []}], "overdueDays": 7}
+        self.assertEqual(WT.only_if_changed(empty, WT.reminder_text(empty), save=True), "")
+        self.assertEqual(WT.only_if_changed(res, text, save=True), text)
+
+    def test_dry_run_with_report_names_the_report_in_its_output(self):
+        report = self.base / "dry-report.txt"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = WT.main(["--no-orca", "sync", "--repo", self.repo.path, "--dry-run", "--report", str(report)])
+        self.assertEqual(rc, 0, out.getvalue())
+        self.assertTrue(report.exists())
+        self.assertIn("--report file was still written", out.getvalue())
+        self.assertFalse((self.base / "state").exists())
 
     def test_dry_run_writes_nothing_and_report_lists_overdue(self):
         sh("git", "branch", "test", cwd=self.repo.path)
@@ -786,6 +818,41 @@ class SyncTests(Base):
         self.assertIn("feat/slow  已在 test 30 天", WT.reminder_text(res))
         self.assertFalse((self.base / "state").exists())
         self.assertIsNone(WT.cfg_get(self.repo.path, "worktree-flow.mode"))
+
+
+class PrimaryStatusTests(Base):
+    def test_primary_worktree_status_follows_activity_and_keeps_user_edits(self):
+        home = os.path.realpath(self.repo.path)
+        orca = {"status": "in-progress", "main": True, "activity": 0.0, "live": 0, "working": 0}
+        writes = []
+
+        def fake_set(path, status):
+            writes.append((path, status))
+            orca["status"] = status
+
+        def run_sync():
+            with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), \
+                    mock.patch.object(WT, "orca_worktrees", side_effect=lambda: {home: dict(orca)}), \
+                    mock.patch.object(WT, "orca_set_status", side_effect=fake_set):
+                res = WT.sync([self.repo.path], dry_run=False, fetch=False, overdue_days=7, archive_days=30, use_orca=True)
+            return [r for r in res["primaries"] if r["path"] == home][0]
+
+        row = run_sync()  # idle home: moved out of in-progress
+        self.assertEqual((row["action"], row["to"]), ("written", "todo"))
+        orca["live"] = 1  # an agent opens a terminal there
+        row = run_sync()
+        self.assertEqual((row["action"], row["to"]), ("written", "in-progress"))
+        orca["live"] = 0
+        orca["status"] = "in-review"  # the user moves the card by hand
+        row = run_sync()
+        self.assertEqual(row["action"], "user-edited")
+        self.assertEqual([s for _, s in writes], ["todo", "in-progress"])
+
+    def test_activity_right_after_our_own_write_is_not_counted(self):
+        now = 1_000_000.0
+        self.assertEqual(WT.primary_status({"activity": now - 3600}, 0, now), "in-progress")
+        self.assertEqual(WT.primary_status({"activity": now - 3600}, now - 3610, now), "todo")
+        self.assertEqual(WT.primary_status({"activity": now - 3 * 86400}, 0, now), "todo")
 
 
 class RoundThreeTests(Base):
@@ -824,9 +891,9 @@ class RoundThreeTests(Base):
         with mock.patch.object(WT, "orca_cli", return_value=None):
             self.assertEqual(self.scan(use_orca=True)["warnings"], [])  # Orca not installed: nothing to warn
 
-    def test_notify_reads_only_stdout_of_the_real_send(self):
+    def notify(self, report, sent_ok=True, *flags):
         stub_dir = self.base / "stub"
-        stub_dir.mkdir()
+        stub_dir.mkdir(exist_ok=True)
         stub = stub_dir / "lark-cli"
         stub.write_text("""#!/bin/zsh
 if [ "$1" = auth ]; then echo '{"identities":{"user":{"openId":"ou_test"}}}'; exit 0; fi
@@ -836,16 +903,35 @@ for a in "$@"; do
   fi
 done
 echo "notice: a newer lark-cli is available" >&2
-echo '{"ok":true}'
-""")
+""" + ("echo '{\"ok\":true}'\n" if sent_ok else "echo '{\"ok\":false,\"code\":99991663}'\nexit 1\n"))
         stub.chmod(0o755)
+        env = {**os.environ, "PATH": f"{stub_dir}:/usr/bin:/bin", "HOME": str(self.base)}
+        return subprocess.run(["/bin/zsh", str(SCRIPT.parent / "notify.zsh"), *flags, str(report)],
+                              capture_output=True, text=True, env=env)
+
+    def test_notify_reads_only_stdout_of_the_real_send(self):
         report = self.base / "report.txt"
         report.write_text("worktree-flow: 1 branch\n")
-        env = {**os.environ, "PATH": f"{stub_dir}:/usr/bin:/bin", "HOME": str(self.base)}
-        proc = subprocess.run(["/bin/zsh", str(SCRIPT.parent / "notify.zsh"), str(report)],
-                              capture_output=True, text=True, env=env)
+        proc = self.notify(report)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("sent to self", proc.stdout)
+
+    def test_notify_acknowledges_the_reminder_only_after_a_real_send(self):
+        res = {"repos": [{"path": "/r", "overdue": [{"branch": "feat/a", "days": 9, "exact": True}]}], "overdueDays": 7}
+        text = WT.reminder_text(res)
+        report = self.base / "report.txt"
+        report.write_text(WT.only_if_changed(res, text, save=True), encoding="utf-8")
+        for flags, sent_ok in (((), False), (("--dry-run",), True)):
+            with self.subTest(flags=flags, sent_ok=sent_ok):
+                proc = self.notify(report, sent_ok, *flags)
+                self.assertEqual(proc.returncode, 0 if flags else 1, proc.stdout + proc.stderr)
+                self.assertNotIn("overdueReported", WT.load_state())
+                self.assertEqual(WT.only_if_changed(res, text, save=True), text)  # still due tomorrow
+        proc = self.notify(report)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(WT.load_state().get("overdueReported"), ["/r::feat/a"])
+        self.assertNotIn("overduePending", WT.load_state())
+        self.assertEqual(WT.only_if_changed(res, text, save=True), "")
 
 
 class ExistingBranchAndAbandonTests(Base):
@@ -1137,6 +1223,124 @@ class DiscoveryAndHostTests(Base):
         self.assertEqual(WT.pick_state([("closed", "c"), ("merged", "m")])["state"], "merged")
         self.assertEqual(WT.pick_state([("merged", "m"), ("open", "o")])["state"], "open")
         self.assertEqual(WT.pick_state([])["state"], "none")
+
+
+class RoundFourTests(Base):
+    def test_long_lived_branch_is_never_deleted_and_never_saves_itself(self):
+        sh("git", "config", "worktree-flow.mode", "trunk", cwd=self.repo.path)
+        self.repo.commit(self.repo.path, "only-main.txt", msg="only on main")  # on no other ref
+        sh("git", "checkout", "-q", "--detach", cwd=self.repo.path)
+        self.assertFalse(WT.landing(WT.RepoCtx(self.repo.path), "main", False)["saved"])
+        res = WT.remove_branches(self.repo.path, ["main"], yes=True)["results"][0]
+        self.assertIn("long-lived", res["error"])
+        self.assertTrue(WT.ref_exists(self.repo.path, "refs/heads/main"))
+        res = WT.abandon(["main"], self.repo.path, include_dirty=False, use_orca=False, yes=True)["results"][0]
+        self.assertIn("long-lived", res["error"])
+        self.assertTrue(WT.ref_exists(self.repo.path, "refs/heads/main"))
+        wt = str(self.base / "trunk-wt")
+        sh("git", "worktree", "add", "-q", wt, "main", cwd=self.repo.path)
+        Repo.age(wt)
+        dry = WT.remove([wt], 7, delete_branch=True, use_orca=False, yes=False)["results"][0]
+        self.assertFalse(dry["wouldDeleteBranch"])
+        res = WT.remove([wt], 7, delete_branch=True, use_orca=False, yes=True)["results"][0]
+        self.assertTrue(res["removed"], res)
+        self.assertFalse(res["branchDeleted"])
+        self.assertIn("long-lived", res["branchError"])
+        self.assertTrue(WT.ref_exists(self.repo.path, "refs/heads/main"))
+        kept = {}
+        WT.delete_finished_branch(self.repo.path, "main", kept)  # the last guard on its own
+        self.assertIn("long-lived", kept["branchError"])
+        self.assertTrue(WT.ref_exists(self.repo.path, "refs/heads/main"))
+
+    def test_abandon_rechecks_ignored_and_unreadable_right_before_forcing(self):
+        Path(self.repo.path, ".git", "info", "exclude").write_text(".env\n")
+        for late in ("ignored", "unreadable"):
+            with self.subTest(late=late):
+                wt = self.repo.worktree("feat/late-" + late)
+                self.repo.commit(wt, late + ".txt")
+                calls, real_dirty = [], WT.dirty_paths
+                late_status = []
+
+                def cwds():
+                    calls.append(1)
+                    if len(calls) == 2:  # abandon's own re-check, after its first status read
+                        if late == "ignored":
+                            Path(wt, ".env").write_text("SECRET")
+                        else:
+                            late_status.append(None)
+                    return []
+
+                def dirty(path):
+                    return None if late_status else real_dirty(path)
+
+                with mock.patch.object(WT, "process_cwds", side_effect=cwds), \
+                        mock.patch.object(WT, "dirty_paths", side_effect=dirty):
+                    res = WT.abandon([wt], None, include_dirty=True, use_orca=False, yes=True)["results"][0]
+                self.assertEqual(res.get("error"), "not abandoned: changed since it was checked")
+                self.assertFalse(res["removed"])
+                self.assertTrue(Path(wt).is_dir())
+                if late == "ignored":
+                    self.assertEqual(Path(wt, ".env").read_text(), "SECRET")
+                self.assertTrue(WT.ref_exists(self.repo.path, "refs/heads/feat/late-" + late))
+
+    @staticmethod
+    def merged(repo, branches, since=0):
+        return {b: {"state": "merged", "url": None} for b in branches}
+
+    def test_remove_rechecks_locked_right_before_deleting(self):
+        wt = self.repo.worktree("late-lock")
+
+        def lock(repo, branches, since=0):
+            sh("git", "worktree", "lock", wt, cwd=self.repo.path)
+            return self.merged(repo, branches)
+
+        with mock.patch.object(WT, "request_states", side_effect=lock):
+            res = WT.remove([wt], 7, delete_branch=True, use_orca=False, yes=True)["results"][0]
+        # git itself refuses a locked worktree too; the script's own re-check must refuse first.
+        self.assertEqual(res.get("error"), "not removable: locked")
+        self.assertTrue(Path(wt).is_dir())
+
+    def test_remove_rechecks_orca_pin_and_live_terminal_right_before_deleting(self):
+        for key, value, blocker in (("pinned", True, "pinned"), ("live", 1, "in-use")):
+            with self.subTest(key=key):
+                wt = self.repo.worktree("late-" + key)
+                orca = {os.path.realpath(wt): {"pinned": False, "activity": 0.0}}
+
+                def late(repo, branches, since=0):
+                    orca[os.path.realpath(wt)][key] = value
+                    return self.merged(repo, branches)
+
+                with mock.patch.object(WT, "request_states", side_effect=late), \
+                        mock.patch.object(WT, "orca_worktrees", side_effect=lambda: {k: dict(v) for k, v in orca.items()}):
+                    res = WT.remove([wt], 7, delete_branch=True, use_orca=True, yes=True)["results"][0]
+                self.assertEqual(res.get("error"), "not removable: " + blocker)
+                self.assertFalse(res["removed"])
+                self.assertTrue(Path(wt).is_dir())
+
+    def test_old_git_is_reported_as_a_version_problem(self):
+        self.assertIsNone(WT.git_too_old())  # the git running these tests
+        with mock.patch.object(WT, "run", return_value=(0, "git version 2.30.1\n")):
+            self.assertIn("2.38", WT.git_too_old())
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                rc = WT.main(["--no-orca", "scan", "--repo", self.repo.path])
+        self.assertEqual(rc, 1)
+        self.assertIn("git >= 2.38", err.getvalue())
+        self.assertIn("2.30.1", err.getvalue())
+        with mock.patch.object(WT, "run", return_value=(0, "git version (unparsable)\n")):
+            self.assertIsNone(WT.git_too_old())  # unknown is not refused
+
+    def test_new_on_existing_branch_prints_no_none_and_docstring_lists_every_command(self):
+        sh("git", "branch", "feat/old", cwd=self.repo.path)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = WT.main(["--no-orca", "new", "feat/old", "--repo", self.repo.path])
+        self.assertEqual(rc, 0, out.getvalue())
+        self.assertNotIn("None", out.getvalue())
+        self.assertIn("existing branch, no base recorded", out.getvalue())
+        commands = WT.build_parser()._subparsers._group_actions[0].choices
+        for name in commands:
+            self.assertRegex(WT.__doc__, r"(?m)^  " + re.escape(name) + r"\s", name)
 
 
 if __name__ == "__main__":

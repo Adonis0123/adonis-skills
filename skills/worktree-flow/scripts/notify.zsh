@@ -6,9 +6,11 @@
 # There is no option or environment variable to send to anyone else; if that id cannot be
 # resolved, or lark-cli's dry-run does not confirm receive_id == the logged-in user, nothing is sent.
 # An empty report (nothing overdue) sends nothing and exits 0.
+# After a successful send it runs `worktree_flow.py ack-reminder --report <file>`, so a
+# `sync --changes-only` list counts as sent only once it really was (a failed send is retried).
 set -u
 
-usage() { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
 
 dry=0
 while [ $# -gt 0 ]; do
@@ -108,6 +110,10 @@ try:
 except Exception: print("0")')"
 if [ "$ok" = "1" ]; then
   echo "sent to self ($masked) as $as"
+  flow="$(cd "$(dirname "$0")" && pwd)/worktree_flow.py"
+  if ! python3 -I "$flow" ack-reminder --report "$report" >/dev/null; then
+    echo "notify: sent, but could not record it as sent; the same reminder may come again" >&2
+  fi
 else
   echo "notify: send failed; lark-cli said:" >&2
   printf '%s\n%s\n' "$out" "$err" | sed -E 's/ou_[A-Za-z0-9]+/ou_***/g' | head -20 >&2

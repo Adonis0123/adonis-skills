@@ -11,13 +11,13 @@ metadata:
 
 Keep the number of git worktrees down without losing work. Read [references/glossary.md](references/glossary.md) first and use its terms in reports.
 
-`FLOW=<this skill's directory>/scripts/worktree_flow.py` is the engine (Python 3.9+, standard library only). It decides from facts; you show the report, the user chooses, the script removes and checks again before each removal. It is the only way to delete worktrees and branches.
+`FLOW=<this skill's directory>/scripts/worktree_flow.py` is the engine (Python 3.9+, standard library only; git 2.38+, older git is refused with a version error). It decides from facts; you show the report, the user chooses, the script removes and checks again before each removal. It is the only way to delete worktrees and branches.
 
 ## Hard rules
 
 - Remove only what the script reports as `removable`, and only after the user confirms the list. Exception: the user may explicitly choose hand-removal of a worktree whose `blockers` is exactly `["recent"]`; pass `--allow-recent` only for those paths. This bypasses only the idle threshold, never any other Blocker (`in-use` included), alone or combined with `recent`. The script still re-assesses blockers and checks dirty and non-regenerable ignored files immediately before removal. `remove` without `--yes` is a dry run; pass `--yes` only after confirmation.
 - Never use `git worktree remove --force`, `rm -rf` on a worktree, `git branch -D` yourself, or a tool's own delete command (Orca's `worktree rm` also deletes branches). The script uses plain `git worktree remove`; tools such as Orca drop the worktree from their sidebar on their next scan.
-- Removing a worktree keeps its branch. Pass `--delete-branch` only when the user asked for it; the script deletes a branch only when its Landing state is `in-default` or `in-parent` (never on a merged Request alone) and checks this again right before deleting. A branch whose commits are not Saved gets an Archive ref (`refs/archive/<date>/<branch>-<sha>`) first; if that cannot be written the branch is kept.
+- Removing a worktree keeps its branch. Pass `--delete-branch` only when the user asked for it; the script deletes a branch only when its Landing state is `in-default` or `in-parent` (never on a merged Request alone) and checks this again right before deleting. A branch whose commits are not Saved gets an Archive ref (`refs/archive/<date>/<branch>-<sha>`) first; if that cannot be written the branch is kept. Long-lived branches (the default and trunk branch, `main`, `master`, `test`, `prerelease`, ...) are never deleted: `remove --branch` and `abandon` refuse them, and `remove <path> --delete-branch` removes the worktree but keeps the branch with `branchError`.
 - "Is it merged?" is answered only with `landed`, never by guessing from commit ancestry: squash and cherry-pick change SHAs.
 - Non-regenerable ignored files block removal (`ignored`), because plain `git worktree remove` can silently delete ignored files. Never discard them to make a worktree removable.
 - Never commit, stash or discard changes to make a worktree removable. A `dirty` worktree is reported for the user to handle.
@@ -60,7 +60,7 @@ python3 "$FLOW" sync --root ~/work --root ~/coding --report /tmp/worktree-flow.t
 zsh <this skill's directory>/scripts/notify.zsh /tmp/worktree-flow.txt   # Feishu DM to yourself; empty report sends nothing
 ```
 
-`sync` fetches default/test/prerelease, maps Landing states onto Orca's board status (`in-progress` → in-progress; `in-test`, an open Request, or trunk `ready` → in-review; `in-default`/`in-parent` → completed), lists branches in test longer than `--overdue-days` (7), and removes Archive refs older than `--archive-days` (30) only if their commit is still Landed in the default branch; only refs shaped `refs/archive/<YYYY-MM-DD>/<branch>-<sha>` are considered, so `refs/archive/abandoned/...` and other tools' refs (e.g. `refs/archive/clone3/...`) are never touched (archives carry no parent, so a Sub-branch's archive waits until its Integration branch lands there). It skips main worktrees and long-lived branches, never touches unread, and does not overwrite a status the user changed by hand (last written values live in `$XDG_STATE_HOME/worktree-flow/orca-status.json`). `--dry-run` fetches, writes and deletes nothing; `--no-fetch` skips only the fetch. Run it after a delivery merges into test or master. `notify.zsh --dry-run` shows the recipient without sending. notify.zsh needs lark-cli (tested with 1.0.100) and refuses to send unless the stdout of `lark-cli im +messages-send --dry-run` holds `data.api[0].body.receive_id` equal to `data.context.user_open_id`.
+`sync` fetches default/test/prerelease, maps Landing states onto Orca's board status (`in-progress` → in-progress; `in-test`, an open Request, or trunk `ready` → in-review; `in-default`/`in-parent` → completed), lists branches in test longer than `--overdue-days` (7), and removes Archive refs older than `--archive-days` (30) only if their commit is still Landed in the default branch; only refs shaped `refs/archive/<YYYY-MM-DD>/<branch>-<sha>` are considered, so `refs/archive/abandoned/...` and other tools' refs (e.g. `refs/archive/clone3/...`) are never touched (archives carry no parent, so a Sub-branch's archive waits until its Integration branch lands there). Main worktrees (every one Orca lists, in or outside the roots) are repo homes, not tasks: in-progress while a live terminal, a working agent or Orca activity in the last 2 days shows someone there (activity within a minute after sync's own write is ignored), else todo. It skips long-lived branches, never touches unread, and does not overwrite a status the user changed by hand (last written values live in `$XDG_STATE_HOME/worktree-flow/orca-status.json`). `--dry-run` fetches, changes and deletes nothing (no ref, git config, Orca status or state file), but still writes the `--report` file you name; `--no-fetch` skips only the fetch. With `--changes-only` a new overdue list is only recorded as pending; notify.zsh runs `worktree_flow.py ack-reminder --report <file>` after a successful send, which marks it sent (only if the file holds exactly the text sync wrote). A failed send therefore leaves the list pending and the next run reports it again; an empty list counts as sent at once. Run it after a delivery merges into test or master. `notify.zsh --dry-run` shows the recipient without sending. notify.zsh needs lark-cli (tested with 1.0.100) and refuses to send unless the stdout of `lark-cli im +messages-send --dry-run` holds `data.api[0].body.receive_id` equal to `data.context.user_open_id`.
 
 ## Workflow
 
@@ -94,7 +94,7 @@ zsh <this skill's directory>/scripts/notify.zsh /tmp/worktree-flow.txt   # Feish
    python3 "$FLOW" remove --branch feat/a feat/b [--repo <repo>] --yes    # delete
    ```
 
-   Only `in-default` / `in-parent` branches go, an Archive ref is written first when the commits are not Saved, and the state is checked again right before deleting. A branch that still has a worktree is refused: remove it by path with `--delete-branch`.
+   Only `in-default` / `in-parent` branches go, an Archive ref is written first when the commits are not Saved, and the state is checked again right before deleting. A branch that still has a worktree is refused: remove it by path with `--delete-branch`. Long-lived branches are refused.
 
 5. Unlanded work the user decides to give up goes through `abandon` (dry run unless `--yes`):
 
@@ -103,7 +103,7 @@ zsh <this skill's directory>/scripts/notify.zsh /tmp/worktree-flow.txt   # Feish
    python3 "$FLOW" abandon <worktree-path-or-branch>... --yes [--include-dirty]
    ```
 
-   It writes `refs/archive/abandoned/<YYYY-MM-DD>/<branch>-<short-sha>` (never expires), removes the worktree, then deletes the branch. A dirty worktree is refused unless `--include-dirty`: then uncommitted tracked changes and untracked files are first saved as a commit on top of the branch tip, built in a throwaway index so the worktree is untouched (`git stash create` would leave untracked files out), stored at `...-dirty-<short-sha>`, and the worktree is removed with `--force`. Non-regenerable ignored files, a locked worktree, the main worktree, or in-use (also when the process list cannot be read) always refuse; no flag overrides in-use. The result lists the refs and restore commands (`git branch <branch> <ref>`; `git -C <worktree> checkout <dirty-ref> -- .`).
+   It writes `refs/archive/abandoned/<YYYY-MM-DD>/<branch>-<short-sha>` (never expires), removes the worktree, then deletes the branch. A dirty worktree is refused unless `--include-dirty`: then uncommitted tracked changes and untracked files are first saved as a commit on top of the branch tip, built in a throwaway index so the worktree is untouched (`git stash create` would leave untracked files out), stored at `...-dirty-<short-sha>`, and the worktree is removed with `--force`. Non-regenerable ignored files, a locked worktree, the main worktree, a long-lived branch, or in-use (also when the process list cannot be read) always refuse; no flag overrides in-use. Right before the forced removal, dirty and ignored files are read again; new ignored files or an unreadable status refuse. The result lists the refs and restore commands (`git branch <branch> <ref>`; `git -C <worktree> checkout <dirty-ref> -- .`).
 
    Exit code 1 means at least one path failed; report each `error` as given.
 
@@ -148,7 +148,7 @@ Missing folders use empty strings/lists, zero ignored paths, false `branchSaved`
 it is null when the repository has no remote refs or the count cannot be read. No fetch is performed.
 `branchSaved` is true when every commit of the branch is also on another branch, tag or remote ref
 (`git rev-list <branch> --not --exclude=<branch> --branches --tags --remotes` is empty); detached HEAD uses any containing ref.
-`saved` is the glossary's Saved: reachable from the default, test or prerelease branch, any non-`mr/*` remote branch (its own included) or an Archive ref.
+`saved` is the glossary's Saved: reachable from the default, test or prerelease branch (never the checked branch itself), any non-`mr/*` remote branch (its own included) or an Archive ref.
 `branchDeletable` requires removable and a Landing state of `in-default` or `in-parent`.
 
 One status call reads dirty and ignored paths without optional locks. Collapsed ignored directories
@@ -172,4 +172,5 @@ folders are walked for them (up to 5000 entries), except dependency folders: `no
 .gradle DerivedData .cache target .git`.
 
 All other ignored paths add the `ignored` Blocker and prevent removal. `remove` checks dirty and ignored
-paths again right before `git worktree remove`, after any request lookup.
+paths again right before `git worktree remove`, after any request lookup, then assesses the worktree once more
+with fresh worktree and Orca facts, so a lock, pin or live terminal added meanwhile still refuses.
