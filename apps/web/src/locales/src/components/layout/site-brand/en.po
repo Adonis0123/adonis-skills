@@ -15,5 +15,5 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: ../../src/components/layout/site-brand.tsx:51
-msgid "siteBrand.logoAlt"
-msgstr "Kiki, the Nika Skills character"
+#~ msgid "siteBrand.logoAlt"
+#~ msgstr "Kiki, the Nika Skills character"

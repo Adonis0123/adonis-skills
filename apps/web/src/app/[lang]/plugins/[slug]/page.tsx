@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Trans } from "@lingui/react/macro";
 import { notFound } from "next/navigation";
 import { PluginInstallPanel } from "@/components/plugin-install-panel";
-import { ClaySurface } from "@/components/ui";
 import {
   PLUGIN_CATEGORY_LABELS,
   PLUGIN_HOST_LABELS,
@@ -68,7 +67,7 @@ export async function generateMetadata({
   };
 }
 
-const headingClass = "type-h3 mb-4 scroll-mt-24";
+const headingClass = "type-h2 mb-4 scroll-mt-20";
 
 // README sections on narrow screens. Short inline code is nowrap, and a run like
 // `/tmp`、`/private/tmp` has no line-break opportunity before "/", so the whole run overflowed;
@@ -172,39 +171,39 @@ export default async function PluginDetailPage({ params }: PluginPageProps) {
     >
       <LocaleLink
         href="/plugins"
-        className="clay-focus-ring mb-4 -ml-1.5 inline-flex items-center gap-1.5 rounded-full px-1.5 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+        className="clay-focus-ring mb-4 inline-flex items-center gap-1 rounded-[4px] px-1 py-0.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <span className="icon-[lucide--arrow-left] size-3.5" aria-hidden />
         <Trans id="pluginDetail.back">All plugins</Trans>
       </LocaleLink>
 
       {/*
-        Desktop: content on the left, install card on the right and sticky.
-        Phone: DOM order puts the install card right after the title.
+        Desktop: 65-75ch Markdown reading column on left, 320px sticky install box on right.
+        No outer cards wrapping Markdown or inner code blocks (zero box-in-box).
       */}
-      <div className="grid min-w-0 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] xl:gap-x-12">
+      <div className="grid min-w-0 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-8 xl:gap-x-10">
         <header className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <h1 className="type-display font-mono text-[clamp(1.85rem,1.4rem+1.4vw,2.6rem)] tracking-[-0.02em] [overflow-wrap:anywhere]">
+          <h1 className="type-display font-mono [overflow-wrap:anywhere]">
             {plugin.name}
           </h1>
           {plugin.effect[locale] && (
-            <p className="type-lede mt-3 max-w-[60ch] text-base text-pretty text-muted-foreground md:text-[17px]">
+            <p className="type-lede mt-2.5 max-w-[65ch] text-pretty text-muted-foreground">
               {plugin.effect[locale]}
             </p>
           )}
-          <ul className="mt-4 flex flex-wrap items-center gap-1.5">
+          <ul className="mt-3 flex flex-wrap items-center gap-1.5">
             {plugin.category && (
               <li>
                 <LocaleLink
                   href={`/plugins?group=${plugin.category}`}
-                  className="nk-tag clay-focus-ring gap-1 transition-colors hover:text-link"
+                  className="nk-tag clay-focus-ring transition-colors hover:text-link"
                 >
                   {PLUGIN_CATEGORY_LABELS[plugin.category].title[locale]}
                 </LocaleLink>
               </li>
             )}
             {plugin.triggers.map((trigger) => (
-              <li key={trigger} className="nk-tag nk-tag--neutral gap-1">
+              <li key={trigger} className="nk-tag nk-tag--neutral">
                 <span className="icon-[lucide--clock-3] size-3" aria-hidden />
                 {PLUGIN_TRIGGER_LABELS[trigger][locale]}
               </li>
@@ -227,15 +226,9 @@ export default async function PluginDetailPage({ params }: PluginPageProps) {
           aria-labelledby="install"
           className="detail-enter min-w-0 [--detail-enter-delay:40ms] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-stretch"
         >
-          {/*
-            Sticky at any height. Collapsed the card is ~520px; with 「turn off」 open it is
-            ~850px, so the wrapper (never the .ink-box, which would lose its drawn line)
-            scrolls when the viewport is shorter. The padding keeps the wavering line and
-            the wash shadow inside the scroll box.
-          */}
-          <div className="lg:sticky lg:top-24 lg:-m-2 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:p-2 lg:pb-5 lg:[scrollbar-width:thin]">
-            <section className="ink-box ink-box--xl ink-raised grid gap-4 bg-tint p-4 md:p-5 dark:bg-card">
-              <h2 id="install" className="type-h3 scroll-mt-24">
+          <div className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:[scrollbar-width:thin]">
+            <section className="detail-install grid gap-4 rounded-[10px] border border-border bg-card p-4">
+              <h2 id="install" className="type-h3 scroll-mt-20">
                 <Trans id="pluginDetail.install.manageHeading">
                   Install and turn off
                 </Trans>
@@ -255,7 +248,7 @@ export default async function PluginDetailPage({ params }: PluginPageProps) {
                   ) : null
                 }
               />
-              <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border pt-4 text-[13px] text-muted-foreground">
+              <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border pt-3 text-[12.5px] text-muted-foreground">
                 <code className="font-mono [overflow-wrap:anywhere] text-foreground">
                   {plugin.sourcePath}
                 </code>
@@ -263,7 +256,7 @@ export default async function PluginDetailPage({ params }: PluginPageProps) {
                   href={sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="clay-focus-ring inline-flex items-center gap-1.5 rounded-sm font-semibold text-link underline-offset-4 hover:underline"
+                  className="clay-focus-ring inline-flex items-center gap-1 rounded-[4px] font-medium text-link underline-offset-4 hover:underline"
                 >
                   <span
                     className="icon-[lucide--github] size-3.5"
@@ -279,11 +272,7 @@ export default async function PluginDetailPage({ params }: PluginPageProps) {
         </aside>
 
         {behaviourItems.length > 0 && (
-          <ClaySurface
-            tone="base"
-            elevation="raised"
-            className="detail-enter grid min-w-0 gap-8 p-5 [--detail-enter-delay:80ms] md:p-7 lg:col-start-1"
-          >
+          <div className="detail-enter grid min-w-0 max-w-[72ch] gap-6 border-t border-border pt-6 [--detail-enter-delay:80ms] lg:col-start-1">
             {behaviourItems.map((item) => (
               <section
                 key={item.key}
@@ -296,15 +285,15 @@ export default async function PluginDetailPage({ params }: PluginPageProps) {
                 {readme(item.key)}
               </section>
             ))}
-          </ClaySurface>
+          </div>
         )}
 
         {backgroundItems.length > 0 && (
           <section
             aria-labelledby="why-this-plugin"
-            className="detail-enter ink-box ink-box--xl grid min-w-0 gap-8 bg-background p-5 [--detail-enter-delay:120ms] md:p-7 lg:col-start-1"
+            className="detail-enter grid min-w-0 max-w-[72ch] gap-6 border-t border-border pt-6 [--detail-enter-delay:120ms] lg:col-start-1"
           >
-            <h2 id="why-this-plugin" className="type-h3 scroll-mt-24">
+            <h2 id="why-this-plugin" className="type-h2 scroll-mt-20">
               <Trans id="pluginDetail.whyThisPlugin">Why this plugin</Trans>
             </h2>
             {backgroundItems.map((item) => (
@@ -315,7 +304,7 @@ export default async function PluginDetailPage({ params }: PluginPageProps) {
               >
                 <h3
                   id={item.key}
-                  className="mb-3 scroll-mt-24 text-lg font-semibold text-foreground md:text-xl"
+                  className="mb-3 scroll-mt-20 text-[16px] font-semibold text-foreground md:text-[18px]"
                 >
                   {item.title}
                 </h3>

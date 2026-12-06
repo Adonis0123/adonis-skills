@@ -15,11 +15,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #. placeholder {0}: group.title[locale]
-#: ../src/components/related-skills.tsx:24
+#: ../src/components/related-skills.tsx:23
 msgid "skillDetail.related.title"
 msgstr "{0} 里的其他技能"
 
 #. js-lingui-explicit-id
-#: ../src/components/related-skills.tsx:32
+#: ../src/components/related-skills.tsx:31
 msgid "skillDetail.related.viewAll"
 msgstr "查看该组"

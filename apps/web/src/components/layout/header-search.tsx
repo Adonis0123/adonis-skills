@@ -92,7 +92,7 @@ export function HeaderSearch({
           message: "Quick search skills and plugins",
         })}
         className={cx(
-          "clay-focus-ring clay-button clay-button--secondary site-header-mobile-trigger",
+          "clay-focus-ring site-header-mobile-trigger inline-flex items-center justify-center",
           className,
         )}
       >
@@ -110,11 +110,11 @@ export function HeaderSearch({
         message: "Search skills (⌘K)",
       })}
       className={cx(
-        "clay-focus-ring ink-box ink-box--sm inline-flex h-10 w-52 items-center justify-between gap-2 bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground hover:[--ink-line:var(--primary)] xl:w-60",
+        "clay-focus-ring inline-flex h-8 w-44 items-center justify-between gap-2 rounded-[8px] border border-border bg-muted px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground lg:w-52",
         className,
       )}
     >
-      <span className="inline-flex min-w-0 items-center gap-2">
+      <span className="inline-flex min-w-0 items-center gap-1.5">
         <span className="icon-[lucide--search] size-4 shrink-0" aria-hidden />
         <span className="truncate">
           {t({
@@ -123,7 +123,7 @@ export function HeaderSearch({
           })}
         </span>
       </span>
-      <kbd className="type-mono shrink-0 rounded-[5px] border border-border bg-muted px-1.5 text-[11px] leading-[18px] text-muted-foreground">
+      <kbd className="type-mono shrink-0 rounded-[4px] border border-border bg-card px-1.5 text-[11px] leading-[18px] text-muted-foreground">
         ⌘K
       </kbd>
     </button>

@@ -1,19 +1,16 @@
-import Image from "next/image";
-import { useLingui } from "@lingui/react/macro";
 import type { SiteBrand as SiteBrandConfig } from "@/config/site-layout";
 import { cx } from "@/components/ui/utils";
 import { LocaleLink } from "@/i18n/locale-link";
 
-// Lowercase wordmark hand-lettered in Kalam (--font-app-display).
 function BrandWordmark({ className }: { className?: string }) {
   return (
     <span
       className={cx(
-        "font-display leading-none font-bold whitespace-nowrap",
+        "leading-none font-semibold tracking-[-0.015em] text-foreground whitespace-nowrap",
         className,
       )}
     >
-      nika <span className="text-link">skills</span>
+      Nika <span className="text-link">Skills</span>
     </span>
   );
 }
@@ -27,52 +24,39 @@ export interface SiteBrandProps {
 }
 
 export function SiteBrand({
-  brand,
+  brand: _brand,
   variant,
   subtitle,
-  priority = false,
   className,
 }: SiteBrandProps) {
-  const { t } = useLingui();
   const isHeader = variant === "header";
-  const logoSize = isHeader ? 32 : 28;
 
   return (
     <LocaleLink
       href="/"
       className={cx(
-        "group clay-focus-ring inline-flex items-center rounded-xl transition-opacity hover:opacity-90",
-        "gap-2.5",
+        "group clay-focus-ring inline-flex items-center gap-2 rounded-[6px] transition-opacity hover:opacity-90",
         className,
       )}
     >
-      <Image
-        src={brand.logoSrc}
-        alt={t({
-          id: "siteBrand.logoAlt",
-          message: "Kiki, the Nika Skills character",
-        })}
-        width={logoSize}
-        height={logoSize}
-        priority={priority}
-        unoptimized
-        className={cx(
-          "object-contain transition-transform duration-200 ease-out group-hover:-translate-y-px",
-          isHeader ? "size-8" : "size-7",
-        )}
-      />
+      <span
+        aria-hidden
+        className="inline-grid size-6 shrink-0 place-items-center rounded-[6px] bg-primary-hover font-mono text-[11px] leading-none font-semibold text-primary-foreground"
+      >
+        NS
+      </span>
 
       {isHeader ? (
         <span className="min-w-0">
-          <BrandWordmark className="block text-2xl" />
+          <BrandWordmark className="block text-[15px]" />
           {subtitle ? (
-            <span className="kicker mt-1 block text-clay-muted">
+            <span className="kicker mt-0.5 block text-muted-foreground">
               {subtitle}
             </span>
           ) : null}
         </span>
       ) : (
-        <BrandWordmark className="text-2xl" />
+        <BrandWordmark className="text-[15px]" />
       )}
     </LocaleLink>
   );

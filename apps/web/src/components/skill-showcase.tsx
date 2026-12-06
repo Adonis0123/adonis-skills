@@ -1,6 +1,5 @@
 import type { SkillShowcase as SkillShowcaseData } from "@/lib/skills";
 import { renderSectionContent } from "@/lib/skill-markdown";
-import { ClayBadge, ClaySurface } from "@/components/ui";
 
 interface SkillShowcaseProps {
   showcase: SkillShowcaseData;
@@ -8,28 +7,18 @@ interface SkillShowcaseProps {
 
 export function SkillShowcase({ showcase }: SkillShowcaseProps) {
   return (
-    // Sized by its own width (container queries), not the viewport: on detail pages it
-    // shares the row with the sticky install column.
     <section
       aria-labelledby="skill-showcase-title"
-      className="@container grid gap-4"
+      className="@container grid gap-4 border-t border-border pt-6"
     >
-      <ClaySurface tone="blue" elevation="inset" className="p-5 md:p-6">
+      <div className="rounded-[10px] border border-border bg-card p-5">
         <div className="grid gap-5 @3xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)] @3xl:items-start">
           <div>
-            <ClayBadge
-              tone="blue"
-              className="mb-3 font-mono text-[11px] uppercase tracking-[0.12em]"
-            >
-              {showcase.hero.badge}
-            </ClayBadge>
-            <h2
-              id="skill-showcase-title"
-              className="font-heading text-2xl text-foreground md:text-3xl"
-            >
+            <span className="nk-tag mb-2.5">{showcase.hero.badge}</span>
+            <h2 id="skill-showcase-title" className="type-h2 text-foreground">
               {showcase.hero.title}
             </h2>
-            <p className="mt-3 max-w-3xl text-sm leading-7 text-clay-muted">
+            <p className="mt-2 max-w-[65ch] text-[14px] leading-6 text-muted-foreground">
               {showcase.hero.summary}
             </p>
           </div>
@@ -41,40 +30,35 @@ export function SkillShowcase({ showcase }: SkillShowcaseProps) {
             {showcase.hero.keyMoments.map((moment, index) => (
               <li
                 key={`${moment}-${index}`}
-                className="ink-box ink-box--md flex gap-3 bg-background p-3"
+                className="flex gap-2.5 rounded-[8px] border border-border bg-muted p-3"
               >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-xs font-semibold text-link">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-[4px] bg-accent font-mono text-[12px] font-semibold text-accent-foreground">
                   {index + 1}
                 </span>
-                <span className="text-sm leading-6 text-foreground">
+                <span className="text-[13px] leading-5 text-foreground">
                   {moment}
                 </span>
               </li>
             ))}
           </ol>
         </div>
-      </ClaySurface>
+      </div>
 
       <div className="grid gap-4 @5xl:grid-cols-2">
         {showcase.sections.map((section, sectionIndex) => (
-          <ClaySurface
+          <div
             key={section.id}
-            tone="base"
-            elevation="raised"
-            className="p-5 md:p-6"
+            className="rounded-[10px] border border-border bg-card p-5"
           >
-            <div className="mb-4 flex items-start gap-3">
-              <ClayBadge
-                tone="peach"
-                className="shrink-0 font-mono text-[11px]"
-              >
+            <div className="mb-4 flex items-start gap-2.5">
+              <span className="featured-number shrink-0">
                 {String(sectionIndex + 1).padStart(2, "0")}
-              </ClayBadge>
+              </span>
               <div>
-                <h3 className="text-lg font-semibold text-foreground">
+                <h3 className="text-[15px] font-semibold text-foreground">
                   {section.title}
                 </h3>
-                <p className="mt-1 text-sm leading-6 text-clay-muted">
+                <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
                   {section.intro}
                 </p>
               </div>
@@ -86,38 +70,31 @@ export function SkillShowcase({ showcase }: SkillShowcaseProps) {
                   key={`${section.id}-${message.role}-${messageIndex}`}
                   className="grid gap-2"
                 >
-                  <ClaySurface
-                    tone={message.role === "user" ? "cream" : "muted"}
-                    elevation="inset"
-                    className="[border-radius:var(--hand-radius-md)] p-4"
-                  >
-                    <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-clay-muted">
+                  <div className="rounded-[8px] border border-border bg-muted p-3.5">
+                    <p className="mb-1.5 font-mono text-[11px] font-medium text-muted-foreground">
                       {message.role === "user" ? "User request" : "Audit agent"}
                     </p>
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       {renderSectionContent(message.content)}
                     </div>
-                  </ClaySurface>
+                  </div>
 
                   {message.toolCalls?.map((toolCall) => (
                     <div
                       key={`${section.id}-${toolCall.name}`}
-                      className="ink-box ink-box--md bg-accent p-3.5"
+                      className="rounded-[8px] border border-tint-border bg-accent p-3"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <ClayBadge
-                          tone="blue"
-                          className="font-mono text-[10px]"
-                        >
+                        <span className="nk-tag font-mono text-[11px]">
                           {toolCall.name}
-                        </ClayBadge>
-                        <span className="text-xs leading-5 text-clay-muted">
+                        </span>
+                        <span className="text-[12px] leading-5 text-accent-foreground">
                           {toolCall.summary}
                         </span>
                       </div>
-                      <p className="mt-2 flex gap-2 text-sm leading-6 text-accent-foreground">
+                      <p className="mt-2 flex gap-2 text-[13px] leading-5 text-accent-foreground">
                         <span
-                          className="icon-[lucide--circle-check-big] mt-1 size-4 shrink-0 text-link"
+                          className="icon-[lucide--circle-check-big] mt-0.5 size-4 shrink-0 text-link"
                           aria-hidden
                         />
                         <span>{toolCall.result}</span>
@@ -127,7 +104,7 @@ export function SkillShowcase({ showcase }: SkillShowcaseProps) {
                 </div>
               ))}
             </div>
-          </ClaySurface>
+          </div>
         ))}
       </div>
     </section>

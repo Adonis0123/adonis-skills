@@ -69,51 +69,51 @@ msgstr ""
 #~ msgstr "Browse skills"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:86
+#: ../../src/app/%5Blang%5D/page.tsx:163
+#~ msgid "home.hero.art.alt"
+#~ msgstr "Nika in a teal hoodie typing on a laptop, cross-legged, while blue little Kiki in a purple wizard hat sends paper planes off with a star wand"
+
+#. js-lingui-explicit-id
+#: ../../src/app/%5Blang%5D/page.tsx:66
 msgid "home.plugins.count"
 msgstr "{pluginCount, plural, one {# plugin} other {# plugins}}"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:105
+#: ../../src/app/%5Blang%5D/page.tsx:85
 msgid "home.plugins.browse"
 msgstr "Browse all"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:248
+#: ../../src/app/%5Blang%5D/page.tsx:201
 msgid "home.install.lede"
 msgstr "Every skill works in Claude Code, Codex, Cursor, Antigravity, and Hermes Agent. Install one, or the whole shelf."
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:245
+#: ../../src/app/%5Blang%5D/page.tsx:198
 msgid "home.install.kicker"
 msgstr "Install"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:95
+#: ../../src/app/%5Blang%5D/page.tsx:75
 msgid "home.plugins.lede"
 msgstr "Install a whole bundle in Claude Code or Codex; hooks stop or flag risky moves for you."
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:163
-msgid "home.hero.art.alt"
-msgstr "Nika in a teal hoodie typing on a laptop, cross-legged, while blue little Kiki in a purple wizard hat sends paper planes off with a star wand"
-
-#. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:192
+#: ../../src/app/%5Blang%5D/page.tsx:161
 msgid "home.install.headline"
 msgstr "One line, any agent."
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:84
+#: ../../src/app/%5Blang%5D/page.tsx:64
 msgid "home.plugins.title"
 msgstr "Plugins"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:185
+#: ../../src/app/%5Blang%5D/page.tsx:154
 msgid "home.hero.headline"
 msgstr "Teach your coding agent how to <0>finish the job.</0>"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/page.tsx:198
+#: ../../src/app/%5Blang%5D/page.tsx:166
 msgid "home.hero.hostsLabel"
 msgstr "Works with"

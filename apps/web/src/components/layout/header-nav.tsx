@@ -10,7 +10,7 @@ import { siteLayoutConfig } from "@/config/site-layout";
 import { LocaleLink } from "@/i18n/locale-link";
 
 const baseNavClass =
-  "clay-focus-ring hand-label inline-flex h-9 items-center gap-1.5 rounded-[8px] px-3 text-base transition-colors";
+  "clay-focus-ring inline-flex h-8 items-center gap-1 rounded-[6px] px-2.5 text-[13.5px] font-medium whitespace-nowrap transition-colors";
 
 export function HeaderNav() {
   const { t } = useLingui();
@@ -39,7 +39,7 @@ export function HeaderNav() {
               })}
               className={cx(
                 baseNavClass,
-                "text-muted-foreground hover:bg-muted hover:text-foreground",
+                "text-muted-foreground hover:bg-nav-hover hover:text-foreground",
               )}
             >
               <SiteNavLabel id={item.id} />
@@ -65,8 +65,8 @@ export function HeaderNav() {
             className={cx(
               baseNavClass,
               isActive
-                ? "bg-nav-active text-nav-active-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "bg-nav-active font-semibold text-nav-active-foreground"
+                : "text-muted-foreground hover:bg-nav-hover hover:text-foreground",
             )}
           >
             <SiteNavLabel id={item.id} />

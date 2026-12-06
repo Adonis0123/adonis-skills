@@ -66,15 +66,15 @@ function ManageDisclosure({
   children: ReactNode;
 }) {
   return (
-    <details className="group/manage ink-box ink-box--md mt-4 bg-card">
-      <summary className="clay-focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-[14px] px-4 py-3 text-sm font-medium text-foreground transition-colors hover:text-link [&::-webkit-details-marker]:hidden">
+    <details className="group/manage mt-4 border-t border-border pt-3">
+      <summary className="clay-focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-[6px] py-1.5 text-[13px] font-medium text-foreground transition-colors hover:text-link [&::-webkit-details-marker]:hidden">
         <span>{summary}</span>
         <span
-          className="icon-[lucide--chevron-down] size-4 text-muted-foreground transition-transform duration-200 ease-out group-open/manage:rotate-180"
+          className="icon-[lucide--chevron-down] size-4 text-muted-foreground transition-transform duration-150 ease-out group-open/manage:rotate-180"
           aria-hidden
         />
       </summary>
-      <div className="grid gap-3 px-4 pb-4">{children}</div>
+      <div className="grid gap-3 pt-2.5">{children}</div>
     </details>
   );
 }
@@ -107,7 +107,7 @@ export function PluginInstallPanel({
       </Trans>
     </p>
   ) : (
-    <p className="ink-box ink-box--md ink-box--dashed px-4 py-5 text-center text-sm text-muted-foreground">
+    <p className="rounded-[8px] border border-dashed border-border-strong bg-muted px-4 py-4 text-center text-[13px] text-muted-foreground">
       <Trans id="pluginInstall.empty">
         Tick at least one plugin below to get a command.
       </Trans>
@@ -210,7 +210,7 @@ export function PluginInstallPanel({
         .join(", ");
       if (!command || !remove)
         return (
-          <p className="ink-box ink-box--md ink-box--dashed px-4 py-5 text-center text-sm text-muted-foreground">
+          <p className="rounded-[8px] border border-dashed border-border-strong bg-muted px-4 py-4 text-center text-[13px] text-muted-foreground">
             <Trans id="pluginInstall.codex.none">
               The selected plugins work in Claude Code only.
             </Trans>
@@ -272,7 +272,7 @@ export function PluginInstallPanel({
     if (tab === "grok") {
       // TODO(plugin-cmds): add the Grok Build install command once it has been tested.
       return (
-        <p className="ink-box ink-box--md ink-box--dashed px-4 py-5 text-center text-sm text-muted-foreground">
+        <p className="rounded-[8px] border border-dashed border-border-strong bg-muted px-4 py-4 text-center text-[13px] text-muted-foreground">
           <Trans id="pluginInstall.grok.soon">
             Coming soon. Grok Build install steps are still being tested.
           </Trans>

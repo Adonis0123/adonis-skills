@@ -46,6 +46,3 @@ export type {
   ClaySurfaceProps,
   ClaySurfaceTone,
 } from "./clay-surface";
-
-export { InkStars } from "./ink-stars";
-export { InkTicks } from "./ink-ticks";

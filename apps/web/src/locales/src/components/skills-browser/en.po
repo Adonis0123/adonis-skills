@@ -19,136 +19,136 @@ msgstr ""
 #~ msgstr "Library"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:287
+#: ../src/components/skills-browser.tsx:565
+#~ msgid "skills.empty.hint"
+#~ msgstr "Kiki looked everywhere. Try another word or fewer filters, or ask for the skill you need."
+
+#. js-lingui-explicit-id
+#: ../src/components/skills-browser.tsx:262
 msgid "skills.search.countFiltered"
 msgstr "{resultCount} / {totalCount}"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:301
+#: ../src/components/skills-browser.tsx:276
 msgid "skills.search.resultCount"
 msgstr "{resultCount} of {totalCount} skills shown"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:231
+#: ../src/components/skills-browser.tsx:206
 msgid "skills.header.count"
 msgstr "{totalCount, plural, one {# skill} other {# skills}}"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:291
+#: ../src/components/skills-browser.tsx:266
 msgid "skills.search.count"
 msgstr "{totalCount, plural, one {# skill} other {# skills}}"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:240
+#: ../src/components/skills-browser.tsx:215
 msgid "skills.intro"
 msgstr "{totalCount} skills for Claude Code, Codex, Cursor and Hermes Agent. Pick a scenario, narrow by tag, or just search."
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:215
+#: ../src/components/skills-browser.tsx:190
 msgid "skills.sort.name"
 msgstr "A–Z"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:488
+#: ../src/components/skills-browser.tsx:484
 msgid "skills.activeFilters.label"
 msgstr "Active:"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:334
+#: ../src/components/skills-browser.tsx:306
 msgid "skills.sidebar.all"
 msgstr "All"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:228
+#: ../src/components/skills-browser.tsx:203
 msgid "skills.title"
 msgstr "All skills"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:213
+#: ../src/components/skills-browser.tsx:188
 msgid "skills.sort.group"
 msgstr "By scenario"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:208
+#: ../src/components/skills-browser.tsx:183
 msgid "skills.view.grid"
 msgstr "Cards"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:526
+#: ../src/components/skills-browser.tsx:522
 msgid "skills.activeFilters.clearAll"
 msgstr "Clear all"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:577
+#: ../src/components/skills-browser.tsx:566
 msgid "skills.empty.clear"
 msgstr "Clear filters"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:277
+#: ../src/components/skills-browser.tsx:252
 msgid "skills.search.clear"
 msgstr "Clear search"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:312
+#: ../src/components/skills-browser.tsx:287
 msgid "skills.sidebar.aria"
 msgstr "Filter by scenario"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:374
+#: ../src/components/skills-browser.tsx:363
 msgid "skills.tags.aria"
 msgstr "Filter by tag"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:565
-msgid "skills.empty.hint"
-msgstr "Kiki looked everywhere. Try another word or fewer filters, or ask for the skill you need."
-
-#. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:431
+#: ../src/components/skills-browser.tsx:427
 msgid "skills.view.aria"
 msgstr "Layout"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:203
+#: ../src/components/skills-browser.tsx:178
 msgid "skills.view.list"
 msgstr "List"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:562
+#: ../src/components/skills-browser.tsx:553
 msgid "skills.empty.title"
 msgstr "Nothing found"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:214
+#: ../src/components/skills-browser.tsx:189
 msgid "skills.sort.updated"
 msgstr "Recently updated"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:590
+#: ../src/components/skills-browser.tsx:578
 msgid "skills.empty.request"
 msgstr "Request a skill on GitHub"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:309
+#: ../src/components/skills-browser.tsx:284
 msgid "skills.sidebar.title"
 msgstr "Scenarios"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:263
+#: ../src/components/skills-browser.tsx:238
 msgid "skills.search.placeholder"
 msgstr "Search by task, name or tag, in English or 中文"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:262
+#: ../src/components/skills-browser.tsx:237
 msgid "skills.search.aria"
 msgstr "Search skills"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:461
+#: ../src/components/skills-browser.tsx:457
 msgid "skills.sort.label"
 msgstr "Sort"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:416
+#: ../src/components/skills-browser.tsx:412
 msgid "skills.cycleHost.title"
 msgstr "Switch copy command host"

@@ -14,31 +14,31 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/home-hero-install.tsx:41
+#: ../src/components/home-hero-install.tsx:40
 msgid "home.hero.hostPicker.aria"
 msgstr "Choose target agent"
 
 #. js-lingui-explicit-id
-#: ../src/components/home-hero-install.tsx:146
+#: ../src/components/home-hero-install.tsx:143
 msgid "home.hero.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../src/components/home-hero-install.tsx:150
+#: ../src/components/home-hero-install.tsx:147
 msgid "home.hero.copy"
 msgstr "Copy"
 
 #. js-lingui-explicit-id
-#: ../src/components/home-hero-install.tsx:123
+#: ../src/components/home-hero-install.tsx:120
 msgid "home.hero.copyInstall"
 msgstr "Copy install command"
 
 #. js-lingui-explicit-id
-#: ../src/components/home-hero-install.tsx:148
+#: ../src/components/home-hero-install.tsx:145
 msgid "home.hero.copyFailed"
 msgstr "Failed"
 
 #. js-lingui-explicit-id
-#: ../src/components/home-hero-install.tsx:73
+#: ../src/components/home-hero-install.tsx:72
 msgid "home.hero.globalFlag.title"
 msgstr "Toggle global installation (-g)"

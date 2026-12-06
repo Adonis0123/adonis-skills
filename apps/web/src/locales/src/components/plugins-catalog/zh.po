@@ -34,7 +34,7 @@ msgstr ""
 #~ msgstr "勾选插件，复制一条命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:324
+#: ../src/components/plugins-catalog.tsx:333
 msgid "plugins.install.count"
 msgstr "已选 {count} / {total} 个"
 
@@ -44,7 +44,7 @@ msgid "plugins.filter.all"
 msgstr "全部"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:336
+#: ../src/components/plugins-catalog.tsx:345
 msgid "plugins.install.clear"
 msgstr "清空"
 
@@ -54,12 +54,12 @@ msgid "plugins.filter.aria"
 msgstr "按分类筛选"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:314
+#: ../src/components/plugins-catalog.tsx:323
 msgid "plugins.install.title"
 msgstr "安装命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:322
+#: ../src/components/plugins-catalog.tsx:331
 msgid "plugins.install.none"
 msgstr "还没选插件"
 
@@ -75,7 +75,7 @@ msgstr "全选"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: visibleNames.length
-#: ../src/components/plugins-catalog.tsx:361
+#: ../src/components/plugins-catalog.tsx:370
 msgid "plugins.install.selectAllQuick"
 msgstr "一键全选（{0} 个）"
 

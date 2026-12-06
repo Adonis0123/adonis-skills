@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Trans } from "@lingui/react/macro";
 import { notFound } from "next/navigation";
 import { HostInstallTabs } from "@/components/host-install-tabs";
@@ -10,7 +9,7 @@ import {
 } from "@/components/skill-detail-actions";
 import { SkillShowcase } from "@/components/skill-showcase";
 import { MobileTocNav, TocNav, type TocEntry } from "@/components/toc-nav";
-import { ClaySurface } from "@/components/ui";
+import { getScenarioGroupIcon } from "@/config/group-icons";
 import { SKILL_TAG_LABELS } from "@/config/skill-tags";
 import { SUPPORTED_LOCALES } from "@/i18n/config";
 import { initLingui, initPageLingui } from "@/i18n/initLingui";
@@ -22,7 +21,6 @@ import {
   getCatalogGroup,
   getCatalogLayout,
   getFeaturedEntry,
-  getIllustrationSrc,
   getSkillBySlug,
   getSkillDetailBySlug,
   getSkillSourceUrl,
@@ -78,8 +76,6 @@ function formatUpdatedAt(isoDate: string, locale: string): string {
   }
 }
 
-const sectionHeadingClass = "type-h3 mb-3";
-
 export default async function SkillDetailPage({ params }: SkillPageProps) {
   const locale = await initPageLingui(params);
   const { lang, slug } = await params;
@@ -98,8 +94,6 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
     "install",
   ]);
   const i18n = initLingui(locale);
-  // No "Install" entry: on desktop the install card sits right above the list,
-  // and phones hide the list.
   const toc: TocEntry[] = [
     {
       id: "use-cases",
@@ -140,78 +134,61 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
       className="site-page-shell site-frame site-frame--detail w-full"
     >
       <ReadingProgressBar />
-      <div className="mb-3 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+      <div className="mb-4 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
         <LocaleLink
           href="/"
-          className="clay-focus-ring -ml-1.5 inline-flex items-center gap-1.5 rounded-full px-1.5 py-1 font-semibold text-muted-foreground transition-colors hover:text-foreground"
+          className="clay-focus-ring inline-flex items-center gap-1 rounded-[4px] px-1 py-0.5 font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <span className="icon-[lucide--arrow-left] size-3.5" aria-hidden />
           <Trans id="skillDetail.cta.back">All skills</Trans>
         </LocaleLink>
         {group && (
           <>
-            <span className="text-subtle-foreground" aria-hidden>
+            <span className="text-muted-foreground" aria-hidden>
               /
             </span>
             <LocaleLink
               href={`/skills?group=${group.id}`}
-              className="clay-focus-ring type-mono inline-flex min-w-0 items-center gap-1.5 rounded-full px-1.5 py-1 text-[12px] text-muted-foreground transition-colors hover:text-link"
+              className="clay-focus-ring inline-flex min-w-0 items-center gap-1.5 rounded-[4px] px-1 py-0.5 text-[13px] text-muted-foreground transition-colors hover:text-link"
             >
-              <span className="truncate">
-                {String(groupNumber).padStart(2, "0")} · {group.title[locale]}
-              </span>
               <span
-                className="icon-[lucide--arrow-up-right] size-3.5 shrink-0"
+                className={`${getScenarioGroupIcon(group.id)} size-3.5 shrink-0`}
                 aria-hidden
               />
+              <span className="type-mono text-[12px]">
+                {String(groupNumber).padStart(2, "0")}
+              </span>
+              <span className="truncate">{group.title[locale]}</span>
             </LocaleLink>
           </>
         )}
       </div>
 
       {/*
-        Desktop: content on the left; the right column holds the install card and the
-        table of contents, sticky together. Phone: DOM order puts the install card
-        right after the title, before the body.
+        Desktop: crisp 65-75ch reading column on the left + 300px sticky install & TOC rail on the right.
+        No outer cards wrapping Markdown or inner code blocks (zero box-in-box).
       */}
-      <div className="grid min-w-0 gap-y-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-x-12">
+      <div className="grid min-w-0 gap-y-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-8 xl:gap-x-10">
         <header className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <div className="flex items-center gap-4">
-            {group && (
-              <Image
-                src={getIllustrationSrc(group.illustration)}
-                alt=""
-                width={1024}
-                height={1024}
-                sizes="96px"
-                priority
-                className="-my-3 -ml-2 hidden size-24 shrink-0 object-contain sm:block"
-              />
-            )}
-            <div className="min-w-0">
-              <h1 className="type-display [word-break:keep-all] text-[clamp(2rem,1.5rem+1.4vw,2.75rem)] text-balance">
-                {displayName}
-              </h1>
-              <p className="type-mono text-muted-foreground">{skill.slug}</p>
-            </div>
+          <div className="min-w-0">
+            <h1 className="type-display [word-break:keep-all] text-balance">
+              {displayName}
+            </h1>
+            <p className="type-mono mt-1 text-muted-foreground">{skill.slug}</p>
           </div>
 
-          <p className="type-lede mt-3 max-w-3xl text-base text-muted-foreground md:text-[17px]">
+          <p className="type-lede mt-3 max-w-[68ch] text-muted-foreground">
             {summary}
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-sm text-muted-foreground">
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
             {(featured || catalog.tags.length > 0) && (
               <ul className="flex flex-wrap gap-1.5">
                 {featured && (
-                  <li className="nk-tag gap-1">
-                    <Image
-                      src="/brand/kiki-mark.svg"
-                      alt=""
-                      width={16}
-                      height={16}
-                      unoptimized
-                      className="size-4 object-contain"
+                  <li className="nk-tag">
+                    <span
+                      className="icon-[lucide--sparkles] size-3"
+                      aria-hidden
                     />
                     {featured.badge[locale]}
                   </li>
@@ -230,7 +207,7 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
             )}
             {skill.metadata?.version && (
               <span className="inline-flex items-center gap-1.5">
-                <span className="icon-[lucide--tag] size-4" aria-hidden />
+                <span className="icon-[lucide--tag] size-3.5" aria-hidden />
                 <Trans id="skillDetail.version">
                   Version {skill.metadata.version}
                 </Trans>
@@ -238,7 +215,10 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
             )}
             {skill.updatedAt && (
               <span className="inline-flex items-center gap-1.5">
-                <span className="icon-[lucide--calendar] size-4" aria-hidden />
+                <span
+                  className="icon-[lucide--calendar] size-3.5"
+                  aria-hidden
+                />
                 <Trans id="skillDetail.updatedAt">
                   Updated{" "}
                   <time dateTime={skill.updatedAt}>
@@ -251,22 +231,21 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
               href={sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="clay-focus-ring inline-flex items-center gap-1.5 rounded-sm font-semibold text-link underline-offset-4 hover:underline"
+              className="clay-focus-ring inline-flex items-center gap-1.5 rounded-[4px] font-medium text-link underline-offset-4 hover:underline"
             >
-              <span className="icon-[lucide--github] size-4" aria-hidden />
+              <span className="icon-[lucide--github] size-3.5" aria-hidden />
               <Trans id="skillDetail.source">View source on GitHub</Trans>
             </a>
           </div>
         </header>
 
-        {/* Spans both rows so the sticky column can travel the whole page. */}
         <aside
           aria-labelledby="install"
           className="detail-enter min-w-0 [--detail-enter-delay:40ms] lg:col-start-2 lg:row-span-2 lg:row-start-1"
         >
-          <div className="grid gap-6 lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-7rem)] lg:flex-col">
-            <section className="detail-install ink-box ink-box--xl ink-raised shrink-0 bg-tint p-4 md:p-5 dark:bg-card">
-              <h2 id="install" className="type-h3 mb-3 scroll-mt-24">
+          <div className="grid gap-5 lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:flex-col">
+            <section className="detail-install shrink-0 rounded-[10px] border border-border bg-card p-4">
+              <h2 id="install" className="type-h3 mb-3 scroll-mt-20">
                 <Trans id="skillDetail.install.title">Install</Trans>
               </h2>
               <HostInstallTabs slug={skill.slug} wrap />
@@ -284,18 +263,19 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
           </div>
         </aside>
 
-        <div className="detail-enter grid min-w-0 content-start gap-6 [--detail-enter-delay:80ms] lg:col-start-1 lg:row-start-2">
+        <div className="detail-enter grid min-w-0 w-full grid-cols-[minmax(0,1fr)] content-start gap-6 [--detail-enter-delay:80ms] lg:col-start-1 lg:row-start-2">
           {toc.length > 1 && (
             <MobileTocNav
               title={<Trans id="skillDetail.toc.title">On this page</Trans>}
               entries={toc}
             />
           )}
-          <ClaySurface tone="base" elevation="raised" className="p-5 md:p-6">
-            <h2
-              id="use-cases"
-              className={`${sectionHeadingClass} scroll-mt-24`}
-            >
+
+          <section
+            aria-labelledby="use-cases"
+            className="border-t border-border pt-5"
+          >
+            <h2 id="use-cases" className="type-h3 mb-3 scroll-mt-20">
               <Trans id="skillDetail.useCases.title">
                 When to reach for it
               </Trans>
@@ -304,38 +284,37 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
               {useCases.map((useCase) => (
                 <li
                   key={useCase}
-                  className="flex gap-2.5 text-[15px] leading-7 md:text-base"
+                  className="flex gap-2.5 text-[14px] leading-6 text-foreground"
                 >
                   <span
-                    className="icon-[lucide--check] mt-1.5 size-4 shrink-0 text-link"
+                    className="icon-[lucide--check] mt-1 size-4 shrink-0 text-link"
                     aria-hidden
                   />
-                  {useCase}
+                  <span>{useCase}</span>
                 </li>
               ))}
             </ul>
-          </ClaySurface>
+          </section>
 
           {showcase && <SkillShowcase showcase={showcase} />}
 
           {sections.length > 0 && (
-            <ClaySurface
-              tone="base"
-              elevation="raised"
-              className="scroll-mt-28 p-5 md:p-7"
-            >
-              <h2 className={sectionHeadingClass}>
+            <section className="min-w-0 scroll-mt-20 border-t border-border pt-6">
+              <h2 className="type-h2 mb-4">
                 <Trans id="skillDetail.docs.title">Skill instructions</Trans>
               </h2>
-              <article className="space-y-8">
+              <article className="min-w-0 space-y-6">
                 {sections.map((section, index) => {
                   const HeadingTag = (section.level ?? 2) <= 2 ? "h3" : "h4";
                   return (
-                    <section key={section.id ?? index} className="space-y-3">
+                    <section
+                      key={section.id ?? index}
+                      className="min-w-0 space-y-2.5"
+                    >
                       {section.heading && (
                         <HeadingTag
                           id={section.id}
-                          className="scroll-mt-28 text-xl font-bold md:text-2xl"
+                          className="scroll-mt-20 text-[16px] font-semibold text-foreground md:text-[18px]"
                         >
                           {section.heading}
                         </HeadingTag>
@@ -345,7 +324,7 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
                   );
                 })}
               </article>
-            </ClaySurface>
+            </section>
           )}
         </div>
       </div>

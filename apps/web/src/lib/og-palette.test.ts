@@ -40,10 +40,13 @@ describe("resolveLightRoleHex", () => {
   it("resolves every role the OG card uses from the real snapshot", () => {
     for (const role of [
       "background",
+      "card",
       "foreground",
       "muted-foreground",
+      "primary-hover",
+      "primary-foreground",
       "link",
-      "ink",
+      "border",
     ])
       expect(resolveLightRoleHex(designSystem, role)).toMatch(
         /^#[0-9a-f]{6}$/i,

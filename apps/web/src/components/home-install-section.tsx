@@ -46,9 +46,9 @@ export function HomeInstallSection({
           aria-pressed={effectiveTarget === "all"}
           onClick={() => setTarget("all")}
           className={cx(
-            "clay-focus-ring rounded-full border px-3 py-1 text-[13px] font-medium transition-colors",
+            "clay-focus-ring rounded-[6px] border px-2.5 py-1 text-[13px] font-medium transition-colors",
             effectiveTarget === "all"
-              ? "border-primary bg-accent font-semibold text-accent-foreground"
+              ? "border-tint-border bg-accent font-semibold text-accent-foreground"
               : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
           )}
         >
@@ -61,9 +61,9 @@ export function HomeInstallSection({
             aria-pressed={effectiveTarget === "batch"}
             onClick={() => setTarget("batch")}
             className={cx(
-              "clay-focus-ring inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[13px] font-medium transition-colors",
+              "clay-focus-ring inline-flex items-center gap-1 rounded-[6px] border px-2.5 py-1 text-[13px] font-medium transition-colors",
               effectiveTarget === "batch"
-                ? "border-primary bg-accent font-semibold text-accent-foreground"
+                ? "border-tint-border bg-accent font-semibold text-accent-foreground"
                 : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
             )}
           >
@@ -82,9 +82,9 @@ export function HomeInstallSection({
               aria-pressed={active}
               onClick={() => setTarget(skill.slug)}
               className={cx(
-                "clay-focus-ring rounded-full border px-3 py-1 text-[13px] font-medium transition-colors",
+                "clay-focus-ring rounded-[6px] border px-2.5 py-1 text-[13px] font-medium transition-colors",
                 active
-                  ? "border-primary bg-accent font-semibold text-accent-foreground"
+                  ? "border-tint-border bg-accent font-semibold text-accent-foreground"
                   : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
               )}
             >

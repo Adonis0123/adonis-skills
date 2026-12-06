@@ -63,7 +63,7 @@ export function MarkdownCodeBlock({
   const ariaLabel = isZh ? "复制代码块" : "Copy code block";
 
   return (
-    <div className="group/code relative overflow-hidden rounded-[12px] border border-border bg-background">
+    <div className="group/code relative overflow-hidden rounded-[8px] border border-border bg-card">
       <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-3 py-1.5">
         <span className="type-mono text-[11px] text-muted-foreground">
           {language || "code"}
@@ -73,12 +73,12 @@ export function MarkdownCodeBlock({
           onClick={() => void onCopy()}
           aria-label={ariaLabel}
           className={cx(
-            "clay-focus-ring inline-flex h-6 items-center gap-1 rounded-[6px] border px-2 text-[11.5px] font-medium transition-colors",
+            "clay-focus-ring inline-flex h-6 items-center gap-1 rounded-[4px] border px-2 text-[11.5px] font-medium transition-colors",
             status === "copied"
-              ? "border-primary bg-accent text-accent-foreground"
+              ? "border-tint-border bg-accent text-accent-foreground"
               : status === "failed"
-                ? "border-danger-text bg-card text-danger-text"
-                : "border-border bg-card text-muted-foreground hover:border-primary hover:text-link",
+                ? "border-danger-text bg-danger-soft text-danger-text"
+                : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-link",
           )}
         >
           <span

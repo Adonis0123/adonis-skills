@@ -2,7 +2,6 @@
 
 import { useLingui } from "@lingui/react/macro";
 import { CopyInstallCommandButton } from "@/components/copy-install-command";
-import { HoverFx } from "@/components/motion/hover-fx";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
 import { cx } from "@/components/ui/utils";
 import { SKILL_TAG_LABELS } from "@/config/skill-tags";
@@ -17,7 +16,7 @@ interface SkillCardProps {
   listSlugs?: readonly string[];
 }
 
-/** Catalog card (DESIGN.md skill-card): Display Name, mono slug, summary, tags, quick peek, batch pick, outline copy. */
+/** Precision 1px-bordered catalog card: title, mono slug, 2-line summary, tags, and bottom actions. */
 export function SkillCard({
   skill,
   featured = false,
@@ -37,11 +36,15 @@ export function SkillCard({
 
   return (
     <div className="fx-host h-full min-w-0">
-      <article className="skill-card fx-surface h-full clay-focus-link-ring">
-        <HoverFx />
+      <article
+        className={cx(
+          "skill-card h-full clay-focus-link-ring",
+          picked && "border-tint-border",
+        )}
+      >
         <div className="absolute top-3.5 right-3.5 z-[3] flex items-center gap-1.5">
           {featured && (
-            <span className="type-mono inline-flex items-center gap-1 text-[10.5px] text-link">
+            <span className="nk-tag">
               <span className="icon-[lucide--star] size-3" aria-hidden />
               {t({ id: "skillCard.featured", message: "Featured" })}
             </span>
@@ -59,10 +62,10 @@ export function SkillCard({
               message: "Select for batch install",
             })}
             className={cx(
-              "clay-focus-ring relative grid size-6 shrink-0 place-items-center rounded-[6px] border-2 transition-colors",
+              "clay-focus-ring relative grid size-5 shrink-0 place-items-center rounded-[4px] border transition-colors",
               'after:absolute after:-inset-2 after:content-[""]',
               picked
-                ? "border-ink bg-primary text-primary-foreground"
+                ? "border-primary-hover bg-primary-hover text-primary-foreground"
                 : "border-border-strong bg-card text-muted-foreground hover:border-primary hover:text-link",
             )}
           >
@@ -77,7 +80,7 @@ export function SkillCard({
         </div>
 
         <h4
-          className={cx("type-card-title static", featured ? "pr-24" : "pr-9")}
+          className={cx("type-card-title static", featured ? "pr-24" : "pr-8")}
         >
           <LocaleLink
             href={`/skills/${skill.slug}`}
@@ -86,11 +89,11 @@ export function SkillCard({
             {displayName}
           </LocaleLink>
         </h4>
-        <p className="type-mono mt-0.5 truncate text-[11.5px] text-muted-foreground">
+        <p className="type-mono mt-0.5 truncate text-[12px] text-muted-foreground">
           {skill.slug}
         </p>
 
-        <p className="mt-2.5 mb-3.5 line-clamp-3 text-[13.5px] leading-[1.55] text-muted-foreground">
+        <p className="mt-2 mb-3 line-clamp-2 text-[13px] leading-[1.55] text-muted-foreground">
           {summary}
         </p>
 
@@ -120,7 +123,7 @@ export function SkillCard({
                 id: "skillRow.peek.aria",
                 message: `Quick preview ${displayName}`,
               })}
-              className="clay-focus-ring grid size-[30px] place-items-center rounded-[8px] border border-border bg-card text-muted-foreground transition-colors hover:border-primary hover:text-link"
+              className="clay-focus-ring grid size-7 place-items-center rounded-[6px] border border-border bg-card text-muted-foreground transition-colors hover:border-border-strong hover:text-link"
             >
               <span className="icon-[lucide--eye] size-3.5" aria-hidden />
             </button>

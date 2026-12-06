@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   type FormEvent,
   useCallback,
@@ -13,7 +12,6 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { FeaturedSkillCard } from "@/components/featured-skill-card";
 import { PRIMARY_SEARCH_ATTR } from "@/components/layout/header-search";
 import { FilterTransitionGroup } from "@/components/motion/filter-transition";
-import { PressScale } from "@/components/motion/press-scale";
 import { StaggerItem, StaggerList } from "@/components/motion/stagger";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
 import { SkillCard } from "@/components/skill-card";
@@ -25,6 +23,7 @@ import {
 } from "@/components/use-catalog-filters";
 import { ClayButton } from "@/components/ui";
 import { cx } from "@/components/ui/utils";
+import { getScenarioGroupIcon } from "@/config/group-icons";
 import { HOST_INSTALLS } from "@/config/hosts";
 import { SKILL_TAG_SEARCH_LABELS } from "@/config/skill-tags";
 import { resolveLocaleValue } from "@/i18n/config";
@@ -38,18 +37,12 @@ import {
   getFeaturedSkills,
   groupSkills,
 } from "@/lib/skill-groups";
-import {
-  getIllustrationSrc,
-  type CatalogLayout,
-  type SkillListItem,
-} from "@/lib/skills";
+import { type CatalogLayout, type SkillListItem } from "@/lib/skills";
 
 interface SkillsLibrarySectionProps {
   skills: SkillListItem[];
   layout: CatalogLayout;
 }
-
-const EMPTY_ILLUSTRATION = "group-review.webp";
 
 function useScrollEdges() {
   const ref = useRef<HTMLElement>(null);
@@ -162,9 +155,9 @@ export function SkillsLibrarySection({
     <section
       id="skills"
       aria-labelledby="skills-title"
-      className="scroll-mt-24"
+      className="scroll-mt-20"
     >
-      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex shrink-0 items-baseline gap-2">
           <h2 id="skills-title" className="type-h3 whitespace-nowrap">
             <Plural
@@ -186,7 +179,7 @@ export function SkillsLibrarySection({
         <form
           role="search"
           onSubmit={onSubmit}
-          className="search-bar home-search order-3 flex h-10 w-full items-center gap-2 pr-1.5 pl-3 sm:order-2 sm:w-auto sm:flex-1 sm:max-w-[26rem]"
+          className="search-bar order-3 flex h-9 w-full items-center gap-2 pr-1.5 pl-3 sm:order-2 sm:w-auto sm:flex-1 sm:max-w-[26rem]"
         >
           <span
             className="icon-[lucide--search] size-4 shrink-0 text-muted-foreground"
@@ -206,7 +199,7 @@ export function SkillsLibrarySection({
               id: "home.search.placeholder.compact",
               message: 'Filter by task, e.g. "review", "commit", "figma"…',
             })}
-            className="h-full min-w-0 flex-1 appearance-none bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+            className="h-full min-w-0 flex-1 appearance-none bg-transparent text-sm text-foreground outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {query.q ? (
             <button
@@ -215,7 +208,7 @@ export function SkillsLibrarySection({
                 setQ("");
                 inputRef.current?.focus();
               }}
-              className="clay-focus-ring relative flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="clay-focus-ring relative flex size-7 shrink-0 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-muted hover:text-foreground"
               aria-label={t({
                 id: "home.search.clear",
                 message: "Clear search",
@@ -226,7 +219,7 @@ export function SkillsLibrarySection({
           ) : (
             <kbd
               aria-hidden
-              className="type-mono mr-1 hidden rounded-[6px] bg-muted px-1.5 text-[11px] leading-5 text-muted-foreground sm:inline"
+              className="type-mono hidden rounded-[4px] border border-border bg-muted px-1.5 text-[11px] leading-[18px] text-muted-foreground sm:inline"
             >
               /
             </kbd>
@@ -245,10 +238,10 @@ export function SkillsLibrarySection({
               id: "home.catalog.cycleHost.aria",
               message: `Copy target: ${activeHostLabel}. Click to switch.`,
             })}
-            className="clay-focus-ring ink-box ink-box--sm inline-flex h-9 items-center gap-1.5 bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground hover:[--ink-line:var(--primary)]"
+            className="clay-focus-ring inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-border bg-card px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
           >
             <span
-              className="icon-[lucide--terminal] size-3.5 text-link"
+              className="icon-[lucide--terminal] size-4 text-link"
               aria-hidden
             />
             <span className="max-sm:hidden">{activeHostLabel}</span>
@@ -257,7 +250,7 @@ export function SkillsLibrarySection({
           <div
             role="group"
             aria-label={t({ id: "skills.view.aria", message: "Layout" })}
-            className="ink-box ink-box--sm flex h-9 items-center gap-0.5 bg-card p-0.5"
+            className="flex h-9 items-center gap-0.5 rounded-[8px] border border-border bg-muted p-0.5"
           >
             {viewOptions.map((option) => {
               const selected = view === option.id;
@@ -270,10 +263,10 @@ export function SkillsLibrarySection({
                   title={option.label}
                   onClick={() => setView(option.id)}
                   className={cx(
-                    "clay-focus-ring grid size-7 place-items-center rounded-[7px] transition-colors pointer-coarse:size-8",
+                    "clay-focus-ring grid size-7 place-items-center rounded-[6px] transition-colors pointer-coarse:size-8",
                     selected
-                      ? "bg-accent text-accent-foreground"
-                      : "text-muted-foreground hover:bg-hover hover:text-foreground",
+                      ? "bg-card text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <span className={cx(option.icon, "size-4")} aria-hidden />
@@ -300,32 +293,37 @@ export function SkillsLibrarySection({
         onScroll={measureChips}
         data-fade-start={chipEdges.start || undefined}
         data-fade-end={chipEdges.end || undefined}
-        className="home-chip-scroller -mx-[var(--site-gutter)] mt-2.5 min-w-0 scroll-mt-24 overflow-x-auto px-[var(--site-gutter)] py-1 lg:mx-0 lg:overflow-visible lg:px-0 lg:[mask-image:none]"
+        className="home-chip-scroller -mx-[var(--site-gutter)] mt-3 min-w-0 scroll-mt-20 overflow-x-auto px-[var(--site-gutter)] py-0.5 md:mx-0 md:overflow-visible md:px-0 md:[mask-image:none]"
       >
-        <ul className="flex w-max gap-1.5 pr-8 lg:w-auto lg:flex-wrap lg:pr-0">
+        <ul className="flex w-max gap-1.5 pr-8 md:w-auto md:flex-wrap md:pr-0">
           <li>
-            <PressScale noLift>
-              <button
-                type="button"
-                aria-pressed={!query.group}
-                onClick={() => setGroup(null)}
+            <button
+              type="button"
+              aria-pressed={!query.group}
+              onClick={() => setGroup(null)}
+              className={cx(
+                "scenario-chip home-chip clay-focus-ring",
+                !query.group && "scenario-chip--selected",
+              )}
+            >
+              <span
+                className="icon-[lucide--layout-grid] size-4 shrink-0"
+                aria-hidden
+              />
+              <span>
+                <Trans id="home.scenarios.all">All</Trans>
+              </span>
+              <span
                 className={cx(
-                  "scenario-chip home-chip clay-focus-ring",
-                  !query.group && "scenario-chip--selected",
+                  "type-mono text-[11.5px]",
+                  !query.group
+                    ? "text-accent-foreground"
+                    : "text-muted-foreground",
                 )}
               >
-                <span className="art-avatar grid size-[22px] place-items-center text-muted-foreground">
-                  <span
-                    className="icon-[lucide--layout-grid] size-3"
-                    aria-hidden
-                  />
-                </span>
-                <Trans id="home.scenarios.all">All</Trans>
-                <span className="type-mono text-[11px] text-muted-foreground">
-                  {matched.length}
-                </span>
-              </button>
-            </PressScale>
+                {matched.length}
+              </span>
+            </button>
           </li>
 
           {layout.groups.map((group) => {
@@ -333,32 +331,35 @@ export function SkillsLibrarySection({
             const count = groupCounts.get(group.id) ?? 0;
             return (
               <li key={group.id}>
-                <PressScale noLift>
-                  <button
-                    type="button"
-                    aria-pressed={selected}
-                    disabled={count === 0 && !selected}
-                    onClick={() => setGroup(selected ? null : group.id)}
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  disabled={count === 0 && !selected}
+                  onClick={() => setGroup(selected ? null : group.id)}
+                  className={cx(
+                    "scenario-chip home-chip clay-focus-ring",
+                    selected && "scenario-chip--selected",
+                  )}
+                >
+                  <span
                     className={cx(
-                      "scenario-chip home-chip clay-focus-ring disabled:opacity-50",
-                      selected && "scenario-chip--selected",
+                      getScenarioGroupIcon(group.id),
+                      "size-4 shrink-0",
+                    )}
+                    aria-hidden
+                  />
+                  <span>{group.title[locale]}</span>
+                  <span
+                    className={cx(
+                      "type-mono text-[11.5px]",
+                      selected
+                        ? "text-accent-foreground"
+                        : "text-muted-foreground",
                     )}
                   >
-                    <span className="art-avatar size-[22px]">
-                      <Image
-                        src={getIllustrationSrc(group.illustration)}
-                        alt=""
-                        width={1024}
-                        height={1024}
-                        sizes="22px"
-                      />
-                    </span>
-                    {group.title[locale]}
-                    <span className="type-mono text-[11px] text-muted-foreground">
-                      {count}
-                    </span>
-                  </button>
-                </PressScale>
+                    {count}
+                  </span>
+                </button>
               </li>
             );
           })}
@@ -366,20 +367,14 @@ export function SkillsLibrarySection({
       </nav>
 
       <FilterTransitionGroup id="home-catalog">
-        <div className="mt-2.5">
+        <div className="mt-3">
           {resultCount === 0 ? (
-            <div className="ink-box ink-box--dashed flex flex-wrap items-center gap-x-5 gap-y-3 bg-card px-4 py-4 md:px-5">
-              <span className="art-avatar size-14">
-                <Image
-                  src={getIllustrationSrc(EMPTY_ILLUSTRATION)}
-                  alt=""
-                  width={1024}
-                  height={1024}
-                  sizes="56px"
-                />
+            <div className="flex flex-wrap items-center gap-4 rounded-[10px] border border-dashed border-border-strong bg-card p-5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-[8px] border border-border bg-muted text-muted-foreground">
+                <span className="icon-[lucide--search-x] size-4" aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="font-heading text-base font-bold text-pretty">
+                <h3 className="text-[15px] font-semibold text-foreground text-pretty">
                   {query.q.trim() ? (
                     <Trans id="home.search.emptyTitle.query">
                       No skills match &quot;{query.q}&quot;
@@ -390,31 +385,28 @@ export function SkillsLibrarySection({
                     </Trans>
                   )}
                 </h3>
-                <p className="mt-0.5 text-sm text-pretty text-muted-foreground">
-                  <Trans id="home.search.emptyHint.query">
-                    Kiki looked everywhere. Try another word, in English or
-                    Chinese.
-                  </Trans>
+                <p className="mt-0.5 text-[13px] text-pretty text-muted-foreground">
+                  {locale === "zh"
+                    ? "未找到匹配的技能，试试其他中英文关键词。"
+                    : "Try another keyword in English or Chinese."}
                 </p>
               </div>
-              <PressScale>
-                <ClayButton size="sm" onClick={clear}>
-                  <span
-                    className="icon-[lucide--rotate-ccw] size-4"
-                    aria-hidden
-                  />
-                  {query.group || query.tags.length > 0 ? (
-                    <Trans id="home.search.clearFilters">Clear filters</Trans>
-                  ) : (
-                    <Trans id="home.search.clearSearch">Clear search</Trans>
-                  )}
-                </ClayButton>
-              </PressScale>
+              <ClayButton size="sm" onClick={clear}>
+                <span
+                  className="icon-[lucide--rotate-ccw] size-4"
+                  aria-hidden
+                />
+                {query.group || query.tags.length > 0 ? (
+                  <Trans id="home.search.clearFilters">Clear filters</Trans>
+                ) : (
+                  <Trans id="home.search.clearSearch">Clear search</Trans>
+                )}
+              </ClayButton>
             </div>
           ) : view === "grid" ? (
             <ul
               data-skill-results
-              className="grid content-start gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
+              className="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-3"
             >
               {results.map((skill) => (
                 <li key={skill.slug} data-slug={skill.slug} className="min-w-0">
@@ -440,7 +432,7 @@ export function SkillsLibrarySection({
   );
 }
 
-/** The three Featured Skills under the list: a one-row header, then one row of cards. */
+/** The three Featured Skills under the list: one-row header and a crisp 3-card row. */
 export function FeaturedSkillsSection({
   skills,
   layout,
@@ -454,7 +446,7 @@ export function FeaturedSkillsSection({
   return (
     <section
       aria-labelledby="featured-title"
-      className="home-section ink-rule-t"
+      className="home-section border-t border-border"
     >
       <div className="home-section-head">
         <h2 id="featured-title" className="type-h3">
@@ -468,7 +460,7 @@ export function FeaturedSkillsSection({
           </Trans>
         </p>
       </div>
-      <StaggerList as="ul" className="grid gap-4 lg:grid-cols-3">
+      <StaggerList as="ul" className="grid gap-3 lg:grid-cols-3">
         {featured.map((view, index) => (
           <StaggerItem
             as="li"

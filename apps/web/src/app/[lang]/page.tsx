@@ -1,25 +1,18 @@
-import Image from "next/image";
 import { Plural, Trans } from "@lingui/react/macro";
 import { HomeHeroInstall } from "@/components/home-hero-install";
 import { HomeInstallSection } from "@/components/home-install-section";
-import { HoverFx } from "@/components/motion/hover-fx";
 import {
   FeaturedSkillsSection,
   SkillsLibrarySection,
 } from "@/components/skills-library-section";
-import { InkStars } from "@/components/ui";
 import { PLUGIN_TRIGGER_LABELS } from "@/config/plugins";
 import type { AppLocale } from "@/i18n/config";
-import { initLingui, initPageLingui } from "@/i18n/initLingui";
+import { initPageLingui } from "@/i18n/initLingui";
 import { LocaleLink } from "@/i18n/locale-link";
 import { getAllPlugins, type PluginItem } from "@/lib/plugins";
 import type { PluginCategory } from "@/lib/plugin-schema";
 import { getFeaturedSkills } from "@/lib/skill-groups";
-import {
-  getAllSkills,
-  getCatalogLayout,
-  getIllustrationSrc,
-} from "@/lib/skills";
+import { getAllSkills, getCatalogLayout } from "@/lib/skills";
 
 interface HomePageProps {
   params: Promise<{ lang: string }>;
@@ -33,14 +26,13 @@ const HOST_NAMES = [
   "Hermes Agent",
 ];
 
-/** One glyph per plugin category for the strip's icon square (plugins have no logos). */
+/** One 16px Lucide glyph per plugin category. */
 const PLUGIN_CATEGORY_ICONS: Record<PluginCategory, string> = {
   safety: "icon-[lucide--shield-check]",
   unattended: "icon-[lucide--moon-star]",
   "reply-quality": "icon-[lucide--message-square-text]",
 };
 
-/** Literal class names so Tailwind sees them: four plugins or fewer sit in one row from `md`. */
 const PLUGIN_COLUMNS: Record<number, string> = {
   1: "md:grid-cols-1",
   2: "md:grid-cols-2",
@@ -49,19 +41,7 @@ const PLUGIN_COLUMNS: Record<number, string> = {
 };
 const PLUGIN_STRIP_LIMIT = 4;
 
-/** The hero's single emphasis: a hand-drawn leaf stroke under the words, drawn in on load (effects-layout.css). */
-function HandUnderline({ children }: { children?: React.ReactNode }) {
-  return (
-    <span className="hl-underline">
-      {children}
-      <svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden>
-        <path d="M3 14 C 50 4, 120 4, 197 11" pathLength={1} />
-      </svg>
-    </span>
-  );
-}
-
-/** Home Plugins section: a one-row header, then up to four small cards in one row. */
+/** Home Plugins section: one-row header and clean 1px-bordered cards. */
 function PluginsStrip({
   plugins,
   locale,
@@ -76,7 +56,7 @@ function PluginsStrip({
   return (
     <section
       aria-labelledby="plugins-title"
-      className="home-section ink-rule-t"
+      className="home-section border-t border-border"
     >
       <div className="home-section-head">
         <div>
@@ -100,7 +80,7 @@ function PluginsStrip({
         </div>
         <LocaleLink
           href="/plugins"
-          className="clay-focus-ring inline-flex shrink-0 items-center gap-1 rounded-sm text-sm font-semibold text-link underline-offset-4 hover:underline"
+          className="clay-focus-ring inline-flex shrink-0 items-center gap-1 rounded-[4px] text-[13px] font-medium text-link underline-offset-4 hover:underline"
         >
           <Trans id="home.plugins.browse">Browse all</Trans>
           <span className="icon-[lucide--arrow-right] size-4" aria-hidden />
@@ -113,41 +93,37 @@ function PluginsStrip({
         {cards.map((plugin) => {
           const effect = plugin.effect[locale];
           return (
-            <li key={plugin.name} className="fx-host group/plugin min-w-0">
-              <div className="home-plugin-card ink-box ink-box--md fx-surface clay-focus-link-ring flex h-full min-w-0 items-center gap-3 bg-card p-3">
-                <HoverFx />
+            <li key={plugin.name} className="group/plugin min-w-0">
+              <div className="home-plugin-card clay-focus-link-ring flex h-full min-w-0 items-center gap-3 rounded-[10px] border border-border bg-card p-3">
                 <span
                   aria-hidden
-                  className="home-plugin-icon grid size-9 shrink-0 place-items-center rounded-[10px] bg-muted text-muted-foreground group-has-[a:focus-visible]/plugin:text-primary pointer-fine:group-hover/plugin:text-primary"
+                  className="home-plugin-icon grid size-8 shrink-0 place-items-center rounded-[8px] border border-border bg-muted text-muted-foreground group-has-[a:focus-visible]/plugin:text-link pointer-fine:group-hover/plugin:text-link"
                 >
                   <span
-                    className={`${plugin.category ? PLUGIN_CATEGORY_ICONS[plugin.category] : "icon-[lucide--blocks]"} size-[18px]`}
+                    className={`${plugin.category ? PLUGIN_CATEGORY_ICONS[plugin.category] : "icon-[lucide--blocks]"} size-4`}
                   />
                 </span>
-                <span className="grid min-w-0 gap-0.5">
-                  <LocaleLink
-                    href={`/plugins/${plugin.name}`}
-                    className="truncate font-mono text-sm font-medium text-foreground outline-none after:absolute after:inset-0 after:z-[2] after:rounded-[inherit] after:content-['']"
-                  >
-                    {plugin.name}
-                  </LocaleLink>
+                <div className="grid min-w-0 gap-0.5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <LocaleLink
+                      href={`/plugins/${plugin.name}`}
+                      className="truncate font-mono text-[13.5px] font-semibold text-foreground outline-none after:absolute after:inset-0 after:z-[2] after:rounded-[inherit] after:content-[''] group-hover/plugin:text-link"
+                    >
+                      {plugin.name}
+                    </LocaleLink>
+                    {plugin.triggers[0] && (
+                      <span className="nk-tag nk-tag--neutral shrink-0">
+                        {PLUGIN_TRIGGER_LABELS[plugin.triggers[0]][locale]}
+                      </span>
+                    )}
+                  </div>
                   <span
-                    className="truncate text-xs text-muted-foreground"
+                    className="truncate text-[12.5px] text-muted-foreground"
                     title={effect}
                   >
-                    {plugin.triggers.length > 0 && (
-                      <>
-                        {plugin.triggers
-                          .map(
-                            (trigger) => PLUGIN_TRIGGER_LABELS[trigger][locale],
-                          )
-                          .join(" · ")}
-                        {" · "}
-                      </>
-                    )}
                     {effect}
                   </span>
-                </span>
+                </div>
               </div>
             </li>
           );
@@ -159,12 +135,6 @@ function PluginsStrip({
 
 export default async function HomePage({ params }: HomePageProps) {
   const locale = await initPageLingui(params);
-  const i18n = initLingui(locale);
-  const heroArtAlt = i18n._({
-    id: "home.hero.art.alt",
-    message:
-      "Nika in a teal hoodie typing on a laptop, cross-legged, while blue little Kiki in a purple wizard hat sends paper planes off with a star wand",
-  });
   const skills = getAllSkills();
   const layout = getCatalogLayout();
   const plugins = getAllPlugins();
@@ -174,56 +144,39 @@ export default async function HomePage({ params }: HomePageProps) {
 
   return (
     <main id="main-content" className="relative flex w-full flex-col">
-      <section className="home-hero hero-wash" aria-labelledby="hero-title">
+      <section className="home-hero" aria-labelledby="hero-title">
         <div className="site-frame home-hero-grid">
           <div className="min-w-0">
             <h1
               id="hero-title"
-              className="type-display home-hero-title relative text-balance [word-break:keep-all]"
+              className="type-display home-hero-title text-balance [word-break:keep-all]"
             >
-              <InkStars className="absolute -top-3 -left-10 hidden size-9 xl:block" />
               <Trans id="home.hero.headline">
                 Teach your coding agent how to{" "}
-                <HandUnderline>finish the job.</HandUnderline>
+                <span className="text-link">finish the job.</span>
               </Trans>
             </h1>
 
-            <p className="mt-2 text-base text-muted-foreground md:text-lg">
+            <p className="mt-1.5 text-[14px] text-muted-foreground">
               <Trans id="home.install.headline">One line, any agent.</Trans>
             </p>
 
-            <HomeHeroInstall />
-
-            <p className="mt-2.5 text-[13px] text-muted-foreground">
-              <Trans id="home.hero.hostsLabel">Works with</Trans>{" "}
-              <span className="font-medium text-foreground">
-                {HOST_NAMES.join(" · ")}
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
+              <span>
+                <Trans id="home.hero.hostsLabel">Works with</Trans>
               </span>
-            </p>
-          </div>
-
-          <div className="home-hero-art hidden md:block">
-            {/* A full painted banner; light and dark are two paintings, faded into the page by a CSS mask. */}
-            <div className="home-hero-figure">
-              <Image
-                src={getIllustrationSrc("hero-banner-light.webp")}
-                alt={heroArtAlt}
-                width={1536}
-                height={1024}
-                priority
-                sizes="(min-width: 1024px) 640px, 480px"
-                className="home-hero-banner dark:hidden"
-              />
-              <Image
-                src={getIllustrationSrc("hero-banner-dark.webp")}
-                alt=""
-                width={1536}
-                height={1024}
-                sizes="(min-width: 1024px) 640px, 480px"
-                className="home-hero-banner hidden dark:block"
-              />
+              {HOST_NAMES.map((name) => (
+                <span
+                  key={name}
+                  className="rounded-[4px] bg-muted px-2 py-0.5 font-mono text-[11.5px] text-muted-foreground"
+                >
+                  {name}
+                </span>
+              ))}
             </div>
           </div>
+
+          <HomeHeroInstall />
         </div>
       </section>
 
@@ -237,7 +190,7 @@ export default async function HomePage({ params }: HomePageProps) {
         <section
           id="install"
           aria-labelledby="install-title"
-          className="home-section ink-rule-t scroll-mt-16"
+          className="home-section scroll-mt-16 border-t border-border"
         >
           <div className="home-section-head">
             <div>
@@ -252,7 +205,7 @@ export default async function HomePage({ params }: HomePageProps) {
               </p>
             </div>
           </div>
-          <div className="ink-box ink-box--xl ink-raised min-w-0 bg-background p-3 md:p-4">
+          <div className="min-w-0 rounded-[10px] border border-border bg-card p-4">
             <HomeInstallSection featuredSkills={featuredSkills} />
           </div>
         </section>

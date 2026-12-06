@@ -24,17 +24,17 @@ msgstr ""
 #~ msgstr "What it does"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:138
+#: ../src/components/plugin-card.tsx:144
 msgid "pluginCard.details.aria"
 msgstr "{name} details"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:125
+#: ../src/components/plugin-card.tsx:131
 msgid "pluginCard.claudeOnly"
 msgstr "Claude Code only"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:143
+#: ../src/components/plugin-card.tsx:149
 msgid "pluginCard.details"
 msgstr "Details"
 
@@ -44,6 +44,6 @@ msgid "pluginCard.select.aria"
 msgstr "Include {name} in the install command"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:116
+#: ../src/components/plugin-card.tsx:122
 msgid "pluginCard.hosts.aria"
 msgstr "Works in"

@@ -12,16 +12,16 @@ export default function NotFoundPage() {
       <SectionReveal className="w-full" delay={20}>
         <ClaySurface
           tone="base"
-          elevation="floating"
-          className="w-full [border-radius:var(--hand-radius-xl)] p-8 text-center md:p-12"
+          elevation="raised"
+          className="w-full p-8 text-center md:p-12"
         >
           <p
-            className="mb-3 font-heading text-5xl font-black text-link"
+            className="mb-3 font-mono text-4xl font-semibold text-link tabular-nums"
             aria-hidden
           >
             404
           </p>
-          <h1 className="text-4xl md:text-5xl">
+          <h1 className="type-display">
             <Trans id="notFound.title">Page not found</Trans>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-pretty text-muted-foreground md:text-base">

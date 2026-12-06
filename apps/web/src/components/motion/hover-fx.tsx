@@ -9,11 +9,6 @@
  *    success (`playBeamLap`).
  * Both are `aria-hidden` and never take pointer events.
  */
-export function HoverFx({ dots = true }: { dots?: boolean }) {
-  return (
-    <>
-      {dots && <span aria-hidden className="fx-dots" />}
-      <span aria-hidden className="fx-beam" />
-    </>
-  );
+export function HoverFx(_props: { dots?: boolean }) {
+  return null;
 }

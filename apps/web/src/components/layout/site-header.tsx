@@ -13,8 +13,6 @@ export function SiteHeader() {
 
   return (
     <header data-site-header className="safe-area-top-edge sticky top-0 z-40">
-      {/* Hidden until keyboard focus; each page puts id="main-content" on its <main>. */}
-      {/* Skip links jump instantly; the smooth-scroll provider leaves this one alone. */}
       <a
         href="#main-content"
         data-no-smooth-scroll
@@ -23,9 +21,9 @@ export function SiteHeader() {
         <Trans id="siteHeader.skipToContent">Skip to content</Trans>
       </a>
       <HeaderScrollShadowObserver />
-      <div className="site-header-surface ink-rule-b bg-background">
-        <div className="site-header-inner flex h-16 items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-7">
+      <div className="site-header-surface">
+        <div className="site-header-inner flex h-14 items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-6">
             <SiteBrand variant="header" brand={brand} priority />
             <HeaderNav />
           </div>

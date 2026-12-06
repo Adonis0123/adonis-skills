@@ -15,5 +15,5 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: ../../src/components/layout/site-brand.tsx:51
-msgid "siteBrand.logoAlt"
-msgstr "Nika Skills 的项目角色琪琪"
+#~ msgid "siteBrand.logoAlt"
+#~ msgstr "Nika Skills 的项目角色琪琪"

@@ -61,9 +61,8 @@ export function PressScale({
         // motion adds tabIndex=0 to elements with whileTap; the child is the real
         // focus target, so keep the wrapper out of the tab order.
         tabIndex={-1}
-        whileHover={noLift ? undefined : pressMotionProps.whileHover}
         whileTap={pressMotionProps.whileTap}
-        transition={pressMotionProps.transition}
+        transition={{ duration: durations.fast, ease: easings.standard }}
       >
         {children}
       </motion.span>

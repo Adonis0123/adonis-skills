@@ -5,120 +5,50 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Semantic layer: names describe the role, values come only from
- * brand-tokens.css. Components and custom.css reference these names.
- * next-themes sets `.dark` before paint, so dark values live in one block.
+ * Semantic layer for Nika Skills (Precision Developer Catalog).
+ * Color roles come strictly from theme-roles.css / brand-tokens.css.
+ * Shadows only appear on floating overlays (popover / modal / drawer).
  */
 :root {
-  /* Base for the small-control radius scale; see --radius-* in @theme. */
-  --radius: 0.625rem;
+  --radius: 0.5rem;
 
-  /* DESIGN.md `rounded`: xs 6, sm 10, md 12, lg 16, xl 22, plate 28. */
-  --nk-radius-xs: 6px;
-  --nk-radius-sm: 10px;
-  --nk-radius-md: 12px;
-  --nk-radius-lg: 16px;
-  --nk-radius-xl: 22px;
-  --nk-radius-plate: 28px;
-
-  /*
-   * Primary hover veil: 14% shadow ink laid over the solid fill (custom.css).
-   * The ink is dark in both modes, so hover deepens the accent and raises
-   * white-text contrast; the design system has no primary-hover role.
-   */
-  --primary-hover-veil: color-mix(
-    in oklab,
-    var(--shadow-tint) 14%,
-    transparent
-  );
-
-  /*
-   * Rubber-hose ink (DESIGN.md Components "ink-outline"): every outline is a
-   * 2.5px --ink line that wavers (custom.css "Wavering ink"); tags and inline
-   * marks use the thin width.
-   */
-  --ink-width: 2.5px;
-  --ink-width-thin: 1.5px;
-  /* Large elements: the line thickens along the bottom like a brush stroke. */
-  --ink-width-hand: 2.5px 3px 3.75px 2.75px;
-
-  /*
-   * Hand-drawn corners (PaperCSS-style uneven elliptical radii). Small and
-   * catalog sizes differ by 2-4px, so 30+ cards still line up; xl, plate and
-   * the search bar differ by up to 2x, so large elements read as drawn. The
-   * pill uses large unequal values; the browser scales them down together, so
-   * it stays a pill with a slight wobble at any height.
-   */
-  --hand-radius-xs: 7px 5px 6px 5px / 5px 7px 5px 6px;
-  --hand-radius-sm: 11px 9px 12px 8px / 9px 12px 8px 11px;
-  --hand-radius-md: 13px 11px 14px 10px / 11px 14px 10px 13px;
-  --hand-radius-lg: 18px 14px 19px 13px / 14px 18px 13px 19px;
-  --hand-radius-xl: 34px 18px 38px 16px / 20px 36px 16px 32px;
-  --hand-radius-plate: 48px 22px 54px 20px / 26px 50px 22px 44px;
-  --hand-radius-search: 30px 14px 32px 12px / 18px 30px 14px 28px;
-  --hand-radius-pill: 999px 880px 960px 900px / 900px 980px 880px 999px;
+  /* DESIGN.md `rounded`: xs 4, sm 6, md 8, lg 10, xl 12, full 9999px. */
+  --nk-radius-xs: 4px;
+  --nk-radius-sm: 6px;
+  --nk-radius-md: 8px;
+  --nk-radius-lg: 10px;
+  --nk-radius-xl: 12px;
 
   --clay-surface-bg: var(--card);
-  --clay-radius-card: var(--hand-radius-lg);
-  --clay-radius-card-lg: var(--hand-radius-xl);
-  --clay-radius-button: var(--hand-radius-pill);
+  --clay-radius-card: var(--nk-radius-lg);
+  --clay-radius-card-lg: var(--nk-radius-xl);
+  --clay-radius-button: var(--nk-radius-md);
 
-  /*
-   * DESIGN.md "Elevation & Depth": raised things sit on a dusty blue
-   * watercolour wash (--wash), blurred and offset down so a soft band shows
-   * under the bottom edge. Every value has a blur radius: never a zero-blur
-   * `0 Npx 0` line. --wash is transparent in dark mode, which turns them off.
-   * Resting catalog cards get the narrow one so the grid stays calm.
-   */
-  --clay-shadow-card: 1px 7px 3px -2px var(--wash);
-  --clay-shadow-card-hover: 1px 12px 6px -2px var(--wash);
-  --clay-shadow-feature: 2px 10px 4px -2px var(--wash);
-  --clay-shadow-btn: 1px 7px 3px -1px var(--wash);
-  --clay-shadow-btn-hover: 1px 9px 4px -1px var(--wash);
-  --clay-shadow-glow: 1px 9px 4px -1px var(--wash);
-  --clay-shadow-pop: 0 14px 18px -6px var(--wash);
-  --clay-shadow-plate: 3px 14px 6px -3px var(--wash);
-  /* Flat watercolour: no inner glow on surfaces. */
-  --clay-highlight-top: 0 0 transparent;
+  /* Floating overlay elevation only (soft blur, never 0 1px 0 bottom lines). */
+  --shadow-floating: 0 16px 36px -12px
+    color-mix(in oklab, var(--shadow-tint) 18%, transparent);
+  --shadow-clay-raised: none;
+  --shadow-clay-inset: none;
+  --shadow-clay-floating: var(--shadow-floating);
 
-  --shadow-clay-raised: var(--clay-shadow-card);
-  --shadow-clay-inset: var(--clay-highlight-top);
-  --shadow-clay-floating: var(--clay-shadow-pop);
-
-  --font-app-sans: "Noto Sans SC Variable", "PingFang SC", sans-serif;
-  /*
-   * Hand lettering (Kalam Bold) for Latin headings, nav, buttons, chips,
-   * card titles and the wordmark. It has no CJK glyphs:
-   * Chinese falls through to Noto Sans SC at the element's own weight.
-   */
-  --font-app-hand: "Kalam", "Noto Sans SC Variable", "PingFang SC", sans-serif;
-  --font-app-heading: var(--font-app-hand);
-  --font-app-display: var(--font-app-hand);
-  /*
-   * Display titles (.type-display, .type-h2, .type-h3): Chinese is brush
-   * lettered in Ma Shan Zheng (one weight, 400). Card titles, buttons and
-   * labels keep Noto Sans SC for Chinese: the brush face is hard to read small.
-   */
-  --font-app-title:
-    "Kalam", "Ma Shan Zheng", "Noto Sans SC Variable", "PingFang SC", sans-serif;
-  /* CJK fallback keeps Chinese labels in mono slots from rendering as tofu. */
+  --font-app-sans:
+    -apple-system, BlinkMacSystemFont, "Inter", "Noto Sans SC Variable",
+    "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-app-heading: var(--font-app-sans);
+  --font-app-display: var(--font-app-sans);
+  --font-app-title: var(--font-app-sans);
   --font-app-mono:
-    "IBM Plex Mono", "SFMono-Regular", "Noto Sans SC Variable", monospace;
+    "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo,
+    "Noto Sans SC Variable", monospace;
 }
 
-/*
- * Dark: --wash is transparent, so the wash shadows are already off; depth
- * comes from switching steps and the light cream --ink outlines. Popovers
- * keep a soft neutral shadow so menus separate from the page.
- */
 .dark,
 :root[data-theme="dark"] {
-  --clay-shadow-pop: 0 18px 40px -16px
-    color-mix(in oklab, var(--shadow-tint) 60%, transparent);
+  --shadow-floating: 0 20px 44px -12px
+    color-mix(in oklab, var(--shadow-tint) 56%, transparent);
 }
 
 @theme inline {
-  /* Design system roles (adonis-brand design-system/README.md). */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-sidebar: var(--sidebar);
@@ -134,36 +64,43 @@
   --color-input: var(--input);
   --color-hover: var(--hover);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
   --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-active: var(--secondary-active);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-active: var(--accent-active);
   --color-accent-foreground: var(--accent-foreground);
   --color-selected: var(--selected);
   --color-nav-active: var(--nav-active);
   --color-nav-active-foreground: var(--nav-active-foreground);
+  --color-nav-hover: var(--nav-hover);
+  --color-nav-pressed: var(--nav-pressed);
   --color-link: var(--link);
   --color-ring: var(--ring);
   --color-track: var(--track);
   --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-danger: var(--danger);
-  --color-info: var(--info);
   --color-success-soft: var(--success-soft);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
-  --color-danger-soft: var(--danger-soft);
   --color-warning-text: var(--warning-text);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --color-danger-text: var(--danger-text);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-text: var(--info-text);
   --color-disabled: var(--disabled);
   --color-disabled-foreground: var(--disabled-foreground);
   --color-tint: var(--tint);
   --color-tint-border: var(--tint-border);
   --color-plate: var(--plate);
   --color-plate-border: var(--plate-border);
-  --color-ink: var(--ink);
-  --color-wash: var(--wash);
-  --color-mustard: var(--mustard);
-  --color-mustard-foreground: var(--mustard-foreground);
-  --color-tomato: var(--tomato);
-  /* Site helpers generated next to the roles (see theme-roles.css). */
   --color-ring-halo: var(--ring-halo);
   --color-overlay: var(--overlay);
   --color-chart-1: var(--chart-1);
@@ -172,29 +109,21 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  /*
-   * Radius scale (DESIGN.md Shapes): buttons and chips are pills, inputs
-   * 10px, command boxes and menus 12px, cards 16px, featured cards 22px,
-   * illustration plates 28px, tags 6px.
-   */
-  --radius-sm: calc(var(--radius) - 4px); /* 6px: inline links, tiny marks */
-  --radius-md: calc(var(--radius) - 2px); /* 8px: icon buttons inside panels */
-  --radius-lg: var(--radius); /* 10px: inputs, menu items */
-  --radius-xl: calc(
-    var(--radius) + 2px
-  ); /* 12px: code blocks, tables, inner panels, menus */
-  --radius-2xl: calc(var(--radius) + 6px); /* 16px: large inner panels */
-  --radius-3xl: 24px;
-  --radius-card: var(--nk-radius-lg); /* 16px: skill cards, popovers */
-  --radius-feature: var(--nk-radius-xl); /* 22px: featured cards */
-  --radius-plate: var(--nk-radius-plate); /* 28px: illustration plates */
-  --radius-tag: var(--nk-radius-xs); /* 6px: tags */
-  --radius-pill: var(--clay-radius-button); /* buttons, chips, badges */
+  /* Clean concentric radius scale: 4px, 6px, 8px, 10px, 12px. */
+  --radius-sm: var(--nk-radius-sm);
+  --radius-md: var(--nk-radius-md);
+  --radius-lg: var(--nk-radius-lg);
+  --radius-xl: var(--nk-radius-xl);
+  --radius-2xl: var(--nk-radius-xl);
+  --radius-3xl: var(--nk-radius-xl);
+  --radius-card: var(--nk-radius-lg);
+  --radius-feature: var(--nk-radius-lg);
+  --radius-tag: var(--nk-radius-xs);
+  --radius-pill: 9999px;
 
   --font-sans: var(--font-app-sans);
   --font-heading: var(--font-app-heading);
   --font-display: var(--font-app-display);
-  --font-hand: var(--font-app-hand);
   --font-mono: var(--font-app-mono);
 }
 

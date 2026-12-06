@@ -1,34 +1,15 @@
-/* Owned by one worker; see docs/web-ui-clay-contract.md. */
-
 /*
- * /plugins catalog: selectable list rows, the tri-state "select all", and
- * the pill that flies from a ticked row to the install box (after
- * coco-skills' plugin rows and signature moment D).
- *
- * Usage (components/plugin-card.tsx, plugins-catalog.tsx, motion/fly-to.ts):
- *  - `.plugin-row` is a `.list-row` (effects-rows.css: left bar on hover,
- *    the list's one sliding highlight behind it). A hidden native checkbox
- *    (`.plugin-select`) comes first; the label `.plugin-row-hit` covers the
- *    row, so a click anywhere ticks it; "Details" (`.plugin-row-details`)
- *    sits above the label. 56px tall at every width, hovered, ticked or not.
- *  - `.plugin-check` draws a check box (an ink box) for the row and for
- *    `.plugin-select-all`; ticked fills it `--primary`, `data-state="some"`
- *    shows the dash.
- *  - `.plugin-flight` / `.plugin-trail` / `.plugin-line-flash` are added to
- *    `document.body` by fly-to.ts and flight-trail.ts and remove themselves.
- * Reduced motion: no flight, trail or flash; state changes are instant.
+ * /plugins catalog rows and selection controls (1px hairline, 4px checkboxes).
  */
 
 @layer components {
-  /* --- Rows ----------------------------------------------------------- */
-
   .plugin-row {
     display: grid;
-    grid-template-columns: 1.125rem minmax(0, 1fr) auto;
-    column-gap: 0.75rem;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    column-gap: 12px;
     align-items: center;
-    height: 3.5rem;
-    padding: 0 0.625rem 0 1.125rem;
+    height: 52px;
+    padding: 0 12px 0 16px;
   }
 
   .plugin-row-hit {
@@ -36,7 +17,7 @@
     inset: 0;
     z-index: 1;
     cursor: pointer;
-    border-radius: var(--hand-radius-sm);
+    border-radius: var(--nk-radius-sm);
   }
 
   .plugin-row-main {
@@ -46,7 +27,7 @@
   .plugin-row-head {
     display: flex;
     align-items: baseline;
-    gap: 0.625rem;
+    gap: 8px;
     min-width: 0;
     white-space: nowrap;
   }
@@ -55,7 +36,7 @@
     flex-shrink: 0;
     font-size: 13.5px;
     font-weight: 600;
-    line-height: 1.25rem;
+    line-height: 20px;
     color: var(--foreground);
     transition: color var(--row-hover) var(--fx-ease-out);
   }
@@ -74,25 +55,24 @@
   }
 
   .plugin-row-effect {
-    margin-top: 1px;
+    margin-top: 2px;
     font-size: 13px;
-    line-height: 1.25rem;
+    line-height: 18px;
   }
 
   .plugin-row-tags {
     display: none;
   }
 
-  /* Above the row-sized label: following it never ticks the row. */
   .plugin-row-details {
     position: relative;
     z-index: 2;
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    height: 2rem;
-    padding: 0 0.375rem;
-    border-radius: var(--hand-radius-xs);
+    gap: 4px;
+    height: 28px;
+    padding: 0 6px;
+    border-radius: var(--nk-radius-xs);
     font-size: 12.5px;
     color: var(--muted-foreground);
     white-space: nowrap;
@@ -104,8 +84,8 @@
   }
 
   .plugin-row-details > .row-arrow {
-    width: 0.875rem;
-    height: 0.875rem;
+    width: 14px;
+    height: 14px;
   }
 
   .plugin-row[data-selected] > .row-indicator {
@@ -118,31 +98,29 @@
 
   @media (min-width: 48rem) {
     .plugin-row {
-      grid-template-columns: 1.125rem minmax(0, 1fr) auto auto;
-      column-gap: 1rem;
+      grid-template-columns: 16px minmax(0, 1fr) auto auto;
+      column-gap: 16px;
     }
 
     .plugin-row-tags {
       display: flex;
-      gap: 0.25rem;
+      gap: 4px;
     }
   }
 
-  /* --- Check boxes ---------------------------------------------------- */
-
-  /* Doubled with .ink-box to win over its pen reset (custom.css). */
-  .ink-box.plugin-check {
-    --ink-pen: 2px;
+  .plugin-check {
     display: grid;
     place-items: center;
-    width: 1.125rem;
-    height: 1.125rem;
-    border-width: 2px;
-    border-radius: var(--hand-radius-xs);
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--nk-radius-xs);
     background: var(--card);
     color: var(--primary-foreground);
     pointer-events: none;
-    transition: background-color var(--row-hover) var(--fx-ease-out);
+    transition:
+      background-color var(--row-hover) var(--fx-ease-out),
+      border-color var(--row-hover) var(--fx-ease-out);
   }
 
   .plugin-check > span {
@@ -155,7 +133,8 @@
 
   .plugin-row[data-selected] .plugin-check,
   .plugin-select-all:is([data-state="all"], [data-state="some"]) .plugin-check {
-    background: var(--primary);
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
   }
 
   .plugin-row[data-selected] .plugin-check > span,
@@ -169,7 +148,7 @@
   @media (hover: hover) {
     .plugin-row:hover .plugin-check,
     .plugin-select-all:hover .plugin-check {
-      --ink-line: var(--primary);
+      border-color: var(--primary);
     }
   }
 
@@ -177,8 +156,6 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
-
-  /* --- Flight (fly-to.ts, flight-trail.ts) ---------------------------- */
 
   .plugin-flight {
     position: fixed;
@@ -189,17 +166,15 @@
   .plugin-flight-pill {
     display: block;
     translate: -50% -50%;
-    padding: 1px 10px;
-    border: 2px solid var(--ink);
-    border-radius: var(--hand-radius-pill);
-    background: var(--primary);
+    padding: 2px 8px;
+    border: 1px solid var(--primary-hover);
+    border-radius: var(--nk-radius-xs);
+    background: var(--primary-hover);
     color: var(--primary-foreground);
-    font: 600 12px/18px var(--font-app-mono);
+    font: 500 12px/16px var(--font-app-mono);
     white-space: nowrap;
-    box-shadow: var(--clay-shadow-btn);
   }
 
-  /* One dash: its right end (the head) sits on the path and it turns about it. */
   .plugin-trail {
     position: fixed;
     z-index: 59;
@@ -208,27 +183,26 @@
     height: 2px;
     margin: -1px 0 0 calc(var(--trail-dash, 20px) * -1);
     border-radius: 1px;
-    background: linear-gradient(90deg, transparent, var(--trail-color));
+    background: var(--trail-color);
     opacity: 0;
     pointer-events: none;
     transform-origin: 100% 50%;
   }
 
-  /* Arrival: a --primary frame round the new line and an underline sweeping left → right. */
   .plugin-line-flash {
     position: fixed;
     z-index: 58;
-    border: 2px solid var(--primary);
-    border-radius: var(--hand-radius-xs);
+    border: 1px solid var(--primary);
+    border-radius: var(--nk-radius-xs);
     opacity: 0;
     pointer-events: none;
   }
 
   .plugin-line-underline {
     position: absolute;
-    right: 0.5rem;
+    right: 8px;
     bottom: 1px;
-    left: 0.5rem;
+    left: 8px;
     height: 2px;
     border-radius: 1px;
     background: var(--primary);
@@ -237,11 +211,6 @@
   }
 }
 
-/*
- * Unlayered, like custom.css's focus rings: keyboard focus on a row's
- * hidden checkbox rings the row just inside its edges (outline, never a
- * shadow); "select all" rings its own label.
- */
 .plugin-select:focus-visible ~ .plugin-row-hit {
   outline: 2px solid var(--ring);
   outline-offset: -2px;

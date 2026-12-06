@@ -4,38 +4,17 @@
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --page-space-y-mobile: 24px;
-  --page-space-y-desktop: 40px;
+  --page-space-y-desktop: 32px;
   --page-space-y: var(--page-space-y-mobile);
-  --site-gutter-mobile: 20px;
-  --site-gutter-desktop: 32px;
+  --site-gutter-mobile: 16px;
+  --site-gutter-desktop: 24px;
   --site-gutter: var(--site-gutter-mobile);
   /* DESIGN.md spacing.content-max */
-  --site-max-wide: 1280px;
-  --site-max-main: 1280px;
-  /* Same as the header so page content and header share one left edge. */
-  --site-max-detail: var(--site-max-wide);
-  --site-max-narrow: 1080px;
-
-  /*
-   * Paper (light page only): two static CSS noise tiles, fine tooth plus a
-   * slow warm mottle, nearly transparent. No film grain, dust, flicker or
-   * vignette. The SVG holds no colour literal: its channels are numbers in
-   * feColorMatrix. Seamless: each filter region is exactly the tile
-   * (userSpaceOnUse 0 0 W H; the default region overhangs by 10%, which put a
-   * seam every tile), and stitchTiles plus a frequency with whole periods per
-   * tile (0.75 x 200 = 150, 0.0078125 x 640 = 5) makes the edges meet.
-   */
-  --paper-tooth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='t' filterUnits='userSpaceOnUse' x='0' y='0' width='200' height='200'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 0 0.06 0 0 0 0.9 -0.42'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23t)' opacity='0.2'/%3E%3C/svg%3E");
-  --paper-mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='m' filterUnits='userSpaceOnUse' x='0' y='0' width='640' height='640'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0078125' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.62 0 0 0 0 0.44 0 0 0 0 0.14 0 0 0 1.1 -0.5'/%3E%3C/filter%3E%3Crect width='640' height='640' filter='url(%23m)' opacity='0.14'/%3E%3C/svg%3E");
-  --paper-texture: var(--paper-tooth), var(--paper-mottle);
-
-  /* One wavy brush stroke for dividers; alpha only, coloured by --ink. */
-  --ink-rule-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 8' preserveAspectRatio='none'%3E%3Cpath d='M2 4.6 C 60 2.6 120 5.4 190 3.6 S 330 2.4 400 4.4 S 540 5 598 3.4' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
-}
-
-.dark,
-:root[data-theme="dark"] {
-  --paper-texture: none;
+  --site-max-wide: 1200px;
+  --site-max-main: 1200px;
+  --site-max-detail: 1200px;
+  --site-max-narrow: 960px;
+  --ease-precision: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (min-width: 768px) {
@@ -53,16 +32,10 @@
   html,
   body {
     min-height: 100%;
+    overflow-x: clip;
+    font-variant-numeric: tabular-nums;
   }
 
-  /*
-   * Reserve the scrollbar's width on every page, so the header does not shift
-   * between short and long pages. md and up only: below that, the menu sheet's
-   * fixed overlay cannot cover a reserved gutter, and phones use overlay
-   * scrollbars anyway. Radix scroll locks (react-remove-scroll-bar) add a
-   * body margin equal to the scrollbar width; the gutter already holds that
-   * space, so cancel the margin or the page jumps left when a menu opens.
-   */
   @media (width >= 48rem) {
     html {
       scrollbar-gutter: stable;
@@ -74,18 +47,16 @@
   }
 
   html {
-    scroll-padding-top: 5.5rem;
+    scroll-padding-top: 4.5rem;
   }
 
   body {
     margin: 0;
     font-family: var(--font-app-sans);
-    font-size: 15px;
-    line-height: 1.7;
+    font-size: 14px;
+    line-height: 1.6;
     overscroll-behavior-y: none;
     background: var(--background);
-    /* Paper texture (light only), over the design-system page-tint. */
-    background-image: var(--paper-texture), var(--page-tint);
     color: var(--foreground);
   }
 
@@ -95,8 +66,7 @@
   h4 {
     margin: 0;
     font-family: var(--font-app-heading);
-    font-weight: 750;
-    font-optical-sizing: auto;
+    font-weight: 600;
   }
 
   p {
@@ -127,6 +97,17 @@
     font-family: var(--font-app-mono);
   }
 
+  input,
+  textarea {
+    caret-color: var(--primary);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+
   ::selection {
     background: var(--accent);
     color: var(--accent-foreground);
@@ -134,225 +115,179 @@
 }
 
 @layer components {
-  /*
-   * Clay surfaces: soft, ink-tinted depth on cream (contract: docs/web-ui-clay-contract.md).
-   * Colors come only from semantic tokens in shadcn-theme.css.
-   */
+  /* Precision Surfaces: 1px hairline borders, tonal depth, floating shadow on overlays only. */
   .clay-surface {
     position: relative;
-    overflow: hidden;
-    border-radius: var(--clay-radius-card);
-    border: var(--ink-width) solid var(--ink);
-    background: var(--clay-surface-bg);
-    box-shadow: var(--clay-shadow-card);
-    isolation: isolate;
-    transform: translate3d(0, 0, 0);
+    border-radius: var(--nk-radius-lg);
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--card-foreground);
     transition:
-      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 240ms ease,
-      border-color 200ms ease;
-  }
-
-  .clay-surface::after {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    content: "";
-    border-radius: inherit;
-    box-shadow: var(--clay-highlight-top);
-    pointer-events: none;
-  }
-
-  .clay-surface > * {
-    position: relative;
-    z-index: 1;
+      border-color 150ms var(--ease-precision),
+      background-color 150ms var(--ease-precision);
   }
 
   .clay-tone-base,
   .clay-tone-peach,
   .clay-tone-blue,
-  .clay-tone-cream,
+  .clay-tone-cream {
+    background: var(--card);
+  }
+
   .clay-tone-muted {
-    --clay-surface-bg: var(--card);
+    background: var(--muted);
   }
 
   .clay-elevation-raised {
-    box-shadow: var(--clay-shadow-card);
+    box-shadow: none;
   }
 
   .clay-elevation-inset {
-    box-shadow: var(--shadow-clay-inset);
+    background: var(--muted);
+    box-shadow: none;
   }
 
   .clay-elevation-floating {
-    box-shadow: var(--clay-shadow-card-hover);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-floating);
   }
 
+  /* Precision Buttons: clean 8px radius, >= 4.99:1 white contrast on --primary-hover. */
   .clay-button {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap select-none;
-    @apply transition-[transform,box-shadow,background-color,color,border-color] duration-200 ease-out;
-    position: relative;
-    min-height: 44px;
-    border-radius: var(--clay-radius-button);
-    border: var(--ink-width) solid var(--ink);
-    font-family: var(--font-app-hand);
-    /* Chinese labels: design system weight 500 (600 is heavy at 13-15px).
-       Latin labels are brush-lettered in Kalam Bold, see :lang(en) below. */
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap select-none;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: var(--nk-radius-md);
+    border: 1px solid transparent;
+    font-family: var(--font-app-sans);
+    font-size: 13px;
     font-weight: 500;
     line-height: 1;
-    transform: translate3d(0, 0, 0);
+    letter-spacing: 0;
+    transition:
+      background-color 150ms var(--ease-precision),
+      border-color 150ms var(--ease-precision),
+      color 150ms var(--ease-precision),
+      transform 120ms var(--ease-precision);
   }
 
-  /* Press squashes a little about the bottom (rubber-hose); reduced motion skips it. */
-  .clay-button:active {
-    transform: translate3d(0, 1px, 0) scale(1.03, 0.94);
-    transform-origin: 50% 100%;
+  .clay-button:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .clay-button--primary,
   .clay-button--blue {
-    background: var(--primary);
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
     color: var(--primary-foreground);
-    /* No inner top highlight on buttons: on a pill it reads as a second border. */
-    box-shadow: var(--clay-shadow-btn);
   }
 
-  /* Latin hand lettering is Kalam Bold; Chinese keeps the design-system 500.
-     Kalam sets wide word gaps, which slow scanning in short labels: tighten. */
-  :is(.clay-button, .scenario-chip, .copy-button, .hand-label):lang(en) {
-    font-weight: 700;
-    word-spacing: -0.14em;
-  }
-
-  :is(h1, h2, h3, h4, .type-card-title):lang(en) {
-    word-spacing: -0.1em;
-  }
-
-  /* Hover deepens the fill with the --primary-hover-veil (shadcn-theme.css);
-     the ink outline stays. */
-  .clay-button--primary:hover,
-  .clay-button--blue:hover {
-    background-image: linear-gradient(
-      var(--primary-hover-veil),
-      var(--primary-hover-veil)
-    );
-    box-shadow: var(--clay-shadow-btn-hover);
-    transform: translate3d(0, -1px, 0);
-  }
-
-  /* PressScale (components/motion/press-scale.tsx) owns hover lift and press on its
-     wrapper; drop the button's own transforms there so the two never stack. */
-  .press-scale > .clay-button,
-  .press-scale > .clay-button:hover,
-  .press-scale > .clay-button:active {
-    transform: none;
+  .clay-button--primary:hover:not(:disabled),
+  .clay-button--blue:hover:not(:disabled) {
+    border-color: var(--primary-active);
+    background: var(--primary-active);
   }
 
   .clay-button--secondary,
-  .clay-button--ghost,
   .clay-button--outline {
+    border-color: var(--border);
     background: var(--card);
     color: var(--foreground);
-    box-shadow: var(--clay-shadow-btn);
   }
 
-  /* Hover: the outline turns teal on top of the fill change. */
-  .clay-button--secondary:hover,
-  .clay-button--ghost:hover,
-  .clay-button--outline:hover {
-    --ink-line: var(--primary);
-    background: var(--hover);
+  .clay-button--secondary:hover:not(:disabled),
+  .clay-button--outline:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--muted);
+  }
+
+  .clay-button--ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted-foreground);
+  }
+
+  .clay-button--ghost:hover:not(:disabled) {
+    background: var(--nav-hover);
     color: var(--foreground);
   }
 
   .clay-button--sm {
-    @apply h-10 min-h-10 px-4 text-sm;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
   }
 
   .clay-button--md {
-    /* DESIGN.md button height 46px, padding 0 20px */
-    @apply h-[46px] px-5 text-[15px];
-  }
-
-  /* Latin labels get more presence; Chinese keeps 15px. */
-  .clay-button--md:lang(en) {
-    font-size: 19px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 16px;
+    font-size: 13px;
   }
 
   .clay-button--lg {
-    min-height: 52px;
-    padding-inline: 1.5rem;
-    font-size: 1rem;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 20px;
+    font-size: 14px;
   }
 
   .clay-button--icon {
-    @apply h-10 min-h-10 w-10;
-    border-radius: var(--hand-radius-sm);
+    height: 36px;
+    min-height: 36px;
+    width: 36px;
+    padding: 0;
   }
 
-  /* Badges are flat chips: brand rules keep small UI marks shadow-free. */
   .clay-badge {
-    @apply inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold;
-    border-radius: var(--hand-radius-pill);
-    border: 0;
-    /* Badges and selected states use accent, never the primary fill. */
-    background: var(--accent);
-    color: var(--accent-foreground);
-  }
-
-  .clay-badge--blue {
-    background: var(--accent);
-    color: var(--accent-foreground);
-  }
-
-  .clay-badge--peach {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-medium;
+    border-radius: var(--nk-radius-xs);
     background: var(--muted);
-    color: var(--foreground);
+    color: var(--muted-foreground);
+    letter-spacing: 0;
   }
 
+  .clay-badge--blue,
   .clay-badge--neutral {
     background: var(--accent);
     color: var(--accent-foreground);
   }
 
+  .clay-badge--peach,
   .clay-badge--cream {
     background: var(--muted);
-    color: var(--foreground);
+    color: var(--muted-foreground);
   }
 
   .clay-badge--success {
     background: var(--success-soft);
-    color: var(--foreground);
+    color: var(--success-text);
   }
-  /* ---------------------------------------------------------------------
-   * Nika Skills (DESIGN.md Components). Colors are semantic roles only.
-   * ------------------------------------------------------------------- */
 
-  /*
-   * Ink outline for panels, menus, tabs and inputs built from utilities:
-   * a 2px --ink line with hand-drawn corners. Pick the corner size with a
-   * modifier; .ink-raised adds the wash underneath.
-   */
+  /* Precision hairline utilities replacing legacy .ink-box names incrementally */
   .ink-box {
-    border: var(--ink-width) solid var(--ink);
-    border-radius: var(--hand-radius-lg);
+    border: 1px solid var(--border);
+    border-radius: var(--nk-radius-lg);
   }
 
   .ink-box--sm {
-    border-radius: var(--hand-radius-sm);
+    border-radius: var(--nk-radius-sm);
   }
 
   .ink-box--md {
-    border-radius: var(--hand-radius-md);
+    border-radius: var(--nk-radius-md);
   }
 
-  /* Large panels: visibly uneven corners and a heavier bottom stroke. */
   .ink-box--xl {
-    border-radius: var(--hand-radius-xl);
+    border-radius: var(--nk-radius-lg);
   }
 
   .ink-box--pill {
-    border-radius: var(--hand-radius-pill);
+    border-radius: var(--nk-radius-sm);
   }
 
   .ink-box--dashed {
@@ -360,366 +295,249 @@
   }
 
   .ink-raised {
-    box-shadow: var(--clay-shadow-feature);
+    box-shadow: none;
   }
 
-  /* Hand-drawn dividers. */
   .ink-rule-t {
-    border-top: var(--ink-width) solid var(--ink);
+    border-top: 1px solid var(--border);
   }
 
   .ink-rule-b {
-    border-bottom: var(--ink-width) solid var(--ink);
+    border-bottom: 1px solid var(--border);
   }
 
-  /* Hand lettering for short labels (nav, tabs, buttons built from utilities). */
   .hand-label {
-    font-family: var(--font-app-hand);
+    font-family: var(--font-app-sans);
     font-weight: 500;
+    letter-spacing: 0;
   }
 
-  /* A few ink tick strokes beside the primary button and section titles. */
-  .ink-ticks {
-    display: inline-block;
-    flex: none;
-    width: 1.1em;
-    height: 1.1em;
-    overflow: visible;
-    color: var(--ink);
-    pointer-events: none;
-  }
-
-  .ink-ticks path {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.4;
-    stroke-linecap: round;
-  }
-
-  /* Mustard sparkle beside the hero headline. */
-  .ink-stars {
-    display: block;
-    flex: none;
-    overflow: visible;
-    pointer-events: none;
-  }
-
-  .ink-stars path {
-    stroke: var(--ink);
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .ink-stars__star {
-    fill: var(--mustard);
-  }
-
-  .ink-stars__tick {
-    fill: none;
-  }
-
-  /* Typography tokens. Latin gets negative tracking; Chinese never does. */
+  /* Typography tokens: weight capped at 600; 0 tracking on <= 16px and CJK. */
   .type-display {
-    font-family: var(--font-app-title);
-    font-size: clamp(2.125rem, 1.2rem + 3.6vw, 4.375rem);
-    font-weight: 700;
-    /* Kalam's brush descenders (g, y, j) need the room. */
-    line-height: 1.16;
+    font-family: var(--font-app-display);
+    font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: -0.025em;
   }
 
-  /* Ma Shan Zheng has one weight: 400 avoids smeared synthetic bold. The
-     brush face draws small, so Chinese titles step up in size. */
   .type-display:lang(zh) {
-    font-size: clamp(2.5rem, 1.4rem + 4.2vw, 5rem);
-    font-weight: 400;
-    line-height: 1.25;
+    letter-spacing: 0;
+    line-height: 1.28;
   }
 
   .type-h2 {
-    font-family: var(--font-app-title);
-    font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.125rem);
-    font-weight: 750;
-    line-height: 1.1;
+    font-family: var(--font-app-heading);
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
   }
 
   .type-h2:lang(zh) {
-    font-size: clamp(1.875rem, 1.4rem + 1.6vw, 2.5rem);
-    font-weight: 400;
-    line-height: 1.25;
+    letter-spacing: 0;
   }
 
   .type-h3 {
-    font-family: var(--font-app-title);
-    font-size: 1.5rem;
-    font-weight: 750;
-    line-height: 1.15;
-  }
-
-  .type-h3:lang(zh) {
-    font-size: 1.75rem;
-    font-weight: 400;
-    line-height: 1.3;
+    font-family: var(--font-app-heading);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0;
   }
 
   .type-card-title {
     font-family: var(--font-app-heading);
-    font-size: 1rem;
-    font-weight: 650;
-    line-height: 1.3;
-  }
-
-  /* Latin titles step up a little on top of the size adjust. */
-  .type-card-title:lang(en) {
-    font-size: 1.0625rem;
-    line-height: 1.2;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0;
   }
 
   .type-mono {
     font-family: var(--font-app-mono);
     font-size: 12.5px;
-    font-weight: 500;
-    line-height: 1.6;
+    font-weight: 400;
+    line-height: 1.55;
+    letter-spacing: 0;
   }
 
   .type-lede {
-    font-size: 1.125rem;
+    font-size: 15px;
+    font-weight: 400;
     line-height: 1.6;
+    letter-spacing: 0;
   }
 
-  .type-lede:lang(zh) {
-    line-height: 1.75;
+  .kicker {
+    font-family: var(--font-app-sans);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0;
   }
 
-  /* Hero: flat paper; the page's paper texture shows through. */
-  .hero-wash {
-    background: transparent;
-  }
-
-  /* Hand-drawn underline under the hero's emphasis word. */
-  .hl-underline {
-    position: relative;
-    display: inline-block;
-    white-space: nowrap;
-  }
-
-  .hl-underline > svg {
-    position: absolute;
-    left: -2%;
-    bottom: -0.16em;
-    width: 104%;
-    height: 0.32em;
-    overflow: visible;
-    pointer-events: none;
-  }
-
-  .hl-underline path {
-    fill: none;
-    stroke: var(--primary);
-    stroke-width: 5;
-    stroke-linecap: round;
-  }
-
-  /* Illustration plate (DESIGN.md art-plate). */
-  .art-plate {
-    position: relative;
-    border: var(--ink-width) solid var(--ink);
-    border-radius: var(--hand-radius-plate);
-    background: var(--plate);
-    box-shadow: var(--clay-shadow-plate);
-  }
-
-  .art-avatar {
-    position: relative;
-    display: block;
-    flex: none;
-    overflow: hidden;
-    border: var(--ink-width-thin) solid var(--ink);
-    border-radius: 9999px;
-    background: var(--plate);
-  }
-
-  /* Inset so wizard-hat tips, wands and props near the square's corners stay inside the circle. */
-  .art-avatar > img {
-    width: 100%;
-    height: 100%;
-    padding: 8%;
-    object-fit: contain;
-  }
-
-  .art-avatar--ringed {
-    box-shadow: var(--clay-shadow-btn);
-  }
-
-  .speech-bubble {
-    border: var(--ink-width) solid var(--ink);
-    border-radius: 18px 15px 17px 4px / 15px 18px 16px 4px;
-    background: var(--card);
-    box-shadow: var(--clay-shadow-pop);
-  }
-
-  /* Search bar (DESIGN.md search-bar). */
+  /* Search bar */
   .search-bar {
-    border: var(--ink-width) solid var(--ink);
-    border-radius: var(--hand-radius-search);
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: var(--nk-radius-md);
     background: var(--card);
-    box-shadow: var(--clay-shadow-glow);
-    transition: outline-color 200ms ease;
+    transition: border-color 150ms var(--ease-precision);
   }
 
-  /* Keyboard focus gets the contract ring outside the ink outline. */
+  .search-bar:hover {
+    border-color: var(--border-strong);
+  }
+
   .search-bar:has(:focus-visible) {
+    border-color: var(--ring);
     outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline-offset: 1px;
   }
 
-  /* Scenario chip (DESIGN.md chip). */
+  /* Scenario chips */
   .scenario-chip {
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 0.5rem;
-    height: 36px;
-    padding: 0 0.875rem 0 0.3125rem;
-    border: var(--ink-width) solid var(--ink);
-    border-radius: var(--hand-radius-pill);
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--nk-radius-md);
     background: var(--card);
-    color: var(--foreground);
-    font-family: var(--font-app-hand);
-    font-size: 14px;
-    font-weight: 500;
-    white-space: nowrap;
-    box-shadow: var(--clay-shadow-btn);
-    transition:
-      border-color 200ms ease,
-      color 200ms ease,
-      background-color 200ms ease;
-  }
-
-  .scenario-chip:lang(en) {
-    font-size: 16px;
-  }
-
-  a.scenario-chip:hover {
-    --ink-line: var(--primary);
-    background: var(--hover);
-    color: var(--foreground);
-  }
-
-  .scenario-chip[aria-disabled="true"] {
     color: var(--muted-foreground);
+    font-family: var(--font-app-sans);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0;
+    white-space: nowrap;
+    transition:
+      border-color 150ms var(--ease-precision),
+      color 150ms var(--ease-precision),
+      background-color 150ms var(--ease-precision);
+  }
+
+  a.scenario-chip:hover,
+  button.scenario-chip:hover:not(:disabled) {
+    border-color: var(--border-strong);
     background: var(--muted);
-    cursor: default;
+    color: var(--foreground);
+  }
+
+  .scenario-chip[aria-disabled="true"],
+  .scenario-chip:disabled {
+    color: var(--disabled-foreground);
+    background: var(--disabled);
+    cursor: not-allowed;
   }
 
   .scenario-chip--selected {
+    border-color: var(--tint-border);
     background: var(--accent);
+    color: var(--accent-foreground);
+    font-weight: 600;
+  }
+
+  .scenario-chip--selected:hover:not(:disabled) {
+    border-color: var(--tint-border);
+    background: var(--accent-hover);
     color: var(--accent-foreground);
   }
 
-  /* Cards (DESIGN.md skill-card / featured-card). */
+  /* Catalog Cards (zero hover bounce/scale; hairline border + title highlight only) */
   .skill-card,
   .featured-card {
     position: relative;
     display: flex;
     min-width: 0;
     flex-direction: column;
-    border: var(--ink-width) solid var(--ink);
+    border: 1px solid var(--border);
+    border-radius: var(--nk-radius-lg);
     background: var(--card);
     color: var(--card-foreground);
-    box-shadow: var(--clay-shadow-card);
-    transform: translate3d(0, 0, 0);
+    padding: 16px;
     transition:
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 220ms ease,
-      border-color 200ms ease;
+      border-color 150ms var(--ease-precision),
+      background-color 150ms var(--ease-precision);
   }
 
   .skill-card {
-    min-height: 176px;
-    padding: 18px 18px 14px;
-    border-radius: var(--hand-radius-lg);
-  }
-
-  .featured-card {
-    padding: 26px;
-    border-radius: var(--hand-radius-xl);
-    box-shadow: var(--clay-shadow-feature);
+    min-height: 156px;
   }
 
   .featured-card--lead {
+    border-color: var(--tint-border);
     background: var(--tint);
   }
 
-  /* Hover: the outline turns teal, the card lifts and its wash spreads.
-     The hover host is SkillCard's wrapper (`.fx-host`), which never moves,
-     so the 2px lift cannot make the pointer leave and re-enter at the edge.
-     Keyboard focus inside (`data-kbd-focus`, PointerEffects) shows the line. */
+  .dark .featured-card--lead {
+    border-color: var(--border);
+    background: var(--card);
+  }
+
   .fx-host:hover > .skill-card,
-  .skill-card[data-kbd-focus] {
-    --ink-line: var(--primary);
-  }
-
-  .fx-host:hover > .skill-card {
-    box-shadow: var(--clay-shadow-card-hover);
-    transform: translate3d(0, -2px, 0);
-  }
-
+  .skill-card[data-kbd-focus],
   .featured-card:hover {
-    --ink-line: var(--primary);
-    box-shadow: var(--clay-shadow-card-hover);
-    transform: translate3d(0, -3px, 0);
+    border-color: var(--border-strong);
   }
 
-  /* Featured card number corner (DESIGN.md featured-number): mustard, hand-lettered. */
+  .fx-host:hover > .skill-card h4 a,
+  .featured-card:hover h3 a {
+    color: var(--link);
+  }
+
   .featured-number {
     display: inline-flex;
     align-items: center;
-    height: 26px;
-    padding: 0 10px;
-    border: var(--ink-width-thin) solid var(--ink);
-    border-radius: var(--hand-radius-pill);
-    background: var(--mustard);
-    color: var(--mustard-foreground);
-    font-family: var(--font-app-hand);
-    font-size: 15px;
-    line-height: 1;
-    white-space: nowrap;
-  }
-
-  /* Tags (DESIGN.md tag): flat watercolour fills, no outline, body face
-     (too small for hand lettering). First tag mustard, the rest dusty blue. */
-  .nk-tag {
-    display: inline-flex;
-    align-items: center;
     height: 22px;
-    padding: 0 5px;
-    border-radius: var(--hand-radius-pill);
-    background: var(--mustard);
-    color: var(--mustard-foreground);
-    font-size: 11px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--nk-radius-xs);
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-family: var(--font-app-mono);
+    font-size: 12px;
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
   }
 
-  .nk-tag--neutral {
-    background: var(--dusty);
-    color: var(--dusty-foreground);
+  /* Flat compact tags (strictly 2 tones: accent or muted neutral) */
+  .nk-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: var(--nk-radius-xs);
+    background: var(--accent);
+    color: var(--accent-foreground);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: nowrap;
   }
 
-  /* Command box (DESIGN.md command-box). */
+  .nk-tag--neutral {
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+
+  /* Quiet well command box */
   .command-box {
     display: flex;
     min-width: 0;
     align-items: center;
-    gap: 0.625rem;
-    height: 46px;
-    padding: 0 6px 0 14px;
-    border: var(--ink-width) solid var(--ink);
-    border-radius: var(--hand-radius-md);
-    background: var(--background);
-    color: var(--muted-foreground);
+    gap: 8px;
+    height: 36px;
+    padding: 0 4px 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--nk-radius-md);
+    background: var(--muted);
+    color: var(--foreground);
   }
 
   .command-box code {
@@ -730,237 +548,68 @@
     white-space: nowrap;
   }
 
-  /* Small solid / outline copy buttons. */
+  /* Compact copy buttons */
   .copy-button {
     position: relative;
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 0.375rem;
-    height: 34px;
-    padding: 0 0.75rem;
-    border: var(--ink-width) solid var(--ink);
-    border-radius: 10px 8px 10px 7px / 8px 10px 7px 10px;
-    font-family: var(--font-app-hand);
-    font-size: 14px;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: var(--nk-radius-sm);
+    font-family: var(--font-app-sans);
+    font-size: 12px;
     font-weight: 500;
     line-height: 1;
+    letter-spacing: 0;
     white-space: nowrap;
     transition:
-      background-color 200ms ease,
-      border-color 200ms ease,
-      color 200ms ease;
+      background-color 150ms var(--ease-precision),
+      border-color 150ms var(--ease-precision),
+      color 150ms var(--ease-precision);
   }
 
-  /* 44px touch target without growing the visual button. */
   .copy-button::after {
     position: absolute;
-    inset: -5px;
+    inset: -6px;
     content: "";
   }
 
-  /* Solid copy is a primary button: pill, and the same hover veil. */
   .copy-button--solid {
-    border-radius: var(--hand-radius-pill);
-    background: var(--primary);
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
     color: var(--primary-foreground);
   }
 
   .copy-button--solid:hover {
-    background-image: linear-gradient(
-      var(--primary-hover-veil),
-      var(--primary-hover-veil)
-    );
+    border-color: var(--primary-active);
+    background: var(--primary-active);
   }
 
   .copy-button--outline {
-    height: 30px;
-    padding: 0 0.5rem;
-    font-size: 12.5px;
+    border-color: var(--border);
     background: var(--card);
     color: var(--foreground);
-    /* Under 14px is too small for hand lettering: body face. */
-    font-family: var(--font-app-sans);
-  }
-
-  .copy-button--outline:lang(en) {
-    font-weight: 500;
-    word-spacing: normal;
   }
 
   .copy-button--outline:hover {
-    --ink-line: var(--primary);
-    background: var(--hover);
+    border-color: var(--border-strong);
+    background: var(--muted);
     color: var(--link);
   }
 
   .copy-button.copy-button--failed {
-    --ink-line: var(--danger-text);
-    background: var(--card);
+    border-color: var(--danger-text);
+    background: var(--danger-soft);
     color: var(--danger-text);
   }
 
-  /* Section kicker in the accent (Latin mono caps; Chinese bold sans, see .kicker). */
-  .kicker-leaf {
-    color: var(--link);
-  }
-
-  /* Footer on the warm paper plate. */
   .site-footer-plate {
-    border-top: var(--ink-width) solid var(--ink);
-    background: var(--plate);
-    color: var(--foreground);
-  }
-
-  /*
-   * Dark mode keeps one family of surfaces: the cool neutral steps. Warm
-   * paper (plate) and tint read as brown next to it, so plates, the footer
-   * and the lead card sit on neutral steps; the light cream --ink outlines
-   * carry the drawing.
-   */
-  .dark .art-plate {
-    background: var(--card);
-  }
-
-  .dark .art-avatar {
-    background: var(--card);
-  }
-
-  .dark .site-footer-plate {
+    border-top: 1px solid var(--border);
     background: var(--background);
-  }
-
-  .dark .featured-card--lead {
-    background: var(--card);
-  }
-
-  /*
-   * Wavering ink (DESIGN.md ink-outline). The outline, and a copy of the fill
-   * under it, are drawn by ::before and pushed through an SVG displacement
-   * filter (components/ui/ink-filters.tsx), so the line wobbles like a brush
-   * stroke while text and children stay crisp. The element's own border turns
-   * transparent and keeps its width, so layout does not change.
-   * --ink-line is the line colour: hover and error states set it instead of
-   * border-color. --ink-pen gives large elements uneven side widths.
-   * Replaced elements and boxes that clip their overflow keep a plain border.
-   */
-  :is(
-    .art-plate,
-    .search-bar,
-    .skill-card,
-    .featured-card,
-    .speech-bubble,
-    .scenario-chip,
-    .clay-button,
-    .command-box,
-    .copy-button
-  ),
-  .ink-box:not([class*="overflow-"], input, select, textarea, table, img) {
-    --ink-line: var(--ink);
-    /* Reset here so a small control inside a large panel keeps the even pen. */
-    --ink-pen: var(--ink-width);
-    /* The displacement filter of the outline; hover layers on the line
-       (effects-hover.css .fx-beam) read it to waver the same way. */
-    --ink-filter: url("#ink-wobble");
-    isolation: isolate;
-    border-color: transparent;
-    background-clip: padding-box;
-  }
-
-  /* Large elements: the line thickens along the bottom like a brush stroke.
-     Declared after the reset above so it wins at equal specificity. */
-  .art-plate,
-  .search-bar,
-  .featured-card,
-  .ink-box.ink-box--xl {
-    --ink-pen: var(--ink-width-hand);
-  }
-
-  :where(
-    .search-bar,
-    .speech-bubble,
-    .scenario-chip,
-    .command-box,
-    .ink-box:not([class*="overflow-"], input, select, textarea, table, img)
-  ) {
-    position: relative;
-  }
-
-  :is(
-    .art-plate,
-    .search-bar,
-    .skill-card,
-    .featured-card,
-    .speech-bubble,
-    .scenario-chip,
-    .clay-button,
-    .command-box,
-    .copy-button
-  )::before,
-  .ink-box:not(
-      [class*="overflow-"],
-      input,
-      select,
-      textarea,
-      table,
-      img
-    )::before {
-    position: absolute;
-    inset: calc(-1 * var(--ink-width));
-    z-index: -1;
-    content: "";
-    border: var(--ink-width) solid var(--ink-line);
-    border-width: var(--ink-pen);
-    border-style: inherit;
-    border-radius: inherit;
-    background: inherit;
-    background-clip: border-box;
-    filter: var(--ink-filter);
-    pointer-events: none;
-    transition: border-color 200ms ease;
-  }
-
-  :is(
-    .scenario-chip,
-    .clay-button,
-    .command-box,
-    .copy-button,
-    .ink-box--sm,
-    .ink-box--md,
-    .ink-box--pill
-  ) {
-    --ink-filter: url("#ink-wobble-sm");
-  }
-
-  /*
-   * Dividers are one brush stroke: the --ink colour shows through a mask
-   * holding a slightly wavy line, stretched to the divider's width. The
-   * element's own border turns transparent and keeps its width.
-   */
-  .ink-rule-t,
-  .ink-rule-b {
-    position: relative;
-    border-color: transparent;
-  }
-
-  .ink-rule-t::before,
-  .ink-rule-b::after {
-    position: absolute;
-    right: 0;
-    left: 0;
-    height: 8px;
-    content: "";
-    background: var(--ink);
-    mask: var(--ink-rule-mask) center / 100% 100% no-repeat;
-    pointer-events: none;
-  }
-
-  .ink-rule-t::before {
-    top: calc(-1 * var(--ink-width) - 3px);
-  }
-
-  .ink-rule-b::after {
-    bottom: calc(-1 * var(--ink-width) - 3px);
+    color: var(--foreground);
   }
 }
 
@@ -1011,38 +660,38 @@
   }
 
   .site-page-shell {
-    padding-top: clamp(1.5rem, 2.6vw, 2.4rem);
-    padding-bottom: clamp(2rem, 3.6vw, 3rem);
+    padding-top: var(--page-space-y);
+    padding-bottom: var(--page-space-y);
   }
 
-  /* The sticky header carries the page's paper so it does not read as a band. */
   .site-header-surface {
-    background-image: var(--paper-texture);
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
     box-shadow: none;
     transition:
-      box-shadow 200ms ease,
-      border-color 200ms ease,
-      background-color 200ms ease;
+      border-color 150ms var(--ease-precision),
+      background-color 150ms var(--ease-precision);
   }
 
   :root[data-header-scrolled="true"] .site-header-surface {
-    box-shadow: var(--clay-shadow-card);
+    border-bottom-color: var(--border-strong);
   }
 
   .site-header-mobile-trigger {
-    height: 2.86rem;
-    width: 2.86rem;
-    min-width: 2.86rem;
+    height: 32px;
+    width: 32px;
+    min-width: 32px;
     justify-content: center;
-    border-radius: var(--hand-radius-pill);
+    border-radius: var(--nk-radius-md);
     padding: 0;
+    border: 1px solid var(--border);
     background: var(--card);
-    box-shadow: var(--clay-shadow-btn);
+    color: var(--foreground);
   }
 
   .site-header-mobile-trigger:hover {
-    background: var(--accent);
-    box-shadow: var(--clay-shadow-btn-hover);
+    border-color: var(--border-strong);
+    background: var(--muted);
   }
 
   .mobile-sheet-overlay {
@@ -1057,7 +706,7 @@
     top: 0;
     right: 0;
     bottom: 0;
-    width: min(88vw, 24rem);
+    width: min(88vw, 22rem);
     border: 0;
     background: transparent;
     padding: 0;
@@ -1075,40 +724,41 @@
     display: flex;
     height: 100%;
     flex-direction: column;
-    border-left: var(--ink-width) solid var(--ink);
-    background: var(--card);
-    box-shadow: var(--shadow-clay-floating);
+    border-left: 1px solid var(--border);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-floating);
   }
 
   .mobile-sheet-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    border-bottom: var(--ink-width) solid var(--ink);
-    padding: 1rem 1rem 0.9rem;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
   }
 
   .mobile-sheet-nav {
     flex: 1;
     overflow-y: auto;
-    padding: 0.95rem 1rem 1.15rem;
+    padding: 16px;
     -webkit-overflow-scrolling: touch;
   }
 
   .mobile-sheet-actions {
     display: flex;
     flex-direction: column;
-    gap: 0.72rem;
+    gap: 8px;
   }
 
   .mobile-sheet-action {
-    min-height: 48px;
+    min-height: 40px;
     width: 100%;
     justify-content: flex-start;
-    border-radius: var(--hand-radius-md);
-    padding-inline: 1rem;
-    font-size: 0.875rem;
+    border-radius: var(--nk-radius-md);
+    padding-inline: 12px;
+    font-size: 14px;
   }
 
   .mobile-sheet-locale,
@@ -1121,18 +771,17 @@
     min-width: 0;
     width: 100%;
     justify-content: flex-start;
-    gap: 0.6rem;
-    border-radius: var(--hand-radius-md);
-    padding-inline: 1rem;
-    font-size: 0.875rem;
+    gap: 8px;
+    border-radius: var(--nk-radius-md);
+    padding-inline: 12px;
+    font-size: 14px;
   }
 
   .mobile-sheet-close-button {
-    height: 2.75rem;
-    width: 2.75rem;
-    min-width: 2.75rem;
-    border-radius: var(--hand-radius-pill);
-    box-shadow: var(--clay-shadow-btn);
+    height: 32px;
+    width: 32px;
+    min-width: 32px;
+    border-radius: var(--nk-radius-md);
   }
 
   .safe-area-top-edge {
@@ -1148,51 +797,23 @@
   }
 
   .clay-hover-lift {
-    will-change: transform, box-shadow;
-    transition:
-      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 240ms ease;
+    transition: border-color 150ms var(--ease-precision);
   }
 
   .clay-hover-lift:hover {
-    transform: translate3d(0, -3px, 0);
-    box-shadow: var(--clay-shadow-card-hover);
+    border-color: var(--border-strong);
   }
 
-  .clay-hover-lift:active {
-    transform: translate3d(0, -1px, 0);
-  }
-
-  /*
-   * Focus indicators (contract: docs/web-ui-clay-contract.md).
-   * Drawn with `outline`, never box-shadow, so shadow utilities such as
-   * `shadow-none` cannot remove them. Only :focus-visible, so mouse clicks
-   * stay quiet. Class + pseudo-class selectors (0,2,0 and up) outrank single
-   * utilities such as `outline-none` or `border-transparent`.
-   *
-   * Borderless targets (text links, icons, the brand): a solid 2px ring with
-   * a 2px offset; there is no border, so nothing doubles up.
-   */
+  /* Focus indicators: crisp 2px --ring outline only on :focus-visible */
   .clay-focus-ring:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 
-  /* Sections focused after a smooth anchor scroll (lib/smooth-scroll.ts) are
-     not controls: focus only moves the Tab start point, so no ring around them. */
   [data-scroll-target]:focus-visible {
     outline: none;
   }
 
-  /*
-   * Bordered targets (clay buttons, chips, cards, ink boxes): the ink outline
-   * stays and a solid 2px `--ring` sits 2px outside it. Turning the ink border
-   * `--ring` would not show (ring on ink is 2.7:1 light, 1.1:1 dark), and a
-   * translucent halo vanishes on paper. `.clay-focus-within-ring` does the
-   * same for a wrapper whose child (an input) holds focus;
-   * `.clay-focus-link-ring` only reacts to a link inside, so a card's own
-   * buttons keep a single ring.
-   */
   .clay-focus-ring:is(
       .clay-button,
       .clay-surface,
@@ -1207,55 +828,30 @@
     outline-offset: 2px;
   }
 
-  /*
-   * Solid primary fills: border and fill are already `--primary`, so a flush
-   * translucent halo would fall under 3:1. Use a solid ring with a 2px offset;
-   * with no grey border there is nothing to double up.
-   */
   .clay-focus-ring:is(
       .clay-button--primary,
       .clay-button--blue,
-      .bg-primary
+      .bg-primary,
+      .bg-primary-hover
     ):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 
   .shadow-clay-raised {
-    box-shadow: var(--clay-shadow-card);
+    box-shadow: none;
   }
 
   .shadow-clay-inset {
-    box-shadow: var(--shadow-clay-inset);
+    box-shadow: none;
   }
 
   .shadow-clay-floating {
-    box-shadow: var(--clay-shadow-card-hover);
+    box-shadow: var(--shadow-floating);
   }
 
   .text-clay-muted {
     color: var(--muted-foreground);
-  }
-
-  /*
-   * Small section labels. Latin: spaced mono caps. Chinese has no case and
-   * letter-spacing breaks up its characters, and the mono stack falls back to
-   * a sans for CJK anyway, so Chinese uses the body sans at bold weight.
-   */
-  .kicker {
-    font-family: var(--font-app-mono);
-    font-size: 11px;
-    line-height: 1.5;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-  }
-
-  .kicker:lang(zh) {
-    font-family: var(--font-app-sans);
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: none;
-    letter-spacing: 0.02em;
   }
 }
 
@@ -1267,14 +863,13 @@
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms;
-    animation-iteration-count: 1;
-    transition-duration: 0.01ms;
-    scroll-behavior: auto;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 
-  /* No squash: pressing only changes the fill. */
-  .clay-button:active {
+  .clay-button:active:not(:disabled) {
     transform: none;
   }
 }

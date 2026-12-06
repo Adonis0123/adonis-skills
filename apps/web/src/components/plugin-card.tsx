@@ -59,9 +59,9 @@ export function PluginRow({ plugin, selected, onToggle }: PluginRowProps) {
     plugin.hosts.length === 1 && plugin.hosts[0] === "claude-code";
   const effect = plugin.effect[locale] ?? "";
   const scenario = plugin.scenario[locale] ?? "";
-  const triggers = plugin.triggers
-    .map((trigger) => PLUGIN_TRIGGER_LABELS[trigger][locale])
-    .join(" · ");
+  const triggers = plugin.triggers.map(
+    (trigger) => PLUGIN_TRIGGER_LABELS[trigger][locale],
+  );
   const toggle = () => onToggle(name, markRef.current);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Enter") return;
@@ -95,17 +95,19 @@ export function PluginRow({ plugin, selected, onToggle }: PluginRowProps) {
           .join("\n")
           .replaceAll("`", "")}
       />
-      <span
-        ref={markRef}
-        aria-hidden
-        className="plugin-check ink-box ink-box--sm"
-      >
-        <span className="icon-[lucide--check] size-3.5" />
+      <span ref={markRef} aria-hidden className="plugin-check">
+        <span className="icon-[lucide--check] size-3" />
       </span>
       <div className="plugin-row-main">
         <p className="plugin-row-head">
           <span className="plugin-row-name type-mono">{name}</span>
-          <span className="plugin-row-trigger">{triggers}</span>
+          {triggers.length > 0 && (
+            <span className="plugin-row-trigger inline-flex items-center gap-1.5">
+              {triggers.map((triggerLabel) => (
+                <span key={triggerLabel}>{triggerLabel}</span>
+              ))}
+            </span>
+          )}
         </p>
         <p className="plugin-row-effect">
           <InlineCodeText text={effect} />

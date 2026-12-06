@@ -14,32 +14,32 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:295
+#: ../src/components/host-install-tabs.tsx:294
 msgid "install.tab.askAi"
 msgstr "Ask your AI"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:321
+#: ../src/components/host-install-tabs.tsx:320
 msgid "install.tabs.aria"
 msgstr "Choose target agent"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:357
+#: ../src/components/host-install-tabs.tsx:356
 msgid "install.copy.aria"
 msgstr "Copy the {hostLabel} install command"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:341
+#: ../src/components/host-install-tabs.tsx:340
 msgid "install.copy.askAi.aria"
 msgstr "Copy the AI install prompt"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:391
+#: ../src/components/host-install-tabs.tsx:390
 msgid "install.globalToggle"
 msgstr "Global"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:296
+#: ../src/components/host-install-tabs.tsx:295
 msgid "install.tab.askAi.sub"
 msgstr "One prompt, any host"
 

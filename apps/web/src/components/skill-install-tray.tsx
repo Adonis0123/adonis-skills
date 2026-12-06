@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useCopyToClipboard } from "@/components/copy-install-command";
 import { playBeamLap } from "@/components/motion/beam-lap";
-import { HoverFx } from "@/components/motion/hover-fx";
 import { IconSwap } from "@/components/motion/press-scale";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
 import { cx } from "@/components/ui/utils";
@@ -33,7 +32,7 @@ export function SkillInstallTray() {
     removeSkill,
     clearSkills,
   } = useCatalogWorkbench();
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [askAiMode, setAskAiMode] = useState(false);
   const trayRef = useRef<HTMLDivElement>(null);
   const { status, copied, failed, copy } = useCopyToClipboard(1600);
@@ -61,12 +60,11 @@ export function SkillInstallTray() {
     >
       <div
         ref={trayRef}
-        className="ink-box ink-box--lg ink-raised fx-surface pointer-events-auto mx-auto max-w-[54rem] bg-tint p-3 dark:bg-card"
+        className="pointer-events-auto mx-auto max-w-[56rem] rounded-[10px] border border-border-strong bg-popover p-2.5 shadow-clay-floating"
       >
-        <HoverFx dots={false} />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="featured-number h-6 px-2.5 text-[13px]">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="featured-number h-7 shrink-0 px-2.5 text-xs">
               <Plural
                 id="installTray.count"
                 value={selectedSlugs.length}
@@ -74,40 +72,91 @@ export function SkillInstallTray() {
                 other="# skills"
               />
             </span>
-            <div className="flex flex-wrap items-center gap-1">
-              {selectedSlugs.slice(0, expanded ? 6 : 3).map((slug) => {
-                const skill = skillBySlug.get(slug);
-                const label = skill ? skill.catalog.displayName[locale] : slug;
-                return (
-                  <button
-                    key={slug}
-                    type="button"
-                    onClick={() => removeSkill(slug)}
-                    title={t({
-                      id: "installTray.removeSkill",
-                      message: `Remove ${label}`,
-                    })}
-                    className="clay-focus-ring inline-flex h-6 items-center gap-1 rounded-full border border-border bg-card px-2 text-[11.5px] text-foreground transition-colors hover:border-danger-text hover:text-danger-text"
-                  >
-                    <span className="max-w-[8rem] truncate">{label}</span>
-                    <span className="icon-[lucide--x] size-3" aria-hidden />
-                  </button>
-                );
-              })}
-              {selectedSlugs.length > (expanded ? 6 : 3) && (
-                <span className="type-mono text-[11px] text-muted-foreground">
-                  +{selectedSlugs.length - (expanded ? 6 : 3)}
-                </span>
-              )}
-            </div>
+            {expanded ? (
+              <div className="flex flex-wrap items-center gap-1">
+                {selectedSlugs.slice(0, 6).map((slug) => {
+                  const skill = skillBySlug.get(slug);
+                  const label = skill
+                    ? skill.catalog.displayName[locale]
+                    : slug;
+                  return (
+                    <button
+                      key={slug}
+                      type="button"
+                      onClick={() => removeSkill(slug)}
+                      title={t({
+                        id: "installTray.removeSkill",
+                        message: `Remove ${label}`,
+                      })}
+                      className="clay-focus-ring inline-flex h-7 items-center gap-1 rounded-[6px] border border-border bg-card px-2 text-xs text-foreground transition-colors hover:border-danger-text hover:text-danger-text"
+                    >
+                      <span className="max-w-[8rem] truncate">{label}</span>
+                      <span className="icon-[lucide--x] size-3" aria-hidden />
+                    </button>
+                  );
+                })}
+                {selectedSlugs.length > 6 && (
+                  <span className="type-mono text-xs text-muted-foreground">
+                    +{selectedSlugs.length - 6}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <code className="hidden min-w-0 flex-1 truncate rounded-[6px] border border-border bg-background px-2.5 py-1 font-mono text-xs text-foreground sm:block">
+                {askAiMode ? (
+                  <Trans id="installTray.promptPreview">
+                    Copy ready-to-paste prompt for {selectedSlugs.length} skills
+                  </Trans>
+                ) : (
+                  <>
+                    <span className="text-link" aria-hidden>
+                      ${" "}
+                    </span>
+                    {command}
+                  </>
+                )}
+              </code>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            {!expanded && (
+              <button
+                type="button"
+                onClick={() => void onCopy()}
+                className={cx(
+                  "copy-button copy-button--solid clay-focus-ring h-7 shrink-0 px-2.5 text-xs",
+                  failed && "copy-button--failed",
+                )}
+              >
+                <IconSwap swapKey={status} className="size-3.5 shrink-0">
+                  <span
+                    className={cx(
+                      {
+                        idle: "icon-[lucide--copy]",
+                        copied: "icon-[lucide--check]",
+                        failed: "icon-[lucide--circle-alert]",
+                      }[status],
+                      "size-3.5",
+                    )}
+                  />
+                </IconSwap>
+                <span>
+                  {copied ? (
+                    <Trans id="installTray.copied">Copied</Trans>
+                  ) : failed ? (
+                    <Trans id="installTray.failed">Failed</Trans>
+                  ) : (
+                    <Trans id="installTray.copyCommand">Copy command</Trans>
+                  )}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
               aria-expanded={expanded}
-              className="clay-focus-ring inline-flex h-7 items-center gap-1 rounded-[7px] border border-border bg-card px-2 text-xs text-muted-foreground hover:text-foreground"
+              className="clay-focus-ring inline-flex h-7 items-center gap-1 rounded-[6px] border border-border bg-card px-2 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
             >
               <span
                 className={cx(
@@ -129,7 +178,7 @@ export function SkillInstallTray() {
             <button
               type="button"
               onClick={clearSkills}
-              className="clay-focus-ring rounded-[7px] px-2 py-1 text-xs font-medium text-link underline-offset-4 hover:underline"
+              className="clay-focus-ring h-7 rounded-[6px] px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Trans id="installTray.clear">Clear</Trans>
             </button>
@@ -137,7 +186,7 @@ export function SkillInstallTray() {
         </div>
 
         {expanded && (
-          <div className="mt-2.5 grid gap-2">
+          <div className="mt-2.5 grid gap-2 border-t border-border pt-2.5">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
               <div className="flex flex-wrap items-center gap-1">
                 {HOST_INSTALLS.map((item) => {
@@ -152,10 +201,10 @@ export function SkillInstallTray() {
                         setHost(item.id);
                       }}
                       className={cx(
-                        "clay-focus-ring rounded-full px-2.5 py-0.5 text-[12px] font-medium transition-colors",
+                        "clay-focus-ring h-7 rounded-[6px] border px-2.5 text-xs font-medium transition-colors",
                         active
-                          ? "bg-accent font-semibold text-accent-foreground"
-                          : "bg-card text-muted-foreground hover:text-foreground",
+                          ? "border-tint-border bg-tint font-semibold text-link"
+                          : "border-transparent bg-card text-muted-foreground hover:border-border hover:text-foreground",
                       )}
                     >
                       {item.label}
@@ -167,10 +216,10 @@ export function SkillInstallTray() {
                   aria-pressed={askAiMode}
                   onClick={() => setAskAiMode(true)}
                   className={cx(
-                    "clay-focus-ring rounded-full px-2.5 py-0.5 text-[12px] font-medium transition-colors",
+                    "clay-focus-ring h-7 rounded-[6px] border px-2.5 text-xs font-medium transition-colors",
                     askAiMode
-                      ? "bg-accent font-semibold text-accent-foreground"
-                      : "bg-card text-muted-foreground hover:text-foreground",
+                      ? "border-tint-border bg-tint font-semibold text-link"
+                      : "border-transparent bg-card text-muted-foreground hover:border-border hover:text-foreground",
                   )}
                 >
                   <Trans id="installTray.askAi">Ask your AI</Trans>
@@ -181,10 +230,10 @@ export function SkillInstallTray() {
                     aria-pressed={globalInstall}
                     onClick={() => setGlobalInstall(!globalInstall)}
                     className={cx(
-                      "clay-focus-ring rounded-full border px-2 py-0.5 font-mono text-[11px] transition-colors",
+                      "clay-focus-ring h-7 rounded-[6px] border px-2 font-mono text-xs transition-colors",
                       globalInstall
-                        ? "border-primary bg-accent font-semibold text-accent-foreground"
-                        : "border-border bg-card text-muted-foreground hover:text-foreground",
+                        ? "border-tint-border bg-tint font-semibold text-link"
+                        : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
                     )}
                   >
                     -g
@@ -193,8 +242,8 @@ export function SkillInstallTray() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 rounded-[10px] border border-border bg-background px-3 py-1.5">
-              <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-foreground">
+            <div className="flex items-center gap-2 rounded-[8px] border border-border bg-background px-3 py-1.5">
+              <code className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
                 {askAiMode ? (
                   <Trans id="installTray.promptPreview">
                     Copy ready-to-paste prompt for {selectedSlugs.length} skills
@@ -212,7 +261,7 @@ export function SkillInstallTray() {
                 type="button"
                 onClick={() => void onCopy()}
                 className={cx(
-                  "copy-button copy-button--solid clay-focus-ring h-8 shrink-0 px-3 text-[12.5px]",
+                  "copy-button copy-button--solid clay-focus-ring h-8 shrink-0 px-3 text-xs",
                   failed && "copy-button--failed",
                 )}
               >

@@ -128,17 +128,17 @@ export function LocaleSwitcher({
           message: `Switch to ${nextLabel}`,
         })}
         className={cx(
-          "clay-focus-ring clay-button clay-button--secondary h-10 min-h-10 gap-1.5 px-2.5 text-xs",
+          "clay-focus-ring inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-border bg-card px-2 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground",
           "disabled:cursor-not-allowed disabled:opacity-70",
         )}
       >
         <span
-          className="icon-[lucide--globe] size-3.5 shrink-0 text-muted-foreground"
+          className="icon-[lucide--globe] size-4 shrink-0 text-muted-foreground"
           aria-hidden
         />
         <span
           aria-hidden
-          className="inline-flex items-center gap-0.5 rounded-full bg-muted p-0.5 font-sans text-[11px] font-semibold"
+          className="inline-flex items-center gap-0.5 rounded-[4px] bg-muted p-0.5 font-sans text-[11px] font-semibold"
         >
           {(["zh", "en"] as const).map((loc) => {
             const active = loc === currentLocale;
@@ -146,10 +146,8 @@ export function LocaleSwitcher({
               <span
                 key={loc}
                 className={cx(
-                  "rounded-full px-1.5 py-0.5 leading-none transition-colors",
-                  active
-                    ? "bg-card text-foreground shadow-clay-raised"
-                    : "text-muted-foreground",
+                  "rounded-[4px] px-1.5 py-0.5 leading-none transition-colors",
+                  active ? "bg-card text-foreground" : "text-muted-foreground",
                 )}
               >
                 {shortLabelMap[loc]}

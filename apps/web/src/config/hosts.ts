@@ -23,7 +23,7 @@ export const HOST_INSTALLS: readonly HostInstall[] = [
   {
     id: "skills-cli",
     label: "skills CLI",
-    subtitle: "Codex · Cursor · Antigravity",
+    subtitle: "Codex, Cursor, Antigravity",
     installsAll: false,
     commands: (slug, options) => [
       `npx skills add ${skillsRepo} --skill ${slug}${options?.global ? " -g" : ""}`,

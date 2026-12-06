@@ -39,51 +39,51 @@ msgstr ""
 #~ msgstr "我给自己做的 agent 小技能，每天都在用。"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-footer.tsx:120
+#: ../../src/components/layout/site-footer.tsx:125
+#~ msgid "siteFooter.attribution"
+#~ msgstr "<0>尼卡</0>做的 · 代码在 GitHub <1>@{owner}</1>"
+
+#. js-lingui-explicit-id
+#: ../../src/components/layout/site-footer.tsx:94
 msgid "siteFooter.copyright"
 msgstr "© {year} {brandName}"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-footer.tsx:29
+#: ../../src/components/layout/site-footer.tsx:25
 msgid "siteFooter.link.allSkills"
 msgstr "全部技能"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-footer.tsx:36
+#: ../../src/components/layout/site-footer.tsx:32
 msgid "siteFooter.link.githubRepository"
 msgstr "GitHub 仓库"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-footer.tsx:57
+#: ../../src/components/layout/site-footer.tsx:52
 msgid "siteFooter.brand.blurb"
 msgstr "从日常写代码里攒出来的顺手做法，用熟了就留在手边。"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-footer.tsx:33
+#: ../../src/components/layout/site-footer.tsx:29
 msgid "siteFooter.link.installGuide"
 msgstr "安装说明"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-footer.tsx:20
+#: ../../src/components/layout/site-footer.tsx:16
 msgid "siteFooter.group.library"
 msgstr "技能库"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-footer.tsx:125
-msgid "siteFooter.attribution"
-msgstr "<0>尼卡</0>做的 · 代码在 GitHub <1>@{owner}</1>"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/site-footer.tsx:39
+#: ../../src/components/layout/site-footer.tsx:35
 msgid "siteFooter.link.readme"
 msgstr "README"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-footer.tsx:22
+#: ../../src/components/layout/site-footer.tsx:18
 msgid "siteFooter.group.resources"
 msgstr "资源"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-footer.tsx:31
+#: ../../src/components/layout/site-footer.tsx:27
 msgid "siteFooter.link.scenarios"
 msgstr "按场景找"

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { useCopyToClipboard } from "@/components/copy-install-command";
 import { playBeamLap } from "@/components/motion/beam-lap";
-import { HoverFx } from "@/components/motion/hover-fx";
 import { IconSwap } from "@/components/motion/press-scale";
 import { useCopyTarget } from "@/components/motion/use-copy-target";
 import { cx } from "@/components/ui/utils";
@@ -94,20 +93,17 @@ export function CommandBlock({
   }, [measure, commands]);
 
   const fadeClass =
-    "pointer-events-none absolute inset-y-0 w-10 from-background to-transparent transition-opacity duration-200 motion-reduce:transition-none";
+    "pointer-events-none absolute inset-y-0 w-10 from-muted to-transparent transition-opacity duration-200 motion-reduce:transition-none";
 
   return (
-    // `w-0 min-w-full` keeps long commands from widening ancestors via min-content; the inner box scrolls instead.
-    // The copy button sits in its own column outside the scroll area, so text never runs under it.
     <div
       ref={boxRef}
       {...copyTarget}
       className={cx(
-        "ink-box ink-box--md fx-surface fx-copy flex w-0 min-w-full items-start bg-background text-foreground",
+        "fx-surface fx-copy flex w-0 min-w-full items-start rounded-[8px] border border-border bg-muted text-foreground",
         className,
       )}
     >
-      <HoverFx />
       <div className="relative min-w-0 flex-1">
         <div
           ref={scrollRef}
@@ -122,7 +118,7 @@ export function CommandBlock({
                 })
               : undefined
           }
-          className="clay-focus-ring overflow-x-auto rounded-l-[12px] py-2.5 pr-2 pl-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="clay-focus-ring overflow-x-auto rounded-l-[8px] py-2 pr-2 pl-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <pre className="m-0 w-max min-w-full font-mono text-[13px] leading-6">
             <code ref={codeRef}>
@@ -286,18 +282,17 @@ export function CopyTextBlock({
       ref={boxRef}
       {...copyTarget}
       className={cx(
-        "group ink-box ink-box--md fx-surface fx-copy relative bg-background text-foreground transition-colors duration-200",
-        failed && "[--ink-line:var(--danger-text)]",
+        "group fx-surface fx-copy relative rounded-[8px] border border-border bg-muted text-foreground transition-colors duration-150",
+        failed && "border-danger-text",
         className,
       )}
     >
-      <HoverFx />
       <pre
         className={cx(
-          "m-0 py-3 pr-28 pl-3.5 whitespace-pre-wrap [overflow-wrap:anywhere]",
+          "m-0 py-2.5 pr-24 pl-3 whitespace-pre-wrap [overflow-wrap:anywhere]",
           kind === "prompt"
-            ? "font-sans text-[13.5px] leading-[1.7]"
-            : "font-mono text-[13px] leading-6",
+            ? "font-sans text-[13px] leading-[1.6]"
+            : "font-mono text-[12.5px] leading-5",
         )}
       >
         <code ref={textRef} className="font-[inherit]">
@@ -310,14 +305,13 @@ export function CopyTextBlock({
         onClick={() => void onCopy()}
         aria-label={label}
         className={cx(
-          "clay-focus-ring ink-box ink-box--pill absolute top-2 right-2 inline-flex h-7 items-center gap-1.5 bg-card px-2.5 text-[12.5px] font-medium transition-colors duration-200",
-          // Expand the touch target without growing the pill (its ::before draws the ink line).
+          "clay-focus-ring absolute top-1.5 right-1.5 inline-flex h-7 items-center gap-1 rounded-[6px] border border-border bg-card px-2 text-[12px] font-medium transition-colors duration-150",
           'after:absolute after:-inset-2 after:content-[""]',
           copied
-            ? "text-link"
+            ? "border-tint-border text-link"
             : failed
-              ? "text-danger-text [--ink-line:var(--danger-text)]"
-              : "text-foreground group-hover:text-link group-hover:[--ink-line:var(--primary)]",
+              ? "border-danger-text text-danger-text"
+              : "text-foreground group-hover:border-border-strong group-hover:text-link",
         )}
       >
         <IconSwap swapKey={status} className="size-3.5">

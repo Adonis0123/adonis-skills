@@ -193,7 +193,7 @@ export function InstallTabs<Id extends string>({
         // Four or more tabs wrap to two rows when the container (not the viewport) is narrow,
         // so a sidebar install card never truncates product names.
         className={cx(
-          "ink-box ink-box--md relative grid gap-1 bg-muted p-1",
+          "relative grid gap-1 rounded-[8px] border border-border bg-muted p-1",
           tabs.length > 3 ? "grid-cols-2 @lg:grid-cols-4" : "grid-cols-3",
         )}
         onKeyDown={onKeyDown}
@@ -202,10 +202,9 @@ export function InstallTabs<Id extends string>({
           <span
             aria-hidden
             className={cx(
-              // Neutral pill: the page keeps its one accent for the primary button and tags.
-              "ink-box ink-box--sm absolute top-0 left-0 bg-card shadow-clay-raised motion-reduce:transition-none",
+              "absolute top-0 left-0 rounded-[6px] border border-border bg-card motion-reduce:transition-none",
               animate &&
-                "transition-[transform,width,height] duration-200 ease-out",
+                "transition-[transform,width,height] duration-150 ease-out",
             )}
             style={{
               transform: `translate(${indicator.left}px, ${indicator.top}px)`,
@@ -230,16 +229,16 @@ export function InstallTabs<Id extends string>({
               tabIndex={selected ? 0 : -1}
               onClick={() => selectTab(tab.id)}
               className={cx(
-                "clay-focus-ring relative flex min-h-11 min-w-0 flex-col items-center justify-center rounded-[10px] px-1 py-1 text-center transition-colors duration-200 sm:px-3",
+                "clay-focus-ring relative flex min-h-9 min-w-0 flex-col items-center justify-center rounded-[6px] px-1.5 py-1 text-center transition-colors duration-150 sm:px-2.5",
                 selected
                   ? cx(
                       "text-foreground",
-                      !indicator && "ink-box ink-box--sm bg-card",
+                      !indicator && "border border-border bg-card",
                     )
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <span className="hand-label max-w-full truncate text-[15px] font-bold sm:text-base">
+              <span className="max-w-full truncate text-[13px] font-semibold">
                 {tab.label}
               </span>
               {tab.subtitle && (
@@ -371,9 +370,9 @@ export function HostInstallTabs({
                   aria-pressed={globalInstall}
                   onClick={() => setGlobalInstall(!globalInstall)}
                   className={cx(
-                    "clay-focus-ring inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 font-mono text-[12px] transition-colors",
+                    "clay-focus-ring inline-flex h-6 shrink-0 items-center gap-1 rounded-[6px] border px-2 font-mono text-[11.5px] transition-colors",
                     globalInstall
-                      ? "border-primary bg-accent font-semibold text-accent-foreground"
+                      ? "border-tint-border bg-accent font-semibold text-accent-foreground"
                       : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
                   )}
                 >

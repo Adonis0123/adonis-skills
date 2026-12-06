@@ -24,7 +24,7 @@ export interface FooterLinkGroup {
 
 export interface SiteBrand {
   name: string;
-  logoSrc: string;
+  mark: string;
 }
 
 export interface SiteLayoutConfig {
@@ -47,7 +47,7 @@ export const siteUrl = (
 export const siteLayoutConfig: SiteLayoutConfig = {
   brand: {
     name: "Nika Skills",
-    logoSrc: "/brand/kiki-plate.svg",
+    mark: "NS",
   },
   ownerDisplay: "Adonis0123",
   repo: skillsRepo,
@@ -55,7 +55,6 @@ export const siteLayoutConfig: SiteLayoutConfig = {
   headerNav: [
     { id: "skills", href: "/skills" },
     { id: "plugins", href: "/plugins" },
-    { id: "scenarios", href: "/#scenarios" },
     { id: "install", href: "/#install" },
     {
       id: "github",

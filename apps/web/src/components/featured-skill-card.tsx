@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useLingui } from "@lingui/react/macro";
 import {
   CopyCommandBox,
@@ -12,14 +11,13 @@ import { resolveLocaleValue } from "@/i18n/config";
 import { LocaleLink } from "@/i18n/locale-link";
 import type { FeaturedSkillView } from "@/lib/skill-groups";
 import { skillInstallCommandLine } from "@/lib/skill-install";
-import { getIllustrationSrc } from "@/lib/skills";
 
 interface FeaturedSkillCardProps {
   view: FeaturedSkillView;
   index: number;
 }
 
-/** DESIGN.md featured-card; the first card is the lead (`tint` surface). Live-synced to active Host. */
+/** Clean precision featured card with number index, teal tag badge, 2 bullet points, and inline copy box. */
 export function FeaturedSkillCard({ view, index }: FeaturedSkillCardProps) {
   const { t, i18n } = useLingui();
   const locale = resolveLocaleValue(i18n.locale);
@@ -41,59 +39,40 @@ export function FeaturedSkillCard({ view, index }: FeaturedSkillCardProps) {
           index === 0 && "featured-card--lead",
         )}
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-3 flex items-center justify-between gap-2">
           <span className="featured-number">
             {t({
               id: "featured.card.number",
               message: `${number} / Featured`,
             })}
           </span>
-          <span className="ink-box ink-box--pill inline-flex h-[26px] items-center gap-1.5 whitespace-nowrap bg-accent pr-2.5 pl-1.5 text-xs font-semibold text-accent-foreground">
-            <Image
-              src="/brand/kiki-mark.svg"
-              alt=""
-              width={18}
-              height={18}
-              unoptimized
-              className="size-[18px] object-contain"
-            />
+          <span className="nk-tag">
+            <span className="icon-[lucide--sparkles] size-3" aria-hidden />
             {entry.badge[locale]}
           </span>
         </div>
 
-        <div className="flex items-start gap-4">
-          <div className="min-w-0 flex-1">
-            <h3 className="type-h3 static">
-              <LocaleLink
-                href={`/skills/${skill.slug}`}
-                className="outline-none after:absolute after:inset-0 after:z-[2] after:rounded-[inherit] after:content-['']"
-              >
-                {displayName}
-              </LocaleLink>
-            </h3>
-            <p className="type-mono mt-1.5 truncate text-muted-foreground">
-              {skill.slug}
-            </p>
-          </div>
-          <Image
-            src={getIllustrationSrc(entry.illustration)}
-            alt=""
-            width={1024}
-            height={1024}
-            sizes="96px"
-            className="-mt-2 -mr-2 size-20 shrink-0 object-contain sm:size-24"
-          />
-        </div>
+        <h3 className="type-h3 static">
+          <LocaleLink
+            href={`/skills/${skill.slug}`}
+            className="outline-none after:absolute after:inset-0 after:z-[2] after:rounded-[inherit] after:content-['']"
+          >
+            {displayName}
+          </LocaleLink>
+        </h3>
+        <p className="type-mono mt-0.5 truncate text-[12px] text-muted-foreground">
+          {skill.slug}
+        </p>
 
-        <p className="mt-3 text-[15px] leading-[1.65] text-muted-foreground">
+        <p className="mt-2.5 text-[13.5px] leading-[1.55] text-muted-foreground">
           {summary}
         </p>
 
-        <ul className="mt-4 mb-5 grid gap-2 text-[13.5px] leading-[1.5] text-muted-foreground">
+        <ul className="mt-3 mb-4 grid gap-1.5 text-[13px] leading-[1.5] text-muted-foreground">
           {entry.highlights.map((highlight) => (
-            <li key={highlight.en} className="flex gap-2.5">
+            <li key={highlight.en} className="flex items-start gap-2">
               <span
-                className="mt-[7px] size-1.5 shrink-0 rounded-[2px] bg-tomato"
+                className="icon-[lucide--check] mt-0.5 size-3.5 shrink-0 text-link"
                 aria-hidden
               />
               <span>{highlight[locale]}</span>
@@ -109,7 +88,10 @@ export function FeaturedSkillCard({ view, index }: FeaturedSkillCardProps) {
             </span>
             {host === "skills-cli" ? (
               <>
-                <span className="min-w-0 truncate" aria-hidden>
+                <span
+                  className="min-w-0 truncate text-muted-foreground"
+                  aria-hidden
+                >
                   {command.slice(
                     0,
                     Math.max(0, command.lastIndexOf(skill.slug)),

@@ -6,13 +6,7 @@ import {
 } from "@/lib/flight-path";
 
 /** Trail colours, cycled over the dashes: design-system roles only. */
-const TRAIL_COLORS = [
-  "--primary",
-  "--mustard",
-  "--tomato",
-  "--dusty",
-  "--link",
-] as const;
+const TRAIL_COLORS = ["--primary", "--link"] as const;
 
 export interface TrailEnds {
   start: Point;

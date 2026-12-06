@@ -64,66 +64,66 @@ msgstr ""
 #~ msgstr "源码"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:57
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:56
 msgid "pluginDetail.meta.title"
 msgstr "{name} 插件"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:178
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:177
 msgid "pluginDetail.back"
 msgstr "全部插件"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:214
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:213
 msgid "pluginDetail.claudeOnly"
 msgstr "仅 Claude Code"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:149
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:148
 msgid "pluginDetail.howItWorks"
 msgstr "怎么做到的"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:239
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:232
 msgid "pluginDetail.install.manageHeading"
 msgstr "安装与停用"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:52
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:51
 msgid "pluginDetail.meta.notFoundTitle"
 msgstr "没有这个插件"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:134
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:133
 msgid "pluginDetail.scenario"
 msgstr "遇到的场景"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:272
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:265
 msgid "pluginDetail.sourceLink"
 msgstr "在 GitHub 查看源码"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:118
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:117
 msgid "pluginDetail.whatItBlocks"
 msgstr "会拦什么"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:125
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:124
 msgid "pluginDetail.whatAgentSees"
 msgstr "被拦下时 agent 会看到"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:308
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:297
 msgid "pluginDetail.whyThisPlugin"
 msgstr "为什么做这个 Plugin"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:138
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:137
 msgid "pluginDetail.whyUse"
 msgstr "为什么要用"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:142
+#: ../../../../src/app/%5Blang%5D/plugins/%5Bslug%5D/page.tsx:141
 msgid "pluginDetail.whyBuilt"
 msgstr "为什么自己做"

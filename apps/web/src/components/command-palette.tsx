@@ -1,7 +1,6 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   type KeyboardEvent,
@@ -15,6 +14,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useCopyToClipboard } from "@/components/copy-install-command";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
 import { cx } from "@/components/ui/utils";
+import { getScenarioGroupIcon } from "@/config/group-icons";
 import { HOST_INSTALLS } from "@/config/hosts";
 import { PLUGIN_CATEGORY_LABELS } from "@/config/plugins";
 import { SKILL_TAG_SEARCH_LABELS } from "@/config/skill-tags";
@@ -27,7 +27,6 @@ import {
 import { pluginMarketplace } from "@/lib/plugins-meta";
 import { skillInstallCommandLine } from "@/lib/skill-install";
 import { searchSkills } from "@/lib/skill-search";
-import { getIllustrationSrc } from "@/lib/skills";
 
 type PaletteScope = "all" | "skills" | "plugins";
 
@@ -58,7 +57,7 @@ type PaletteEntry =
       groupId: string;
       title: string;
       subtitle: string;
-      illustration: string;
+      badge?: string;
       href: string;
     };
 
@@ -193,8 +192,8 @@ export function CommandPalette() {
             id: `group:${group.id}`,
             groupId: group.id,
             title: group.title[locale],
-            subtitle: `${count} · ${group.summary[locale]}`,
-            illustration: group.illustration,
+            subtitle: group.summary[locale],
+            badge: String(count),
             href: withLocalePath(`/skills?group=${group.id}`, locale),
           });
         }
@@ -294,8 +293,8 @@ export function CommandPalette() {
           id: `group:${group.id}`,
           groupId: group.id,
           title: group.title[locale],
-          subtitle: `${count} · ${group.summary[locale]}`,
-          illustration: group.illustration,
+          subtitle: group.summary[locale],
+          badge: String(count),
           href: withLocalePath(`/skills?group=${group.id}`, locale),
         });
       }
@@ -437,22 +436,19 @@ export function CommandPalette() {
           if (index >= 0) setActiveIndex(index);
         }}
         className={cx(
-          "group relative flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 transition-colors",
+          "group relative flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 transition-colors",
           isActive ? "bg-selected text-foreground" : "hover:bg-muted",
         )}
       >
         {entry.kind === "group" ? (
-          <span className="art-avatar size-7 shrink-0">
-            <Image
-              src={getIllustrationSrc(entry.illustration)}
-              alt=""
-              width={1024}
-              height={1024}
-              sizes="28px"
+          <span className="grid size-7 shrink-0 place-items-center rounded-[6px] border border-border bg-muted text-link">
+            <span
+              className={cx(getScenarioGroupIcon(entry.groupId), "size-4")}
+              aria-hidden
             />
           </span>
         ) : entry.kind === "plugin" ? (
-          <span className="grid size-7 shrink-0 place-items-center rounded-[8px] bg-muted text-link">
+          <span className="grid size-7 shrink-0 place-items-center rounded-[6px] border border-border bg-muted text-link">
             <span className="icon-[lucide--blocks] size-4" aria-hidden />
           </span>
         ) : (
@@ -468,9 +464,9 @@ export function CommandPalette() {
               message: `Toggle ${entry.title} in batch install`,
             })}
             className={cx(
-              "clay-focus-ring relative z-[2] grid size-6 shrink-0 place-items-center rounded-[6px] border-2 transition-colors",
+              "clay-focus-ring relative z-[2] grid size-5 shrink-0 place-items-center rounded-[4px] border transition-colors",
               picked
-                ? "border-ink bg-primary text-primary-foreground"
+                ? "border-primary-hover bg-primary-hover text-primary-foreground"
                 : "border-border-strong bg-card text-transparent hover:border-primary hover:text-link",
             )}
           >
@@ -494,11 +490,11 @@ export function CommandPalette() {
               {entry.title}
             </span>
             {entry.kind === "skill" && (
-              <span className="type-mono hidden truncate text-[11.5px] text-muted-foreground sm:inline">
+              <span className="type-mono hidden truncate text-xs text-muted-foreground sm:inline">
                 {entry.slug}
               </span>
             )}
-            {entry.kind !== "group" && entry.badge && (
+            {entry.badge && (
               <span className="nk-tag shrink-0">{entry.badge}</span>
             )}
           </span>
@@ -620,7 +616,7 @@ export function CommandPalette() {
             </Trans>
           </Dialog.Description>
 
-          <div className="ink-box ink-box--xl bg-card shadow-clay-floating">
+          <div className="overflow-hidden rounded-[10px] border border-border-strong bg-popover shadow-clay-floating">
             <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
               <span
                 className="icon-[lucide--search] size-5 shrink-0 text-muted-foreground"
@@ -657,7 +653,7 @@ export function CommandPalette() {
                     id: "palette.clearQuery",
                     message: "Clear search",
                   })}
-                  className="clay-focus-ring grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="clay-focus-ring grid size-7 place-items-center rounded-[6px] text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <span className="icon-[lucide--x] size-4" aria-hidden />
                 </button>
@@ -698,7 +694,7 @@ export function CommandPalette() {
                         setActiveIndex(0);
                       }}
                       className={cx(
-                        "clay-focus-ring rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
+                        "clay-focus-ring rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors",
                         active
                           ? "bg-accent text-accent-foreground"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -727,10 +723,10 @@ export function CommandPalette() {
                       aria-pressed={active}
                       onClick={() => setHost(item.id)}
                       className={cx(
-                        "clay-focus-ring rounded-full px-2 py-0.5 text-[11.5px] font-medium transition-colors",
+                        "clay-focus-ring rounded-[6px] px-2 py-0.5 text-xs font-medium transition-colors",
                         active
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-card text-muted-foreground hover:text-foreground",
+                          ? "bg-primary-hover text-primary-foreground"
+                          : "border border-border bg-card text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {item.label}
@@ -743,9 +739,9 @@ export function CommandPalette() {
                     aria-pressed={globalInstall}
                     onClick={() => setGlobalInstall(!globalInstall)}
                     className={cx(
-                      "clay-focus-ring rounded-full border px-2 py-0.5 font-mono text-[11px] transition-colors",
+                      "clay-focus-ring rounded-[6px] border px-2 py-0.5 font-mono text-[11px] transition-colors",
                       globalInstall
-                        ? "border-primary bg-accent font-semibold text-accent-foreground"
+                        ? "border-tint-border bg-tint font-semibold text-link"
                         : "border-border bg-card text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -774,7 +770,7 @@ export function CommandPalette() {
                 <div className="grid gap-3 p-1">
                   {skillEntries.length > 0 && (
                     <section aria-label="Skills">
-                      <p className="mb-1 px-2 text-xs font-bold text-muted-foreground">
+                      <p className="mb-1 px-2 text-xs font-semibold text-muted-foreground">
                         {query.trim() ? (
                           <Trans id="palette.section.skills">Skills</Trans>
                         ) : (
@@ -791,7 +787,7 @@ export function CommandPalette() {
 
                   {pluginEntries.length > 0 && (
                     <section aria-label="Plugins">
-                      <p className="mb-1 px-2 text-xs font-bold text-muted-foreground">
+                      <p className="mb-1 px-2 text-xs font-semibold text-muted-foreground">
                         <Trans id="palette.section.plugins">Plugins</Trans>
                       </p>
                       <div className="grid gap-0.5">
@@ -802,7 +798,7 @@ export function CommandPalette() {
 
                   {groupEntries.length > 0 && (
                     <section aria-label="Scenarios">
-                      <p className="mb-1 px-2 text-xs font-bold text-muted-foreground">
+                      <p className="mb-1 px-2 text-xs font-semibold text-muted-foreground">
                         <Trans id="palette.section.scenarios">Scenarios</Trans>
                       </p>
                       <div className="grid gap-0.5">

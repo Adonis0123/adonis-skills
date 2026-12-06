@@ -130,7 +130,7 @@ export function MobileHeaderMenu() {
               >
                 <div className="mobile-sheet-surface">
                   <div className="mobile-sheet-header">
-                    <SheetTitle className="kicker text-clay-muted">
+                    <SheetTitle className="kicker text-muted-foreground">
                       <Trans id="siteHeader.menu.aria">Site menu</Trans>
                     </SheetTitle>
 

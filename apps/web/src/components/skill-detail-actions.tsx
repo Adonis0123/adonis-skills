@@ -16,10 +16,10 @@ export function SkillDetailBatchButton({ slug }: { slug: string }) {
       aria-pressed={picked}
       onClick={() => toggleSkill(slug)}
       className={cx(
-        "clay-focus-ring mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] border text-sm font-medium transition-colors",
+        "clay-focus-ring mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[8px] border text-[13px] font-medium transition-colors",
         picked
-          ? "border-primary bg-accent font-semibold text-accent-foreground"
-          : "border-border bg-card text-foreground hover:border-primary hover:text-link",
+          ? "border-tint-border bg-accent font-semibold text-accent-foreground"
+          : "border-border bg-card text-foreground hover:border-border-strong hover:text-link",
       )}
     >
       <span
@@ -72,7 +72,7 @@ export function ReadingProgressBar() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed top-[67px] right-0 left-0 z-30 h-[3px] bg-transparent"
+      className="pointer-events-none fixed top-[56px] right-0 left-0 z-30 h-[2px] bg-transparent"
     >
       <div
         className="h-full origin-left bg-primary transition-transform duration-75 motion-reduce:transition-none"

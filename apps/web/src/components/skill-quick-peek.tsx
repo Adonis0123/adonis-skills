@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { HostInstallTabs } from "@/components/host-install-tabs";
@@ -16,10 +15,10 @@ import {
   SheetTitle,
 } from "@/components/ui";
 import { cx } from "@/components/ui/utils";
+import { getScenarioGroupIcon } from "@/config/group-icons";
 import { SKILL_TAG_LABELS } from "@/config/skill-tags";
 import { resolveLocaleValue } from "@/i18n/config";
 import { LocaleLink } from "@/i18n/locale-link";
-import { getIllustrationSrc } from "@/lib/skills";
 
 export function SkillQuickPeek() {
   const { t, i18n } = useLingui();
@@ -86,7 +85,7 @@ export function SkillQuickPeek() {
         <SheetOverlay />
         <SheetContent
           side="right"
-          className="max-w-[min(94vw,30rem)] gap-0 border-l-(length:--ink-width) border-ink bg-card p-0"
+          className="max-w-[min(94vw,28rem)] gap-0 border-l border-border bg-popover p-0"
         >
           <SheetTitle className="sr-only">
             {displayName ||
@@ -102,8 +101,15 @@ export function SkillQuickPeek() {
                     <LocaleLink
                       href={`/skills?group=${group.id}`}
                       onClick={closePeek}
-                      className="clay-focus-ring inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary hover:text-link"
+                      className="clay-focus-ring inline-flex min-w-0 items-center gap-1.5 rounded-[6px] border border-border bg-card px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
                     >
+                      <span
+                        className={cx(
+                          getScenarioGroupIcon(group.id),
+                          "size-3.5 shrink-0 text-link",
+                        )}
+                        aria-hidden
+                      />
                       <span className="truncate">{group.title[locale]}</span>
                       <span
                         className="icon-[lucide--arrow-up-right] size-3 shrink-0"
@@ -167,19 +173,17 @@ export function SkillQuickPeek() {
               </div>
 
               <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 [scrollbar-width:thin]">
-                <div className="flex items-start gap-3.5">
+                <div className="flex items-start gap-3">
                   {group && (
-                    <Image
-                      src={getIllustrationSrc(group.illustration)}
-                      alt=""
-                      width={1024}
-                      height={1024}
-                      sizes="64px"
-                      className="size-16 shrink-0 object-contain"
-                    />
+                    <span className="grid size-9 shrink-0 place-items-center rounded-[8px] border border-border bg-muted text-link">
+                      <span
+                        className={cx(getScenarioGroupIcon(group.id), "size-4")}
+                        aria-hidden
+                      />
+                    </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <h2 className="type-h3 text-[1.5rem]">{displayName}</h2>
+                    <h2 className="type-h2">{displayName}</h2>
                     <p className="type-mono mt-0.5 text-muted-foreground">
                       {skill.slug}
                     </p>
@@ -211,17 +215,17 @@ export function SkillQuickPeek() {
                 <section aria-labelledby="quick-peek-use-cases">
                   <h3
                     id="quick-peek-use-cases"
-                    className="mb-2 text-sm font-bold text-foreground"
+                    className="mb-2 text-[13px] font-semibold text-foreground"
                   >
                     <Trans id="quickPeek.useCases.title">
                       When to reach for it
                     </Trans>
                   </h3>
-                  <ul className="space-y-2 rounded-[12px] border border-border bg-background p-3.5">
+                  <ul className="space-y-2 border-t border-border pt-3">
                     {useCases.map((item) => (
                       <li
                         key={item}
-                        className="flex gap-2 text-[13.5px] leading-6 text-foreground"
+                        className="flex gap-2 text-[13px] leading-6 text-foreground"
                       >
                         <span
                           className="icon-[lucide--check] mt-1 size-4 shrink-0 text-link"
@@ -236,7 +240,7 @@ export function SkillQuickPeek() {
                 <section aria-labelledby="quick-peek-install">
                   <h3
                     id="quick-peek-install"
-                    className="mb-2 text-sm font-bold text-foreground"
+                    className="mb-2 text-[13px] font-semibold text-foreground"
                   >
                     <Trans id="quickPeek.install.title">Install</Trans>
                   </h3>
@@ -244,16 +248,16 @@ export function SkillQuickPeek() {
                 </section>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-background px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background px-5 py-3">
                 <button
                   type="button"
                   aria-pressed={picked}
                   onClick={() => toggleSkill(skill.slug)}
                   className={cx(
-                    "clay-focus-ring inline-flex h-10 items-center gap-1.5 rounded-full border-2 px-3.5 text-sm font-medium transition-colors",
+                    "clay-focus-ring inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-3 text-[13px] font-medium transition-colors",
                     picked
-                      ? "border-primary bg-accent text-accent-foreground"
-                      : "border-border-strong bg-card text-foreground hover:border-primary hover:text-link",
+                      ? "border-tint-border bg-tint text-link"
+                      : "border-border-strong bg-card text-foreground hover:border-border-strong hover:bg-muted",
                   )}
                 >
                   <span

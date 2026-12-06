@@ -1,27 +1,10 @@
 /*
- * Dense list rows and their one sliding highlight (after coco-skills'
- * effects-cards.css list rows, redrawn for the wavering ink).
- *
- * Usage (components/skill-row.tsx, components/motion/row-highlight.tsx):
- *  - `.list-row` on each row (a positioned element whose stretched link
- *    covers it). Hover / keyboard focus: the 2px `--primary` bar
- *    (`.row-indicator`) grows from its centre, the number (`.row-index`)
- *    turns `--link`, the arrow (`.row-arrow`) moves 3px, and the meta
- *    (`.row-meta`) slides up 8px and fades while the install command
- *    (`.row-cmd`) takes the same grid cell (`.row-reveal`), so the row never
- *    changes height. 180 ms in after a 60 ms hover-intent delay (a fast
- *    sweep across rows never swaps), 120 ms out at once.
- *  - `.row-highlight`: the list's one layer behind the transparent rows,
- *    moved by RowHighlight; `--selected` fill, the shared hover beam
- *    (`.fx-beam`, effects-hover.css) while it shows (`data-on`) and the dot
- *    field round the pointer (`data-pointer`).
- * Touch (`hover: none`): the command replaces the meta for good; no
- * highlight. Reduced motion: instant swaps; the highlight jumps, no beam or dots.
+ * Dense catalog list rows: fixed 48px height, hairline dividers, zero height jitter on hover.
  */
 
 :root {
   --row-hover: 140ms;
-  --row-shift: 8px;
+  --row-shift: 6px;
 }
 
 @layer components {
@@ -29,19 +12,11 @@
     position: relative;
   }
 
-  /* --- The one sliding highlight ------------------------------------- */
-
   .row-highlight {
-    /* The shared beam rides the layer's own edge: no ink line to sit on. */
-    --ink-width: 0px;
-    --ink-pen: var(--ink-width-thin);
-    --ink-filter: url("#ink-wobble-sm");
     position: absolute;
     top: 0;
-    right: 0.375rem;
-    left: 0.375rem;
-    isolation: isolate;
-    border-radius: var(--hand-radius-sm);
+    right: 0;
+    left: 0;
     background: var(--selected);
     pointer-events: none;
     opacity: 0;
@@ -53,29 +28,11 @@
     transition-duration: var(--row-hover);
   }
 
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .row-highlight[data-on] > .fx-beam {
-      opacity: 1;
-      transition-duration: var(--fx-in);
-    }
-
-    .row-highlight[data-on] > .fx-beam::before {
-      animation: fx-beam-spin var(--fx-beam-turn) linear infinite;
-    }
-
-    .row-highlight[data-pointer] > .fx-dots::after {
-      opacity: 1;
-      transition-duration: var(--fx-in);
-    }
-  }
-
-  /* --- Per-row hover marks ------------------------------------------- */
-
   .row-indicator {
     position: absolute;
-    top: 0.75rem;
-    bottom: 0.75rem;
-    left: calc(0.375rem + 1px);
+    top: 8px;
+    bottom: 8px;
+    left: 1px;
     width: 2px;
     border-radius: 1px;
     background: var(--primary);
@@ -99,15 +56,13 @@
       color var(--row-hover) var(--fx-ease-out);
   }
 
-  /* --- Meta <-> command swap (one grid cell) ------------------------- */
-
   .row-reveal {
     display: none;
   }
 
   .row-meta {
     display: flex;
-    gap: 0.25rem;
+    gap: 4px;
     justify-content: flex-end;
     justify-self: end;
     min-width: 0;
@@ -116,21 +71,19 @@
       translate var(--fx-out) var(--fx-ease-out);
   }
 
-  /* Above the stretched link (z-1): a click copies, never navigates. Hidden
-     (so its copy button leaves the tab order) only after it has faded out. */
   .row-cmd {
-    --ink-pen: var(--ink-width-thin);
-    --ink-filter: url("#ink-wobble-sm");
     position: relative;
     z-index: 2;
-    isolation: isolate;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
     justify-self: stretch;
     min-width: 0;
-    padding-left: 0.625rem;
-    border-radius: var(--hand-radius-sm);
+    height: 32px;
+    padding-left: 8px;
+    padding-right: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--nk-radius-sm);
     background: var(--muted);
     opacity: 0;
     translate: 0 var(--row-shift);
@@ -141,22 +94,12 @@
       visibility 0s linear var(--fx-out);
   }
 
-  /* The command chip keeps only the copy-success lap, never the hover loop
-     (the row highlight already carries the beam). */
-  .row-cmd.row-cmd.fx-surface:not([data-lap]) > .fx-beam {
-    opacity: 0;
-  }
-
-  .row-cmd.row-cmd.fx-surface:not([data-lap]) > .fx-beam::before {
-    animation: none;
-  }
-
   .row-cmd-text {
     flex: 1;
     min-width: 0;
     overflow: hidden;
     font-size: 12px;
-    line-height: 1.25rem;
+    line-height: 20px;
     color: var(--foreground);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -176,7 +119,7 @@
 
     .list-row:hover .row-arrow {
       color: var(--foreground);
-      translate: 3px 0;
+      translate: 2px 0;
     }
 
     .list-row:hover .row-meta {
@@ -195,7 +138,6 @@
     }
   }
 
-  /* Keyboard focus: the same look at once (no intent delay). */
   .list-row:focus-within > .row-indicator {
     transform: scaleY(1);
     transition-duration: var(--fx-in);
@@ -207,7 +149,7 @@
 
   .list-row:focus-within .row-arrow {
     color: var(--foreground);
-    translate: 3px 0;
+    translate: 2px 0;
   }
 
   .list-row:focus-within .row-meta {
@@ -225,7 +167,6 @@
     transition-delay: 0s;
   }
 
-  /* Touch: no hover to reveal it, so the command is always there. */
   @media (hover: none) {
     .row-reveal > .row-meta {
       opacity: 0;
@@ -239,23 +180,20 @@
     }
   }
 
-  /* --- Skill row layout ---------------------------------------------- */
-
-  /* Phones: pick box · number + name + slug + summary · quick actions · arrow. */
   .skill-row {
     display: grid;
-    grid-template-columns: 1.25rem minmax(0, 1fr) auto 1rem;
-    column-gap: 0.625rem;
+    grid-template-columns: 18px minmax(0, 1fr) auto 16px;
+    column-gap: 10px;
     align-items: center;
-    min-height: 3.125rem;
-    padding: 0.5rem 0.75rem;
+    min-height: 52px;
+    padding: 8px 12px;
   }
 
   .skill-row-main {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    column-gap: 0.5rem;
+    column-gap: 8px;
     min-width: 0;
   }
 
@@ -274,10 +212,9 @@
     color: var(--foreground);
   }
 
-  /* Basis 0: it truncates on the name's line instead of wrapping to its own. */
   .skill-row-slug {
     flex: 1 1 0;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--muted-foreground);
   }
 
@@ -293,7 +230,7 @@
     z-index: 2;
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 4px;
   }
 
   .skill-row[data-selected] > .row-indicator {
@@ -304,19 +241,18 @@
     color: var(--link);
   }
 
-  /* From md: one 48px line, pick box + number + main + fixed meta/command + arrow. */
   @media (min-width: 48rem) {
     .skill-row {
-      grid-template-columns: 1.25rem 1.75rem minmax(0, 1fr) 20.5rem 1rem;
-      column-gap: 0.875rem;
-      height: 3rem;
-      min-height: 3rem;
-      padding: 0 1rem;
+      grid-template-columns: 18px 24px minmax(0, 1fr) 21rem 16px;
+      column-gap: 12px;
+      height: 48px;
+      min-height: 48px;
+      padding: 0 16px;
     }
 
     .skill-row-main {
       flex-wrap: nowrap;
-      column-gap: 0.625rem;
+      column-gap: 8px;
     }
 
     .skill-row-title {
@@ -339,7 +275,7 @@
     .row-reveal {
       display: grid;
       align-items: center;
-      min-height: 34px;
+      min-height: 32px;
     }
 
     .row-reveal > * {
@@ -348,13 +284,9 @@
   }
 }
 
-/*
- * Unlayered, like custom.css's focus rings it adjusts: the row's ring sits
- * just inside the row, so it never runs into the list frame or a neighbour.
- */
 .skill-row.clay-focus-link-ring:has(a:focus-visible) {
   outline-offset: -2px;
-  border-radius: var(--hand-radius-sm);
+  border-radius: var(--nk-radius-sm);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -366,9 +298,5 @@
   .row-cmd {
     transition-duration: 0s !important;
     transition-delay: 0s !important;
-  }
-
-  .row-highlight > :is(.fx-beam, .fx-dots) {
-    display: none;
   }
 }

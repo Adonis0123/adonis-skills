@@ -39,10 +39,14 @@ export function ThemeToggle({
   return (
     <ClayButton
       type="button"
-      variant="ghost"
+      variant={showLabel ? "secondary" : "outline"}
       size={showLabel ? "sm" : "icon"}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-      className={cx(showLabel && "px-3.5 text-xs md:text-sm", buttonClassName)}
+      className={cx(
+        !showLabel && "h-8 min-h-8 w-8 rounded-[8px]",
+        showLabel && "px-3 text-xs md:text-sm",
+        buttonClassName,
+      )}
     >
       {/* The icon previews the target theme, matching the action label. */}
       <span

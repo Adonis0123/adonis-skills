@@ -19,11 +19,11 @@ export const DropdownMenuContent = React.forwardRef<
       sideOffset={sideOffset}
       align={align}
       className={cx(
-        "ink-box ink-box--md z-50 overflow-hidden bg-popover p-1.5 text-popover-foreground shadow-clay-floating outline-none",
+        "z-50 overflow-hidden rounded-[10px] border border-border-strong bg-popover p-1 text-popover-foreground shadow-clay-floating outline-none",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
-        "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2",
-        "data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+        "data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1",
+        "data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1",
         className,
       )}
       {...props}
@@ -39,7 +39,7 @@ export const DropdownMenuLabel = React.forwardRef<
   <DropdownMenuPrimitive.Label
     ref={ref}
     className={cx(
-      "px-2 py-1.5 text-xs font-semibold text-clay-muted",
+      "px-2 py-1.5 text-xs font-semibold text-muted-foreground",
       className,
     )}
     {...props}
@@ -66,7 +66,7 @@ export const DropdownMenuRadioItem = React.forwardRef<
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cx(
-      "relative flex w-full select-none items-center min-h-11 rounded-lg py-2 pl-8 pr-2 text-sm text-clay-muted outline-none transition-colors",
+      "relative flex min-h-9 w-full select-none items-center rounded-[6px] py-1.5 pl-8 pr-2 text-sm text-muted-foreground outline-none transition-colors",
       "cursor-pointer hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
       "data-[state=checked]:text-foreground",
       "data-[disabled]:pointer-events-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",

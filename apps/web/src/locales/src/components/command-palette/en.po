@@ -14,142 +14,142 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:377
+#: ../src/components/command-palette.tsx:392
 msgid "palette.scope.all"
 msgstr "All"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:637
+#: ../src/components/command-palette.tsx:652
 msgid "palette.clearQuery"
 msgstr "Clear search"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:649
+#: ../src/components/command-palette.tsx:664
 msgid "palette.close"
 msgstr "Close search"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:529
-#: ../src/components/command-palette.tsx:561
+#: ../src/components/command-palette.tsx:544
+#: ../src/components/command-palette.tsx:576
 msgid "palette.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:530
-#: ../src/components/command-palette.tsx:562
+#: ../src/components/command-palette.tsx:545
+#: ../src/components/command-palette.tsx:577
 msgid "palette.copy"
 msgstr "Copy"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: entry.title
-#: ../src/components/command-palette.tsx:509
-#: ../src/components/command-palette.tsx:541
+#: ../src/components/command-palette.tsx:524
+#: ../src/components/command-palette.tsx:556
 msgid "palette.copyCommand.aria"
 msgstr "Copy install command for {0}"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:820
+#: ../src/components/command-palette.tsx:835
 msgid "palette.hint.hostSync"
 msgstr "Copy uses the active host above"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:762
+#: ../src/components/command-palette.tsx:777
 msgid "palette.section.featuredSkills"
 msgstr "Featured skills"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:663
+#: ../src/components/command-palette.tsx:678
 msgid "palette.scope.aria"
 msgstr "Filter result type"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:804
+#: ../src/components/command-palette.tsx:819
 msgid "palette.hint.navigate"
 msgstr "Navigate"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:743
+#: ../src/components/command-palette.tsx:758
 msgid "palette.empty.title"
 msgstr "Nothing matched \"{query}\""
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:810
+#: ../src/components/command-palette.tsx:825
 msgid "palette.hint.open"
 msgstr "Open"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:381
+#: ../src/components/command-palette.tsx:399
 msgid "palette.scope.plugins"
 msgstr "Plugins"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:776
+#: ../src/components/command-palette.tsx:791
 msgid "palette.section.plugins"
 msgstr "Plugins"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:496
+#: ../src/components/command-palette.tsx:511
 msgid "palette.quickPeek"
 msgstr "Quick peek"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:816
+#: ../src/components/command-palette.tsx:831
 msgid "palette.hint.peek"
 msgstr "Quick peek"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: entry.title
-#: ../src/components/command-palette.tsx:497
+#: ../src/components/command-palette.tsx:512
 msgid "palette.quickPeek.aria"
 msgstr "Quick peek {0}"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:595
+#: ../src/components/command-palette.tsx:610
 msgid "palette.dialog.title"
 msgstr "Quick search and install"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:787
+#: ../src/components/command-palette.tsx:802
 msgid "palette.section.scenarios"
 msgstr "Scenarios"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:623
+#: ../src/components/command-palette.tsx:638
 msgid "palette.input.placeholder"
 msgstr "Search by task, skill, or plugin in EN / 中文…"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:598
+#: ../src/components/command-palette.tsx:613
 msgid "palette.dialog.desc"
 msgstr "Search skills, plugins, and scenarios in English or Chinese, switch target host, or copy install commands directly."
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:619
+#: ../src/components/command-palette.tsx:634
 msgid "palette.input.aria"
 msgstr "Search skills, plugins, or scenarios"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:378
+#: ../src/components/command-palette.tsx:395
 msgid "palette.scope.skills"
 msgstr "Skills"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:760
+#: ../src/components/command-palette.tsx:775
 msgid "palette.section.skills"
 msgstr "Skills"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:696
+#: ../src/components/command-palette.tsx:711
 msgid "palette.host.aria"
 msgstr "Target agent for copy"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: entry.title
-#: ../src/components/command-palette.tsx:447
+#: ../src/components/command-palette.tsx:462
 msgid "palette.pickSkill.aria"
 msgstr "Toggle {0} in batch install"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:748
+#: ../src/components/command-palette.tsx:763
 msgid "palette.empty.hint"
 msgstr "Try another keyword in English or Chinese, or switch scope to All."

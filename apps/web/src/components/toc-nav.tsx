@@ -97,8 +97,11 @@ export function TocNav({
       aria-labelledby="toc-title"
       className={cx("hidden min-h-0 flex-col lg:flex", className)}
     >
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 id="toc-title" className="text-xs font-bold text-muted-foreground">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h2
+          id="toc-title"
+          className="text-xs font-semibold text-muted-foreground"
+        >
           {title}
         </h2>
         {showTop && (
@@ -162,9 +165,9 @@ export function MobileTocNav({
     <details
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="ink-box ink-box--md bg-card lg:hidden"
+      className="rounded-[8px] border border-border bg-card lg:hidden"
     >
-      <summary className="clay-focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-[12px] px-4 py-2.5 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+      <summary className="clay-focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-[8px] px-3.5 py-2.5 text-[13px] font-semibold text-foreground [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2">
           <span
             className="icon-[lucide--list-tree] size-4 text-link"

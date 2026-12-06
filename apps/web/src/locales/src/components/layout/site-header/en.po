@@ -61,6 +61,6 @@ msgstr ""
 #~ msgstr "Open the adonis-skills repository on GitHub"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-header.tsx:23
+#: ../../src/components/layout/site-header.tsx:21
 msgid "siteHeader.skipToContent"
 msgstr "Skip to content"

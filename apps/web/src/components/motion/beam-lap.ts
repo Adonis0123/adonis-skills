@@ -7,15 +7,11 @@
 export function playBeamLap(surface: Element | null | undefined) {
   if (!(surface instanceof HTMLElement) || !surface.isConnected) return;
   surface.removeAttribute("data-lap");
-  // Re-trigger the animation when a lap is already running.
   void surface.offsetWidth;
   surface.setAttribute("data-lap", "");
-  const onEnd = (event: AnimationEvent) => {
-    if (!event.animationName.startsWith("fx-lap")) return;
+  window.setTimeout(() => {
     surface.removeAttribute("data-lap");
-    surface.removeEventListener("animationend", onEnd);
-  };
-  surface.addEventListener("animationend", onEnd);
+  }, 450);
 }
 
 /** Plays the lap on the `.fx-surface` around `node` (e.g. a card's copy button), if any. */

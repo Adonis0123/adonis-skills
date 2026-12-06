@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import type { ReactNode } from "react";
 import { Trans } from "@lingui/react/macro";
 import { SectionReveal } from "@/components/motion/section-reveal";
@@ -13,7 +12,7 @@ import { initLingui, initPageLingui } from "@/i18n/initLingui";
 import { localeAlternates } from "@/lib/seo";
 import type { PluginHost } from "@/lib/plugin-schema";
 import { getAllPlugins, pluginMarketplace } from "@/lib/plugins";
-import { getIllustrationSrc, getSkillInstallCommand } from "@/lib/skills";
+import { getSkillInstallCommand } from "@/lib/skills";
 
 interface PluginsPageProps {
   params: Promise<{ lang: string }>;
@@ -172,7 +171,7 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
           </Trans>
         </p>
       </div>
-      <ul className="ink-box mt-3 grid bg-card sm:grid-cols-2">
+      <ul className="mt-3 grid overflow-hidden rounded-[10px] border border-border bg-card sm:grid-cols-2">
         {capabilities.map((item) => (
           <li
             key={item.id}
@@ -207,7 +206,7 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
           A skill on its own, or a plugin
         </Trans>
       </h2>
-      <div className="ink-box mt-3 overflow-x-auto bg-card">
+      <div className="mt-3 overflow-x-auto rounded-[10px] border border-border bg-card">
         <table className="w-full border-collapse text-[13.5px] leading-[1.55] [&_code]:[overflow-wrap:anywhere] [&_tr:last-child>*]:border-b-0">
           <thead className="bg-muted text-foreground">
             <tr>
@@ -298,12 +297,12 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
       className="site-page-shell site-frame site-frame--main w-full"
     >
       <SectionReveal delay={20}>
-        <header className="flex items-center justify-between gap-6">
+        <header className="flex items-start justify-between gap-6">
           <div className="min-w-0 max-w-3xl">
-            <h1 className="type-display text-[clamp(2.25rem,1.8rem+1.5vw,3rem)]">
+            <h1 className="type-display">
               <Trans id="plugins.title">Plugins</Trans>
             </h1>
-            <p className="mt-2 text-pretty text-[15px] leading-[1.65] text-muted-foreground">
+            <p className="mt-2 text-[14px] leading-[1.6] text-pretty text-muted-foreground">
               <Trans id="plugins.intro">
                 A plugin is a package your agent host can install, enable and
                 disable on demand. One plugin can carry skills, slash commands,
@@ -312,19 +311,10 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
               </Trans>
             </p>
           </div>
-          <Image
-            src={getIllustrationSrc("group-tools.webp")}
-            alt=""
-            width={1024}
-            height={1024}
-            sizes="112px"
-            priority
-            className="-my-3 hidden size-28 shrink-0 object-contain md:block"
-          />
         </header>
       </SectionReveal>
 
-      <div className="mt-6 md:mt-8">
+      <div className="mt-5 md:mt-6">
         {plugins.length > 0 ? (
           <PluginsCatalog
             plugins={plugins.map(
@@ -344,7 +334,7 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
           </PluginsCatalog>
         ) : (
           <>
-            <p className="ink-box ink-box--xl ink-box--dashed px-4 py-12 text-center text-muted-foreground">
+            <p className="rounded-[10px] border border-dashed border-border-strong bg-card px-4 py-10 text-center text-muted-foreground">
               <Trans id="plugins.empty">No plugins are published yet.</Trans>
             </p>
             <div className="mt-(--page-space-y) grid gap-(--page-space-y)">
@@ -355,8 +345,8 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
         )}
       </div>
 
-      <aside className="ink-box ink-raised mt-(--page-space-y) flex flex-col gap-2 bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-        <p className="text-[14px] leading-[1.6] text-muted-foreground">
+      <aside className="mt-(--page-space-y) flex flex-col gap-2 rounded-[10px] border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <p className="text-[13.5px] leading-[1.6] text-muted-foreground">
           <Trans id="plugins.alsoSee">
             Also worth a look:{" "}
             <strong className="font-semibold text-foreground">
@@ -371,7 +361,7 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
           href={CC_SAFETY_NET_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="clay-focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-sm text-sm font-semibold text-link underline-offset-4 hover:underline"
+          className="clay-focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-[4px] text-[13px] font-medium text-link underline-offset-4 hover:underline"
         >
           <span className="icon-[lucide--github] size-4" aria-hidden />
           kenryu42/cc-safety-net

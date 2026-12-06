@@ -14,142 +14,142 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:377
+#: ../src/components/command-palette.tsx:392
 msgid "palette.scope.all"
 msgstr "全部"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:637
+#: ../src/components/command-palette.tsx:652
 msgid "palette.clearQuery"
 msgstr "清空搜索"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:649
+#: ../src/components/command-palette.tsx:664
 msgid "palette.close"
 msgstr "关闭搜索"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:529
-#: ../src/components/command-palette.tsx:561
+#: ../src/components/command-palette.tsx:544
+#: ../src/components/command-palette.tsx:576
 msgid "palette.copied"
 msgstr "已复制"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:530
-#: ../src/components/command-palette.tsx:562
+#: ../src/components/command-palette.tsx:545
+#: ../src/components/command-palette.tsx:577
 msgid "palette.copy"
 msgstr "复制"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: entry.title
-#: ../src/components/command-palette.tsx:509
-#: ../src/components/command-palette.tsx:541
+#: ../src/components/command-palette.tsx:524
+#: ../src/components/command-palette.tsx:556
 msgid "palette.copyCommand.aria"
 msgstr "复制 {0} 的安装命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:820
+#: ../src/components/command-palette.tsx:835
 msgid "palette.hint.hostSync"
 msgstr "复制结果按上方所选宿主实时生成"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:762
+#: ../src/components/command-palette.tsx:777
 msgid "palette.section.featuredSkills"
 msgstr "精选技能"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:663
+#: ../src/components/command-palette.tsx:678
 msgid "palette.scope.aria"
 msgstr "筛选结果类型"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:804
+#: ../src/components/command-palette.tsx:819
 msgid "palette.hint.navigate"
 msgstr "移动"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:743
+#: ../src/components/command-palette.tsx:758
 msgid "palette.empty.title"
 msgstr "没有找到“{query}”相关内容"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:810
+#: ../src/components/command-palette.tsx:825
 msgid "palette.hint.open"
 msgstr "打开"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:381
+#: ../src/components/command-palette.tsx:399
 msgid "palette.scope.plugins"
 msgstr "插件"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:776
+#: ../src/components/command-palette.tsx:791
 msgid "palette.section.plugins"
 msgstr "插件"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:496
+#: ../src/components/command-palette.tsx:511
 msgid "palette.quickPeek"
 msgstr "快速预览"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:816
+#: ../src/components/command-palette.tsx:831
 msgid "palette.hint.peek"
 msgstr "速览"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: entry.title
-#: ../src/components/command-palette.tsx:497
+#: ../src/components/command-palette.tsx:512
 msgid "palette.quickPeek.aria"
 msgstr "快速预览 {0}"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:595
+#: ../src/components/command-palette.tsx:610
 msgid "palette.dialog.title"
 msgstr "快速搜索与安装"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:787
+#: ../src/components/command-palette.tsx:802
 msgid "palette.section.scenarios"
 msgstr "场景分组"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:623
+#: ../src/components/command-palette.tsx:638
 msgid "palette.input.placeholder"
 msgstr "按任务、技能名或插件名搜索，中英文都行…"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:598
+#: ../src/components/command-palette.tsx:613
 msgid "palette.dialog.desc"
 msgstr "支持中英文搜索技能、插件与场景，切换目标宿主并直接复制安装命令。"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:619
+#: ../src/components/command-palette.tsx:634
 msgid "palette.input.aria"
 msgstr "搜索技能、插件或场景"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:378
+#: ../src/components/command-palette.tsx:395
 msgid "palette.scope.skills"
 msgstr "技能"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:760
+#: ../src/components/command-palette.tsx:775
 msgid "palette.section.skills"
 msgstr "技能"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:696
+#: ../src/components/command-palette.tsx:711
 msgid "palette.host.aria"
 msgstr "选择要复制命令的目标宿主"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: entry.title
-#: ../src/components/command-palette.tsx:447
+#: ../src/components/command-palette.tsx:462
 msgid "palette.pickSkill.aria"
 msgstr "将 {0} 加入或移出批量安装"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-palette.tsx:748
+#: ../src/components/command-palette.tsx:763
 msgid "palette.empty.hint"
 msgstr "换个中英文关键词试试，或把范围切回“全部”。"

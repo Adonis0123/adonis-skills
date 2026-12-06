@@ -114,102 +114,102 @@ msgstr ""
 #~ msgstr "想做什么？试试“审查”“提交”“figma”…"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:179
+#: ../src/components/skills-library-section.tsx:391
+#~ msgid "home.search.emptyHint.query"
+#~ msgstr "琪琪拿着放大镜找遍了。换个词试试，中英文都能搜。"
+
+#. js-lingui-explicit-id
+#: ../src/components/skills-library-section.tsx:172
 msgid "home.search.countFiltered"
 msgstr "{resultCount} / {totalCount}"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:285
+#: ../src/components/skills-library-section.tsx:281
 msgid "home.search.resultCount"
 msgstr "显示 {resultCount} / {totalCount} 个技能"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:170
+#: ../src/components/skills-library-section.tsx:163
 msgid "home.search.count"
 msgstr "{totalCount, plural, other {# 个技能}}"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:320
+#: ../src/components/skills-library-section.tsx:314
 msgid "home.scenarios.all"
 msgstr "全部"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:151
+#: ../src/components/skills-library-section.tsx:144
 msgid "skills.view.grid"
 msgstr "卡片"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:404
+#: ../src/components/skills-library-section.tsx:400
 msgid "home.search.clearFilters"
 msgstr "清除筛选"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:219
+#: ../src/components/skills-library-section.tsx:212
 msgid "home.search.clear"
 msgstr "清空搜索"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:406
+#: ../src/components/skills-library-section.tsx:402
 msgid "home.search.clearSearch"
 msgstr "清空搜索"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:244
+#: ../src/components/skills-library-section.tsx:237
 msgid "home.catalog.cycleHost.aria"
 msgstr "当前复制目标：{activeHostLabel}，点击切换。"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:292
+#: ../src/components/skills-library-section.tsx:288
 msgid "home.scenarios.filter.aria"
 msgstr "按场景筛选"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:205
+#: ../src/components/skills-library-section.tsx:198
 msgid "home.search.placeholder.compact"
 msgstr "按任务筛选，比如“审查”“提交”“figma”…"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:391
-msgid "home.search.emptyHint.query"
-msgstr "琪琪拿着放大镜找遍了。换个词试试，中英文都能搜。"
-
-#. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:256
+#: ../src/components/skills-library-section.tsx:252
 msgid "skills.view.aria"
 msgstr "布局"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:146
+#: ../src/components/skills-library-section.tsx:139
 msgid "skills.view.list"
 msgstr "列表"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:385
+#: ../src/components/skills-library-section.tsx:383
 msgid "home.search.emptyTitle"
 msgstr "没有匹配的技能"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: query.q
-#: ../src/components/skills-library-section.tsx:381
+#: ../src/components/skills-library-section.tsx:379
 msgid "home.search.emptyTitle.query"
 msgstr "没有匹配“{query}”的技能"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:467
+#: ../src/components/skills-library-section.tsx:458
 msgid "home.featured.intro"
 msgstr "一行命令就能装，在哪个 agent 里用法都一样。"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:201
+#: ../src/components/skills-library-section.tsx:194
 msgid "home.search.input.aria"
 msgstr "搜索技能"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:240
+#: ../src/components/skills-library-section.tsx:233
 msgid "home.catalog.cycleHost.title"
 msgstr "切换复制命令的目标宿主"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-library-section.tsx:462
+#: ../src/components/skills-library-section.tsx:453
 msgid "home.featured.title"
 msgstr "最值得先装上的三个技能"

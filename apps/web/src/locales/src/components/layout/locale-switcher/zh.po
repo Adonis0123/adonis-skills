@@ -25,11 +25,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: ../../src/components/layout/locale-switcher.tsx:93
-#: ../../src/components/layout/locale-switcher.tsx:124
+#: ../../src/components/layout/locale-switcher.tsx:122
 msgid "localeSwitcher.switchTo.aria"
 msgstr "切换到 {nextLabel}（当前：{currentLabel}）"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/locale-switcher.tsx:128
+#: ../../src/components/layout/locale-switcher.tsx:126
 msgid "localeSwitcher.switchTo.title"
 msgstr "切换到 {nextLabel}"

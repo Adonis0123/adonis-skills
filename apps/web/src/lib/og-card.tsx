@@ -7,35 +7,47 @@ import { resolveLightRoleHex } from "@/lib/og-palette";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-// Same roles as the page in light mode (rubber-hose look): warm paper, brown
-// ink, the teal accent, and a 2px ink rule like the page's dividers.
+// Same precision light-mode roles as the page: cool Slate background, deep
+// ink foreground, teal accent (hover stop passes >= 4.5:1 on white), and 1px hairline border.
 const palette = {
-  paper: resolveLightRoleHex(designSystem, "background"),
-  ink: resolveLightRoleHex(designSystem, "foreground"),
-  inkSoft: resolveLightRoleHex(designSystem, "muted-foreground"),
-  accent: resolveLightRoleHex(designSystem, "link"),
-  line: resolveLightRoleHex(designSystem, "ink"),
+  background: resolveLightRoleHex(designSystem, "background"),
+  card: resolveLightRoleHex(designSystem, "card"),
+  foreground: resolveLightRoleHex(designSystem, "foreground"),
+  mutedForeground: resolveLightRoleHex(designSystem, "muted-foreground"),
+  primaryFill: resolveLightRoleHex(designSystem, "primary-hover"),
+  primaryForeground: resolveLightRoleHex(designSystem, "primary-foreground"),
+  link: resolveLightRoleHex(designSystem, "link"),
+  line: resolveLightRoleHex(designSystem, "border"),
 };
 
 // Paths are relative to apps/web, the working directory for `next build`.
 async function loadAssets() {
-  // Kalam Bold, the site's hand lettering for titles.
-  const [kiki, handFont] = await Promise.all([
-    readFile(path.join(process.cwd(), "public/brand/kiki-plate.svg"), "utf8"),
+  const [fontRegular, fontSemibold] = await Promise.all([
     readFile(
       path.join(
         process.cwd(),
-        "node_modules/@fontsource/kalam/files/kalam-latin-700-normal.woff",
+        "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff",
+      ),
+    ),
+    readFile(
+      path.join(
+        process.cwd(),
+        "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff",
       ),
     ),
   ]);
   return {
-    kikiDataUri: `data:image/svg+xml;base64,${Buffer.from(kiki).toString("base64")}`,
     fonts: [
       {
-        name: "Kalam",
-        data: handFont,
-        weight: 700 as const,
+        name: "IBM Plex Mono",
+        data: fontRegular,
+        weight: 400 as const,
+        style: "normal" as const,
+      },
+      {
+        name: "IBM Plex Mono",
+        data: fontSemibold,
+        weight: 600 as const,
         style: "normal" as const,
       },
     ],
@@ -47,12 +59,12 @@ interface OgCardProps {
   description: string;
 }
 
-/** Brand card for Open Graph images. English only: CJK fonts would bloat every image route. */
+/** Precision developer Open Graph card. English only: CJK fonts would bloat every image route. */
 export async function renderOgCard({
   title,
   description,
 }: OgCardProps): Promise<ImageResponse> {
-  const { kikiDataUri, fonts } = await loadAssets();
+  const { fonts } = await loadAssets();
   const host = new URL(siteUrl).host;
 
   return new ImageResponse(
@@ -63,33 +75,50 @@ export async function renderOgCard({
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        padding: "64px 72px",
-        background: palette.paper,
-        color: palette.ink,
-        fontFamily: "Kalam",
-        fontWeight: 700,
+        padding: "56px 64px",
+        background: palette.background,
+        color: palette.foreground,
+        fontFamily: "IBM Plex Mono",
+        fontWeight: 600,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain <img> */}
-        <img src={kikiDataUri} width={88} height={88} alt="" />
+      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+        <div
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 10,
+            background: palette.primaryFill,
+            color: palette.primaryForeground,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 22,
+            fontWeight: 600,
+          }}
+        >
+          NS
+        </div>
         <div
           style={{
             display: "flex",
-            fontSize: 52,
+            fontSize: 32,
+            fontWeight: 600,
+            letterSpacing: "-0.02em",
           }}
         >
-          <span>nika&nbsp;</span>
-          <span style={{ color: palette.accent }}>skills</span>
+          <span>Nika&nbsp;</span>
+          <span style={{ color: palette.link }}>Skills</span>
         </div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
         <div
           style={{
-            fontSize: title.length > 28 ? 70 : 88,
-            lineHeight: 1.08,
-            // Balance avoids a lone last word.
+            fontSize: title.length > 28 ? 58 : 72,
+            lineHeight: 1.12,
+            fontWeight: 600,
+            letterSpacing: "-0.02em",
             textWrap: "balance",
           }}
         >
@@ -97,9 +126,10 @@ export async function renderOgCard({
         </div>
         <div
           style={{
-            fontSize: 32,
-            lineHeight: 1.35,
-            color: palette.inkSoft,
+            fontSize: 28,
+            lineHeight: 1.4,
+            fontWeight: 400,
+            color: palette.mutedForeground,
             maxWidth: 1000,
           }}
         >
@@ -111,13 +141,14 @@ export async function renderOgCard({
         style={{
           display: "flex",
           justifyContent: "space-between",
-          borderTop: `2px solid ${palette.line}`,
+          borderTop: `1px solid ${palette.line}`,
           paddingTop: 24,
-          fontSize: 26,
-          color: palette.inkSoft,
+          fontSize: 22,
+          fontWeight: 400,
+          color: palette.mutedForeground,
         }}
       >
-        <span>Made by Nika</span>
+        <span>Precision Agent Skills Catalog</span>
         <span>{host}</span>
       </div>
     </div>,

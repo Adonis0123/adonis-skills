@@ -81,7 +81,7 @@ const components: Components = {
       alt={alt}
       title={title}
       repo={skillsRepo}
-      className="max-w-full rounded-xl border border-border"
+      className="max-w-full rounded-[8px] border border-border"
     />
   ),
   ul: ({ children }) => (
@@ -95,17 +95,19 @@ const components: Components = {
     </ol>
   ),
   h1: ({ children }) => (
-    <h4 className="mt-2 text-base font-bold">{children}</h4>
+    <h4 className="mt-2 text-base font-semibold">{children}</h4>
   ),
   h2: ({ children }) => (
-    <h4 className="mt-2 text-base font-bold">{children}</h4>
+    <h4 className="mt-2 text-base font-semibold">{children}</h4>
   ),
   h3: ({ children }) => (
-    <h4 className="mt-2 text-base font-bold">{children}</h4>
+    <h4 className="mt-2 text-base font-semibold">{children}</h4>
   ),
-  h4: ({ children }) => <h4 className="mt-2 text-sm font-bold">{children}</h4>,
+  h4: ({ children }) => (
+    <h4 className="mt-2 text-sm font-semibold">{children}</h4>
+  ),
   blockquote: ({ children }) => (
-    <blockquote className="border-l-4 border-input pl-4 text-muted-foreground">
+    <blockquote className="border-l-2 border-border-strong pl-4 text-muted-foreground">
       {children}
     </blockquote>
   ),
@@ -137,7 +139,7 @@ const components: Components = {
   // Narrow screens scroll the table sideways instead of squeezing cells: inline code never wraps, and
   // cells keep a minimum width so short labels such as "L2 Fan-out" stay on one line.
   table: ({ children }) => (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <div className="max-w-full overflow-x-auto rounded-[8px] border border-border bg-card">
       <table className="w-full border-collapse text-left text-sm [&_code]:whitespace-nowrap">
         {children}
       </table>
@@ -162,7 +164,7 @@ const components: Components = {
 /** Renders a SKILL.md section (CommonMark + GFM tables, task lists, strikethrough). */
 export function renderSectionContent(raw: string) {
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {raw}
       </ReactMarkdown>

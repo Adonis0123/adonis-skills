@@ -46,10 +46,10 @@ interface PluginsCatalogProps {
 
 const chipClass = (selected: boolean) =>
   cx(
-    "clay-focus-ring ink-box ink-box--pill inline-flex h-8 items-center gap-1.5 px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
+    "clay-focus-ring inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors",
     selected
-      ? "bg-accent text-accent-foreground"
-      : "bg-card text-foreground hover:bg-hover hover:[--ink-line:var(--primary)]",
+      ? "border-tint-border bg-accent font-semibold text-accent-foreground"
+      : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
   );
 
 /**
@@ -93,11 +93,7 @@ function SelectAllCheckbox({
           message: `Select all ${count} shown`,
         })}
       />
-      <span
-        ref={markRef}
-        aria-hidden
-        className="plugin-check ink-box ink-box--sm"
-      >
+      <span ref={markRef} aria-hidden className="plugin-check">
         <span
           className={cx(
             state === "some" ? "icon-[lucide--minus]" : "icon-[lucide--check]",
@@ -201,18 +197,15 @@ export function PluginsCatalog({
   return (
     <section
       aria-labelledby="plugins-list-heading"
-      className="grid items-start gap-(--page-space-y) lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-8"
+      className="grid items-start gap-(--page-space-y) lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-x-8"
     >
-      <div className="ink-box min-w-0 bg-card lg:col-start-1 lg:row-start-1">
-        <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border py-2 pr-2 pl-4">
+      <div className="min-w-0 overflow-hidden rounded-[10px] border border-border bg-card lg:col-start-1 lg:row-start-1">
+        <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2">
           <div className="flex min-w-0 items-baseline gap-2">
-            <h2
-              id="plugins-list-heading"
-              className="font-heading text-lg leading-tight font-bold"
-            >
+            <h2 id="plugins-list-heading" className="type-h3 leading-tight">
               <Trans id="plugins.list.heading">Pick plugins</Trans>
             </h2>
-            <span className="type-mono text-xs text-muted-foreground">
+            <span className="type-mono text-[12px] text-muted-foreground">
               {total}
             </span>
           </div>
@@ -246,8 +239,17 @@ export function PluginsCatalog({
                       onClick={() => setGroup(isSelected ? null : category)}
                       className={chipClass(isSelected)}
                     >
-                      {PLUGIN_CATEGORY_LABELS[category].title[locale]}
-                      <span className="type-mono text-[11px] opacity-80">
+                      <span>
+                        {PLUGIN_CATEGORY_LABELS[category].title[locale]}
+                      </span>
+                      <span
+                        className={cx(
+                          "type-mono text-[11.5px]",
+                          isSelected
+                            ? "text-accent-foreground"
+                            : "text-muted-foreground",
+                        )}
+                      >
                         {group.plugins.length}
                       </span>
                     </button>
@@ -304,12 +306,12 @@ export function PluginsCatalog({
         aria-labelledby="install"
         className="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1"
       >
-        <div className="ink-box ink-box--xl ink-raised bg-tint dark:bg-card">
-          <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border py-2 pr-2 pl-4">
+        <div className="rounded-[10px] border border-border bg-card">
+          <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border px-4 py-2">
             <div className="flex min-w-0 items-baseline gap-2">
               <h2
                 id="install"
-                className="shrink-0 scroll-mt-24 font-heading text-lg leading-tight font-bold"
+                className="type-h3 shrink-0 scroll-mt-20 leading-tight"
               >
                 <Trans id="plugins.install.title">Install command</Trans>
               </h2>
@@ -331,13 +333,13 @@ export function PluginsCatalog({
               <button
                 type="button"
                 onClick={() => setSelected([])}
-                className="clay-focus-ring shrink-0 rounded-full px-2 py-1 text-sm font-medium text-link underline-offset-4 hover:underline"
+                className="clay-focus-ring shrink-0 rounded-[4px] px-2 py-1 text-[12.5px] font-medium text-link underline-offset-4 hover:underline"
               >
                 <Trans id="plugins.install.clear">Clear</Trans>
               </button>
             )}
           </div>
-          <div className="p-3 md:p-4">
+          <div className="p-4">
             <PluginInstallPanel
               plugins={selectedPlugins}
               marketplace={marketplace}
@@ -352,7 +354,7 @@ export function PluginsCatalog({
                     event.currentTarget,
                   )
                 }
-                className="clay-focus-ring mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-[10px] border border-border bg-card text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-link"
+                className="clay-focus-ring mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-[8px] border border-border bg-muted text-xs font-medium text-foreground transition-colors hover:border-border-strong hover:text-link"
               >
                 <span
                   className="icon-[lucide--check-check] size-3.5 text-link"
