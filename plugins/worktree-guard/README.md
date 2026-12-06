@@ -2,7 +2,7 @@ English | [中文](./README.zh-CN.md)
 
 # worktree-guard
 
-A hook plugin for Claude Code and Codex (Grok Build and Antigravity through a hook file) that denies raw worktree commands and force branch deletes, and points the agent to the worktree-flow skill instead.
+A hook plugin for Claude Code and Codex (Grok Build, Antigravity and Cursor through a hook file) that denies raw worktree commands and force branch deletes, and points the agent to the worktree-flow skill instead.
 
 ## Scenario
 
@@ -24,7 +24,7 @@ The pointer names the worktree-flow skill, published in this repository as [`wor
 
 ## How it works
 
-A `PreToolUse` hook on the `Bash` tool runs `scripts/worktree-guard.py` before every shell command; a second matcher runs it before Claude Code's `EnterWorktree` tool. The script parses the command the way a shell would and checks each part:
+A `PreToolUse` hook on the `Bash` tool runs `scripts/worktree-guard.py` before every shell command; a second matcher runs it before Claude Code's `EnterWorktree` tool. In Cursor it runs as a `beforeShellExecution` hook. The script tells the hosts apart by their input and answers in each one's format. The script parses the command the way a shell would and checks each part:
 
 - `;` `&&` `||` `|` `&` and newlines split commands; `$(...)`, backticks, unquoted heredoc bodies and the string given to `bash -c` / `sh -c` / `zsh -c` / `eval` are checked too.
 - Env assignments and wrappers (`sudo`, `env`, `command`, `xargs`) are skipped, and git's global options (`git -C <dir>`, `-c key=value`, `--git-dir`) are read past.
@@ -114,7 +114,25 @@ Grok Build and Antigravity (`agy`) have no plugin install; point a hook file at 
 }
 ```
 
-Neither host has an `EnterWorktree` tool, so only the shell check applies there.
+Cursor, as an entry under `beforeShellExecution` in `~/.cursor/hooks.json` (keep the entries already there). The Cursor CLI reads the same file (tested with 2026.12.02); where `cursor-agent` runs Grok Build instead, use the Grok hook file above:
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "python3 \"<clone>/plugins/worktree-guard/scripts/worktree-guard.py\"",
+        "timeout": 5
+      }
+    ]
+  }
+}
+```
+
+pi has no hook file. If you run pi, invoke `worktree-guard.py` from a custom extension before each `bash` call, passing Claude Code's PreToolUse JSON on stdin.
+
+None of these hosts has an `EnterWorktree` tool, so only the shell check applies there.
 
 Requires `python3` on `PATH`. Supports macOS, Linux and WSL; native Windows is not supported.
 

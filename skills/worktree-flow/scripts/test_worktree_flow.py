@@ -798,6 +798,8 @@ class SyncTests(Base):
         self.assertTrue(report.exists())
         self.assertIn("--report file was still written", out.getvalue())
         self.assertFalse((self.base / "state").exists())
+        saved = json.loads((self.base / "dry-report.txt.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["digest"], WT.reminder_digest(report.read_text(encoding="utf-8")))
 
     def test_dry_run_writes_nothing_and_report_lists_overdue(self):
         sh("git", "branch", "test", cwd=self.repo.path)
@@ -1341,6 +1343,104 @@ class RoundFourTests(Base):
         commands = WT.build_parser()._subparsers._group_actions[0].choices
         for name in commands:
             self.assertRegex(WT.__doc__, r"(?m)^  " + re.escape(name) + r"\s", name)
+
+
+class ReminderCardTests(unittest.TestCase):
+    """The Feishu card notify.zsh sends, and how it picks the target; pure logic, no network."""
+
+    RES = {"overdueDays": 7, "repos": [
+        {"path": "/w/zeta", "overdue": [{"branch": "feat/a_b", "days": 9, "exact": False, "url": None}]},
+        {"path": "/w/alpha", "overdue": [
+            {"branch": "fix/x", "days": 8, "exact": True, "url": "https://cnb.cool/o/g/alpha/-/tree/fix/x"},
+            {"branch": "fix/y", "days": 20, "exact": True, "url": None}]},
+        {"path": "/w/empty", "overdue": []}]}
+
+    def test_tree_link_per_host(self):
+        self.assertEqual(WT.tree_link("git@cnb.cool:o/g/r.git", "feat/a"), "https://cnb.cool/o/g/r/-/tree/feat/a")
+        self.assertEqual(WT.tree_link("https://cnb.cool/o/g/r", "feat/a#1"), "https://cnb.cool/o/g/r/-/tree/feat/a%231")
+        self.assertEqual(WT.tree_link("git@github.com:o/r.git", "x"), "https://github.com/o/r/tree/x")
+        self.assertEqual(WT.tree_link("ssh://git@gitlab.example.com:2222/g/r.git", "x"),
+                         "https://gitlab.example.com/g/r/-/tree/x")
+        self.assertIsNone(WT.tree_link("git@example.com:o/r.git", "x"))
+
+    def test_card_groups_by_repo_with_links_and_one_accent_colour(self):
+        card = WT.reminder_card(self.RES)
+        self.assertEqual(card["schema"], "2.0")
+        self.assertEqual(card["header"]["template"], "blue")
+        self.assertEqual(card["header"]["title"]["content"], "worktree 提醒：3 个分支进 test 超过 7 天")
+        blocks = [e["content"] for e in card["body"]["elements"]]
+        self.assertEqual(len(blocks), 3)  # alpha, zeta, then the check line; the empty repo is left out
+        self.assertTrue(blocks[0].startswith("**alpha**"))
+        self.assertLess(blocks[0].index("fix/y"), blocks[0].index("fix/x"))  # longest in test first
+        self.assertIn("[fix/x](https://cnb.cool/o/g/alpha/-/tree/fix/x)", blocks[0])
+        self.assertIn("fix/y　<font color='grey'>已在 test 20 天</font>", blocks[0])
+        self.assertIn("feat/a&#95;b　<font color='grey'>已在 test 约 9 天</font>", blocks[1])  # no link, escaped
+        self.assertIn("landed --repo &#60;仓库&#62; &#60;分支&#62;", blocks[2])
+        self.assertNotIn("color='red'", json.dumps(card, ensure_ascii=False))
+        self.assertEqual(WT.reminder_card({"overdueDays": 7, "repos": [{"path": "/w/a", "overdue": []}]}), {})
+
+    def test_notify_plan_pairs_card_with_report_and_reads_target_from_config(self):
+        with tempfile.TemporaryDirectory() as d:
+            report = Path(d) / "r.txt"
+            text = WT.reminder_text(self.RES)
+            report.write_text(text, encoding="utf-8")
+            WT.write_card(report, text, self.RES)
+            env = Path(d) / "app.env"
+            env.write_text("", encoding="utf-8")
+            plan = WT.notify_plan(str(report), {})
+            self.assertEqual((plan["target"], plan["chat"]), ("dm", None))  # no config: the DM, as before
+            self.assertEqual(json.loads(plan["card"]), WT.reminder_card(self.RES))
+            plan = WT.notify_plan(str(report), {"notify": {"chat": "oc_abc123", "appEnv": str(env)}})
+            self.assertEqual((plan["target"], plan["chat"], plan["appEnv"]), ("chat", "oc_abc123", str(env)))
+            for bad in ({"chat": "ou_abc", "appEnv": str(env)}, {"chat": "oc_abc", "appEnv": str(env) + ".x"}, "oc_abc"):
+                plan = WT.notify_plan(str(report), {"notify": bad})
+                self.assertEqual(plan["target"], "dm", bad)
+                self.assertTrue(plan["notes"], bad)
+            report.write_text("another report\n", encoding="utf-8")  # a card left from another run is not sent
+            plan = WT.notify_plan(str(report), {})
+            self.assertIsNone(plan["card"])
+            self.assertIn("another report", plan["notes"][0])
+            report.write_text("", encoding="utf-8")  # --changes-only emptied it: empty card, nothing to send
+            WT.write_card(report, "", self.RES)
+            self.assertEqual(json.loads(WT.card_path(report).read_text())["card"], {})
+            self.assertIsNone(WT.notify_plan(str(report), {})["card"])
+
+    def test_button_per_repo_only_when_the_launch_command_gives_a_url(self):
+        card = WT.reminder_card(self.RES, {"/w/alpha": "http://127.0.0.1:9/l/1"})
+        buttons = [e for e in card["body"]["elements"] if e["tag"] == "button"]
+        self.assertEqual(len(buttons), 1)
+        self.assertEqual(buttons[0]["text"]["content"], "在 Orca 处理")
+        self.assertEqual(buttons[0]["behaviors"], [{"type": "open_url", "default_url": "http://127.0.0.1:9/l/1"}])
+        self.assertEqual(card["body"]["elements"][1], buttons[0])  # right under alpha's block
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"XDG_STATE_HOME": d}):
+            report = Path(d) / "r.txt"
+            text = WT.reminder_text(self.RES)
+            report.write_text(text, encoding="utf-8")
+            WT.write_card(report, text, self.RES)
+            env = Path(d) / "app.env"
+            env.write_text("", encoding="utf-8")
+            calls = Path(d) / "calls.txt"
+            ok = Path(d) / "ok.sh"
+            ok.write_text('#!/bin/sh\necho "$@" >> "%s"\necho \'{"url":"http://127.0.0.1:9/l/x","id":"x"}\'\n' % calls)
+            ok.chmod(0o755)
+            cfg = {"notify": {"chat": "oc_abc", "appEnv": str(env), "launchLink": [str(ok), "--agent", "claude"]}}
+            plan = WT.notify_plan(str(report), cfg, buttons=True)
+            self.assertEqual(plan["buttons"], 2)
+            self.assertEqual(json.loads(plan["card"])["body"]["elements"][1]["tag"], "button")
+            alpha = [a for a in calls.read_text().splitlines() if "--repo /w/alpha " in a]
+            self.assertEqual(len(alpha), 1)
+            self.assertTrue(alpha[0].startswith("--agent claude --repo /w/alpha --prompt-file "))
+            self.assertIn("--title alpha 超期分支 --ttl-days 7 --json", alpha[0])
+            prompt = Path(alpha[0].split("--prompt-file ")[1].split(" ")[0]).read_text(encoding="utf-8")
+            self.assertIn("--json landed --repo /w/alpha fix/x fix/y", prompt)
+            self.assertIn("不要自己合并", prompt)
+            self.assertEqual(WT.notify_plan(str(report), cfg)["buttons"], 0)  # no --buttons (dry run)
+            for broken in ([str(Path(d) / "missing")], ["false"], ["echo", "not json"]):
+                cfg["notify"]["launchLink"] = broken
+                plan = WT.notify_plan(str(report), cfg, buttons=True)
+                self.assertEqual(plan["buttons"], 0, broken)
+                self.assertNotIn('"button"', plan["card"], broken)
+                self.assertTrue(plan["card"])  # the card still goes out
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Tests for worktree-guard.py (PreToolUse hook for Claude Code, Codex, Grok and agy that denies raw
+# Tests for worktree-guard.py (shell hook for Claude Code, Codex, Grok, agy, Cursor and pi that denies raw
 # worktree commands and force branch deletes, and points the agent to the worktree-flow skill).
 # Run: zsh plugins/worktree-guard/tests/worktree-guard.test.zsh   (needs python3 and jq)
 
@@ -20,6 +20,9 @@ payload() {
     grok) jq -nc --arg t "$2" --arg c "$3" \
       '{hookEventName:"pre_tool_use",hook_event_name:"PreToolUse",toolName:$t,toolInput:{command:$c},cwd:"/work",toolInputTruncated:false}' ;;
     agy) jq -nc --arg t "$2" --arg c "$3" '{toolCall:{name:$t,args:{CommandLine:$c}}}' ;;
+    # Cursor beforeShellExecution, fields as captured from Cursor CLI 2026.12.02 (tool argument unused)
+    cursor) jq -nc --arg c "$3" \
+      '{conversation_id:"c",generation_id:"g",model:"m",command:$c,cwd:"",sandbox:false,tool_use_id:"t",session_id:"s",hook_event_name:"beforeShellExecution",cursor_version:"2026.12.02",workspace_roots:["/work"]}' ;;
   esac
 }
 # decision <format> <tool> <command> -> "deny" or "" ; exit code must always be 0
@@ -30,6 +33,8 @@ decision() {
   [[ -z $out ]] && return
   if [[ $1 == agy ]]; then
     print -rn -- "$out" | jq -r '.decision'
+  elif [[ $1 == cursor ]]; then
+    print -rn -- "$out" | jq -r '.permission'
   else
     print -rn -- "$out" | jq -r '.hookSpecificOutput.permissionDecision'
   fi
@@ -153,7 +158,7 @@ allows 'command -v git'
 (( count++ )); [[ -z "$(decision claude ExitWorktree 'x')" ]] || fail "ExitWorktree must allow"
 (( count++ )); [[ -z "$(decision claude Read 'git worktree add ../x')" ]] || fail "non-shell tools must allow"
 
-# ── 8. Codex, Grok and agy payloads ──────────────────────────────────────────
+# ── 8. Codex, Grok, agy and Cursor payloads ──────────────────────────────────────────
 (( count++ )); [[ "$(decision codex Bash 'git worktree add ../x')" == deny ]] || fail "codex payload must deny"
 (( count++ )); [[ -z "$(decision codex Bash 'git worktree list')" ]] || fail "codex list must allow"
 (( count++ )); [[ "$(decision grok run_terminal_command 'git branch -D x')" == deny ]] || fail "grok payload must deny"
@@ -162,6 +167,14 @@ allows 'command -v git'
 (( count++ )); [[ -z "$(decision agy run_command 'git worktree prune')" ]] || fail "agy prune must allow"
 (( count++ )); out=$(payload agy run_command 'git worktree add ../x' | python3 "$hook")
 [[ "$(print -rn -- "$out" | jq -r '.reason')" == '[worktree-guard] '* ]] || fail "agy reason must open with the label"
+(( count++ )); [[ "$(decision cursor - 'git worktree add -b x .worktrees/x')" == deny ]] || fail "cursor payload must deny"
+(( count++ )); [[ "$(decision cursor - "bash -c 'git branch -D x'")" == deny ]] || fail "cursor nested shell must deny"
+(( count++ )); [[ -z "$(decision cursor - 'git worktree list')" ]] || fail "cursor list must allow"
+(( count++ )); out=$(payload cursor - 'git worktree remove ../x' | python3 "$hook")
+[[ "$(print -rn -- "$out" | jq -r '.agent_message')" == '[worktree-guard] '*'`remove` 子命令'* ]] || fail "cursor agent_message must carry the reason"
+[[ "$(print -rn -- "$out" | jq -r '.user_message')" == '[worktree-guard] '* ]] || fail "cursor user_message must carry the reason"
+[[ "$(print -rn -- "$out" | jq -r 'has("hookSpecificOutput")')" == false ]] || fail "cursor output must not use the Claude shape"
+(( count++ )); out=$(print -rn -- '{"hook_event_name":"beforeShellExecution","command":42}' | python3 "$hook"); [[ $? == 0 && -z $out ]] || fail "cursor bad command must allow"
 
 # ── 9. reasons are Chinese, open with the label and say how to proceed ───────
 (( count++ )); [[ "$(reason 'git worktree add ../x')" == '[worktree-guard] `git worktree add` '*'worktree-flow 的 `new` 子命令'* ]] || fail "add reason must point to new"

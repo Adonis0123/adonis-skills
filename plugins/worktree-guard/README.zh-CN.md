@@ -2,7 +2,7 @@
 
 # worktree-guard
 
-一个 Claude Code 和 Codex 用的 hook 插件，Grok Build 和 Antigravity 也能用 hook 文件接入。它拦下直接操作 worktree 的命令和强制删分支，让 agent 改用 worktree-flow 技能。
+一个 Claude Code 和 Codex 用的 hook 插件，Grok Build、Antigravity 和 Cursor 用 hook 文件接入。它拦下直接操作 worktree 的命令和强制删分支，让 agent 改用 worktree-flow 技能。
 
 ## 遇到的场景
 
@@ -24,7 +24,7 @@ git 没有在 `git worktree add` 或 `git branch -D` 之前触发的 hook，agen
 
 ## 怎么做到的
 
-`Bash` 工具的 `PreToolUse` hook 会在每条命令执行前运行 `scripts/worktree-guard.py`；另一个 matcher 在 Claude Code 的 `EnterWorktree` 工具前运行它。脚本按 shell 的规则拆开命令，逐段检查：
+`Bash` 工具的 `PreToolUse` hook 会在每条命令执行前运行 `scripts/worktree-guard.py`；另一个 matcher 在 Claude Code 的 `EnterWorktree` 工具前运行它。在 Cursor 里它是 `beforeShellExecution` hook。脚本按输入认出是哪个宿主，用该宿主的格式回答。脚本按 shell 的规则拆开命令，逐段检查：
 
 - 按 `;` `&&` `||` `|` `&` 和换行拆分命令。
 - `$(...)`、反引号、不带引号的 heredoc 正文也会检查。
@@ -121,7 +121,25 @@ Grok Build 和 Antigravity（`agy`）没有插件安装，要写一个 hook 文�
 }
 ```
 
-这两个宿主没有 `EnterWorktree` 工具，只做 shell 命令检查。
+Cursor 在 `~/.cursor/hooks.json` 的 `beforeShellExecution` 下加一条（保留已有条目）。Cursor CLI 也读这个文件（2026.12.02 实测）；`cursor-agent` 实际运行的是 Grok Build 时，用上面的 Grok hook 文件：
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "python3 \"<clone>/plugins/worktree-guard/scripts/worktree-guard.py\"",
+        "timeout": 5
+      }
+    ]
+  }
+}
+```
+
+pi 没有 hook 文件；若要在 pi 里启用，可通过自定义扩展在每次 `bash` 调用前直接运行 `worktree-guard.py`，按 Claude Code 的 PreToolUse JSON 从 stdin 传入命令。
+
+这几个宿主都没有 `EnterWorktree` 工具，只做 shell 命令检查。
 
 需要 `PATH` 上有 `python3`。支持 macOS、Linux 和 WSL，不支持原生 Windows。
 

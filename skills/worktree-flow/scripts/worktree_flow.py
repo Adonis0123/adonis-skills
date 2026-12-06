@@ -14,6 +14,7 @@ Archive ref first.
   remove  remove the given worktrees after checking each one again (dry run unless --yes)
   abandon give up unlanded work: archive it under refs/archive/abandoned/, remove the worktree and branch
   ack-reminder  record a sent `sync --changes-only` reminder as delivered (notify.zsh calls it)
+  notify-plan   where notify.zsh sends a report (configured group chat or DM) and the card to send
 
 Long-lived branches (the default and trunk branch, main, master, test, ...) are never deleted.
 
@@ -33,11 +34,13 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set, Tuple
@@ -424,6 +427,28 @@ def remote_of(repo: str) -> Tuple[Optional[str], Optional[str]]:
         if needle in host:
             return provider, slug
     return None, None
+
+
+def tree_link(origin_url: str, branch: str) -> Optional[str]:
+    """Web page of `branch` on the origin host (GitHub, cnb.cool, GitLab); None for other hosts."""
+    m = re.match(r"^(?:[a-z+]+://)?(?:[^@/]+@)?([^/:]+)(?::\d+)?[:/](.+?)(?:\.git)?/?$", origin_url.strip())
+    if not m:
+        return None
+    host, slug = m.group(1).lower(), m.group(2)
+    b = urllib.parse.quote(branch, safe="/")
+    if "github" in host:
+        return f"https://{host}/{slug}/tree/{b}"
+    if "cnb.cool" in host or "gitlab" in host:
+        return f"https://{host}/{slug}/-/tree/{b}"
+    return None
+
+
+def branch_url(repo: str, branch: str) -> Optional[str]:
+    """Link for a branch origin has; a branch origin lacks gets no link (the page would 404)."""
+    rc, url = git(repo, "remote", "get-url", "origin")
+    if rc != 0 or not ref_exists(repo, f"refs/remotes/origin/{branch}"):
+        return None
+    return tree_link(url, branch)
 
 
 def github_states(slug: str, branches: Iterable[str], since: float = 0) -> Dict[str, dict]:
@@ -1828,7 +1853,8 @@ def sync(repos: List[str], dry_run: bool, fetch: bool, overdue_days: int, archiv
             since = d.get("inTestSince")
             if d["state"] == "in-test" and since and now - since > overdue_days * 86400:
                 overdue.append({"branch": b, "days": int((now - since) // 86400), "since": since,
-                                "exact": d.get("inTestSinceExact", False), "worktree": on_wt.get(b)})
+                                "exact": d.get("inTestSinceExact", False), "worktree": on_wt.get(b),
+                                "url": branch_url(repo, b)})
         archives = expire_archives(ctx, archive_days, dry_run, now) if ctx.target else {}
         out.append({"path": repo, "mode": ctx.mode, "fetch": info, "branches": len(lands),
                     "states": {s: sum(1 for d in lands.values() if d["state"] == s)
@@ -1881,6 +1907,172 @@ def reminder_text(result: dict) -> str:
             lines.append(f"  {o['branch']}  已在 test {o['days']} 天{approx}")
     lines.append("核对：worktree_flow.py landed --repo <仓库> <分支>")
     return "\n".join(lines) + "\n"
+
+
+def md_escape(text: str) -> str:
+    """Card markdown shows these characters literally only as HTML entities."""
+    return "".join(f"&#{ord(c)};" if c in "*_~[]()<>#:`\\" else c for c in text)
+
+
+def reminder_card(result: dict, links: Optional[Dict[str, str]] = None) -> dict:
+    """Feishu interactive card (schema 2.0) with the same facts as reminder_text(); {} when nothing is
+    overdue. One accent colour, in the header; the body is black and grey only. `links` maps a repo
+    path to a URL that opens a coding agent on it: that repo's block gets an open_url button."""
+    rows = [o for r in result["repos"] for o in r["overdue"]]
+    if not rows:
+        return {}
+    title = f"worktree 提醒：{len(rows)} 个分支进 test 超过 {result['overdueDays']} 天"
+    elements = []
+    for repo in sorted((r for r in result["repos"] if r["overdue"]), key=lambda r: Path(r["path"]).name):
+        lines = [f"**{md_escape(Path(repo['path']).name)}**"]
+        for o in sorted(repo["overdue"], key=lambda o: (-o["days"], o["branch"])):
+            name = md_escape(o["branch"])
+            link = f"[{name}]({o['url']})" if o.get("url") else name
+            days = f"{o['days']} 天" if o["exact"] else f"约 {o['days']} 天"
+            lines.append(f"- {link}　<font color='grey'>已在 test {days}</font>")
+        elements.append({"tag": "markdown", "content": "\n".join(lines)})
+        url = (links or {}).get(repo["path"])
+        if url:
+            elements.append({"tag": "button", "text": {"tag": "plain_text", "content": LAUNCH_LABEL},
+                             "type": "primary", "size": "small",
+                             "behaviors": [{"type": "open_url", "default_url": url}]})
+    check = md_escape("worktree_flow.py landed --repo <仓库> <分支>")
+    elements.append({"tag": "markdown", "text_size": "notation",
+                     "content": f"<font color='grey'>都还没进主分支。核对：{check}</font>"})
+    return {
+        "schema": "2.0",
+        "config": {"update_multi": True, "summary": {"content": title}},
+        "header": {"title": {"tag": "plain_text", "content": title}, "template": "blue"},
+        "body": {"direction": "vertical", "vertical_spacing": "medium", "elements": elements},
+    }
+
+
+def card_path(report: Path) -> Path:
+    return report.with_name(report.name + ".json")
+
+
+def write_card(report: Path, reminder: str, result: dict) -> Path:
+    """<report>.json beside the text report, rewritten every run (empty card when the reminder is
+    empty) and tied to the text by its digest, so notify.zsh never sends a card left from another run."""
+    path = card_path(report)
+    card = reminder_card(result) if reminder else {}
+    facts = {"overdueDays": result.get("overdueDays"),
+             "repos": [{"path": r["path"], "overdue": r["overdue"]} for r in result["repos"] if r["overdue"]]}
+    path.write_text(json.dumps({"digest": reminder_digest(reminder), "card": card,
+                                "result": facts if reminder else None}, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+LAUNCH_LABEL = "在 Orca 处理"
+
+
+def launch_prompt(repo: str, overdue: List[dict], flow: str, days: int = 7) -> str:
+    """The task a launch link hands the agent: check each overdue branch, recommend, wait for the user."""
+    name = Path(repo).name
+    rows = [f"- {o['branch']}：已在 test {'' if o['exact'] else '约 '}{o['days']} 天"
+            for o in sorted(overdue, key=lambda o: (-o["days"], o["branch"]))]
+    branches = " ".join(o["branch"] for o in sorted(overdue, key=lambda o: o["branch"]))
+    return "\n".join([
+        f"仓库 {name}（{repo}）有 {len(overdue)} 个分支进 test 超过 {days} 天，还没进主分支：",
+        *rows,
+        "",
+        "请逐个核对，命令：",
+        f"python3 {flow} --json landed --repo {repo} {branches}",
+        "",
+        "每个分支给出建议：该合进主分支（说明还差什么），还是放弃（说明理由）。",
+        "给完建议就停下等我拍板。不要自己合并、推送、删除分支或 worktree。",
+    ]) + "\n"
+
+
+def launch_link(cmd: List[str], repo: str, prompt_file: Path, title: str) -> Optional[str]:
+    """Run the configured launch-link command; its stdout JSON `url` (http/https) or None on any failure,
+    so a missing or broken command only drops the button."""
+    try:
+        p = subprocess.run([*cmd, "--repo", repo, "--prompt-file", str(prompt_file), "--title", title,
+                            "--ttl-days", "7", "--json"], capture_output=True, text=True, timeout=30)
+        url = json.loads(p.stdout).get("url") if p.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
+        return None
+    return url if isinstance(url, str) and re.match(r"https?://", url) else None
+
+
+def launch_links(result: dict, cmd: List[str], prompt_dir: Path, flow: str) -> Dict[str, str]:
+    """One launch link per repo with overdue branches; prompts older than 8 days are cleared first."""
+    prompt_dir.mkdir(parents=True, exist_ok=True)
+    for old in prompt_dir.glob("*.md"):
+        if time.time() - mtime(old) > 8 * 86400:
+            old.unlink(missing_ok=True)
+    links = {}
+    day = time.strftime("%Y-%m-%d")
+    for r in result.get("repos", []):
+        if not r.get("overdue"):
+            continue
+        name = Path(r["path"]).name
+        text = launch_prompt(r["path"], r["overdue"], flow, result.get("overdueDays") or 7)
+        f = prompt_dir / f"{day}-{name}-{hashlib.sha256(text.encode()).hexdigest()[:8]}.md"
+        f.write_text(text, encoding="utf-8")
+        url = launch_link(cmd, r["path"], f, f"{name} 超期分支")
+        if url:
+            links[r["path"]] = url
+    return links
+
+
+def notify_plan(report: str, cfg: dict, buttons: bool = False) -> dict:
+    """Where notify.zsh sends `report`: the group chat in config `notify.chat` with the app credentials
+    file `notify.appEnv` (FEISHU_APP_ID / FEISHU_APP_SECRET lines), else the DM. `card` is the card
+    JSON text when <report>.json belongs to this report text, else null (notify sends plain text).
+    With `buttons` and config `notify.launchLink` (a command, list or string), each repo block gets a
+    button from that command (see launch_link); without them, or when it fails, the card has none."""
+    path = Path(report).expanduser()
+    out: dict = {"target": "dm", "chat": None, "appEnv": None, "card": None, "cardPlain": None, "buttons": 0,
+                 "notes": []}
+    n = cfg.get("notify")
+    out["launchLink"] = bool(isinstance(n, dict) and n.get("launchLink"))
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as e:
+        out["notes"].append(f"cannot read the report: {e}")
+        return out
+    try:
+        saved = json.loads(card_path(path).read_text(encoding="utf-8"))
+        if saved.get("digest") == reminder_digest(text) and saved.get("card"):
+            out["card"] = json.dumps(saved["card"], ensure_ascii=False)
+            cmd = n.get("launchLink") if isinstance(n, dict) else None
+            cmd = shlex.split(cmd) if isinstance(cmd, str) else cmd
+            if (buttons and isinstance(cmd, list) and cmd and all(isinstance(c, str) for c in cmd)
+                    and isinstance(saved.get("result"), dict)):
+                try:
+                    links = launch_links(saved["result"], cmd, state_path().parent / "prompts",
+                                         str(Path(__file__).resolve()))
+                except Exception as e:  # buttons are optional: any failure keeps the plain card
+                    links = {}
+                    out["notes"].append(f"notify.launchLink failed: {e}")
+                if links:
+                    out["cardPlain"] = out["card"]
+                    out["card"] = json.dumps(reminder_card(saved["result"], links), ensure_ascii=False)
+                    out["buttons"] = len(links)
+                else:
+                    out["notes"].append("notify.launchLink gave no link; the card has no buttons")
+        elif text.strip():
+            out["notes"].append(f"{card_path(path)} is from another report; sending plain text")
+    except (OSError, ValueError, AttributeError):
+        if text.strip():
+            out["notes"].append(f"no card file {card_path(path)}; sending plain text")
+    if n is None:
+        return out
+    if not isinstance(n, dict):
+        out["notes"].append("config notify must be an object; using the DM")
+        return out
+    chat, env = n.get("chat"), n.get("appEnv")
+    if not (isinstance(chat, str) and re.fullmatch(r"oc_[A-Za-z0-9]+", chat)):
+        out["notes"].append("config notify.chat is not a chat id (oc_...); using the DM")
+        return out
+    envp = Path(env).expanduser() if isinstance(env, str) and env else None
+    if not envp or not envp.is_file():
+        out["notes"].append(f"config notify.appEnv is not a file ({env!r}); using the DM")
+        return out
+    out.update(target="chat", chat=chat, appEnv=str(envp))
+    return out
 
 
 def reminder_digest(text: str) -> str:
@@ -2021,7 +2213,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="fetch, change and delete nothing (no ref, git config, Orca status or state file); "
                         "show what would change. A --report file you name is still written")
     c.add_argument("--no-fetch", action="store_true", help="skip the targeted fetch")
-    c.add_argument("--report", help="write a short plain-text reminder here (empty when nothing is overdue)")
+    c.add_argument("--report", help="write a short plain-text reminder here (empty when nothing is overdue), "
+                                    "and the Feishu card for it to <report>.json")
     c.add_argument("--overdue-days", type=int, default=7, help="days in test before a branch is listed (default 7)")
     c.add_argument("--archive-days", type=int, default=30, help="days before an Archive ref may expire (default 30)")
     c.add_argument("--changes-only", action="store_true",
@@ -2029,6 +2222,10 @@ def build_parser() -> argparse.ArgumentParser:
                         "(sent = acknowledged by ack-reminder, which notify.zsh runs after a successful send)")
     k = sub.add_parser("ack-reminder", help="record a sent `sync --changes-only` reminder as delivered")
     k.add_argument("--report", required=True, help="the report file that was just sent")
+    q = sub.add_parser("notify-plan", help="where notify.zsh sends a report, and the card for it (JSON)")
+    q.add_argument("--report", required=True, help="the report file sync wrote")
+    q.add_argument("--buttons", action="store_true",
+                   help="add a button per repository from config notify.launchLink (creates the links)")
     r = sub.add_parser("remove", help="remove Stale worktrees (dry run unless --yes)")
     r.add_argument("paths", nargs="*", help="worktree folders")
     r.add_argument("--branch", nargs="+", default=[], metavar="BRANCH",
@@ -2067,6 +2264,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         res = ack_reminder(args.report)
         emit(args, res, res.get("error") or ("acknowledged: " + ", ".join(res["overdue"]) if res["acked"] else res["note"]))
         return 1 if res.get("error") else 0
+    if args.command == "notify-plan":  # reads only the config and the report files; always JSON
+        print(json.dumps(notify_plan(args.report, load_config(args.config), args.buttons), ensure_ascii=False))
+        return 0
     too_old = git_too_old()
     if too_old:
         print(too_old, file=sys.stderr)
@@ -2124,6 +2324,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         if args.report:
             Path(args.report).expanduser().write_text(reminder, encoding="utf-8")
             res["report"] = str(Path(args.report).expanduser())
+            res["card"] = str(write_card(Path(args.report).expanduser(), reminder, res))
         lines = []
         for r in res["repos"]:
             lines.append(f"{r['path']}  mode={r['mode']}  {r['branches']} branches  {r['states']}")

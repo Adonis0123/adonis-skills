@@ -4,7 +4,9 @@ goes through the worktree-flow skill, which records each worktree's base and par
 worktree before removing it.
 
 Works in Claude Code and Codex (plugin hooks/hooks.json), in Grok Build (a hook file that runs this
-script) and in Antigravity (agy, a config/hooks.json group); the README shows the Grok and agy files.
+script), in Antigravity (agy, a config/hooks.json group), in Cursor (a beforeShellExecution entry in
+hooks.json) and in pi (an extension that feeds bash calls to this script as Claude-shaped JSON); the
+README shows the files for each.
 It is a guard against accidents, not a sandbox: eval of a variable, a script in another language and
 anything else it cannot read statically still run.
 
@@ -24,10 +26,12 @@ The tokenizer, split_commands and strip_wrappers are copied from the delete-guar
 repository: each plugin installs on its own, so they cannot import each other.
 
 Input: hook JSON on stdin. Claude and Codex send tool_name with tool_input.command; Grok sends toolName
-"run_terminal_command" with toolInput.command; agy sends toolCall {name, args.CommandLine}.
+"run_terminal_command" with toolInput.command; agy sends toolCall {name, args.CommandLine}; Cursor's
+beforeShellExecution sends hook_event_name "beforeShellExecution" with a top-level command.
 Output on deny: {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny",
-"permissionDecisionReason":...}} for Claude, Codex and Grok, {"decision":"deny","reason":...} for agy;
-the reason opens with `[worktree-guard] `. Exit code is always 0. Every error, missing field or other
+"permissionDecisionReason":...}} for Claude, Codex and Grok, {"decision":"deny","reason":...} for agy,
+{"permission":"deny","user_message":...,"agent_message":...} for Cursor; the reason opens with
+`[worktree-guard] `. Exit code is always 0. Every error, missing field or other
 tool allows the call (fail-open). Standard library only, no network.
 
 Usage: worktree-guard.py
@@ -581,9 +585,14 @@ def main() -> int:
             return 0
         tool_call = payload.get("toolCall")
         is_agy = isinstance(tool_call, dict)
+        # Cursor's beforeShellExecution has no tool name; the command sits at the top level
+        is_cursor = not is_agy and payload.get("hook_event_name") == "beforeShellExecution"
         if is_agy:
             tool = tool_call.get("name")
             tool_input = tool_call.get("args") or {}
+        elif is_cursor:
+            tool = "Shell"
+            tool_input = {"command": payload.get("command")}
         else:
             tool = payload.get("tool_name") or payload.get("toolName")
             tool_input = payload.get("tool_input") or payload.get("toolInput") or {}
@@ -605,6 +614,12 @@ def main() -> int:
             sys.stdout.write(json.dumps({
                 "decision": "deny",
                 "reason": REASON_TAG + reason,
+            }, ensure_ascii=False) + "\n")
+        elif is_cursor:
+            sys.stdout.write(json.dumps({
+                "permission": "deny",
+                "user_message": REASON_TAG + reason,
+                "agent_message": REASON_TAG + reason,
             }, ensure_ascii=False) + "\n")
         else:
             sys.stdout.write(json.dumps({"hookSpecificOutput": {
