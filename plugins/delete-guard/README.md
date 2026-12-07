@@ -39,7 +39,7 @@ Every error, missing field or non-shell tool allows the call (exit 0, no output)
 | ------------------------------------- | ------------------------------------- |
 | `rm -rf src/old`                      | Denied: suggests the trash command    |
 | `find . -name "*.bak" -exec rm {} \;` | Denied: suggests the trash command    |
-| `git reset --hard`, `git clean -fd`   | Denied: suggests `git stash` first    |
+| `git reset --hard`, `git clean -fd`   | Denied: suggests saving a patch first |
 | `rm -rf /tmp/build`                   | Allowed: inside a temp directory      |
 | `trash src/old`, `rm a.txt`           | Allowed: recoverable or not recursive |
 
@@ -61,7 +61,7 @@ The suggested command depends on the system:
 | Linux, including WSL   | `trash-put <path>` (trash-cli) when it exists, else `gio trash <path>`           |
 | No trash command found | `mv <path> /tmp/` to move it into a temp directory, or ask the user to delete it |
 
-For git commands the reason says to save changes with `git stash` first, or ask the user to confirm.
+For git commands the reason says to revert your own edits with the editor, or save a patch with `git diff` and ask the user to confirm; it warns against `git stash` followed by `drop`, which is denied too.
 
 ## Install
 

@@ -256,7 +256,7 @@ for name in trash trash-put; do print '#!/bin/sh' > "$bins/trash/$name"; chmod +
 (( count++ )); [[ "$(reason_with_bin "$bins/trash" 'rm -rf ~/x')" == *'改用 `'*' <路径>`，删进废纸篓可找回。'*'macOS 和 Linux（含 WSL）'*'github.com/Adonis0123/adonis-skills'* ]] || fail "rm reason must suggest a trash command when one is on PATH"
 (( count++ )); [[ "$(reason_with_bin "$bins/none" 'rm -rf ~/x')" == *'本机没找到废纸篓命令：改用 `mv <路径> /tmp/`'*'macOS 和 Linux（含 WSL）'*'github.com/Adonis0123/adonis-skills'* ]] || fail "rm reason without a trash command must still give a <路径> command"
 (( count++ )); [[ "$(reason 'rm -rf ~/x')" == *'改用 `'*'<路径>'* ]] || fail "rm reason must give a command with <路径> on this machine"
-(( count++ )); [[ "$(reason 'git reset --hard')" == *'git stash'*用户确认* ]] || fail "git reason must suggest git stash"
+(( count++ )); [[ "$(reason 'git reset --hard')" == *'git diff --'*用户确认*'drop 同样会被拦'* ]] || fail "git reason must suggest saving a patch and warn against stash drop"
 (( count++ )); [[ "$(reason 'find ~ -delete')" == *废纸篓* ]] || fail "find reason must suggest trash"
 # hint <platform> <commands on PATH...> -> the alternative the reason gives on that system
 hint() {

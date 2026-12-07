@@ -53,7 +53,9 @@ REASON_TAG = "[delete-guard] "
 REPO_URL = "https://github.com/Adonis0123/adonis-skills"
 RM_REASON = ("这条命令会递归删除临时目录以外的路径（{target}），删了找不回。{alternative}")
 FIND_REASON = ("这条 `find` 会删除临时目录以外的文件（起点 {target}），删了找不回。{alternative}")
-GIT_REASON = ("`{target}` 会丢弃未提交的改动，丢了找不回。先 `git stash` 保存改动，或请用户确认。")
+GIT_REASON = ("`{target}` 会丢弃未提交的改动，丢了找不回。只想撤销自己刚改的内容，用编辑工具改回去；"
+              "确要丢弃，先存补丁 `git diff -- <路径> > \"$TMPDIR/discard.patch\"`，再请用户确认后执行。"
+              "不要改走 `git stash` 再 drop：drop 同样会被拦。")
 TRASH_HINT = "改用 `{command} <路径>`，删进废纸篓可找回。"
 NO_TRASH_HINT = "本机没找到废纸篓命令：改用 `mv <路径> /tmp/` 移到临时目录，或请用户自己删。"
 SUPPORT_NOTE = "（目前只为 macOS 和 Linux（含 WSL）给出替代命令，其他系统欢迎提 PR：" + REPO_URL + "）"
