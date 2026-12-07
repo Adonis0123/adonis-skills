@@ -17,6 +17,11 @@ assignments and wrappers such as sudo, env, command, xargs are skipped):
   - git branch -D, git branch -d/--delete together with -f/--force (any order or cluster: -df, -fd)
   - orca worktree rm, also through orca-dev, orca-ide or $ORCA_CLI_COMMAND
   - Claude Code's EnterWorktree tool (the same operation as git worktree add)
+  - git switch | checkout of the default branch (main, master, origin/HEAD's target) inside a linked
+    worktree: it would hold that branch, so the main worktree can no longer go back to it. The folder
+    is `git -C <dir>`, else a `cd <dir>` earlier in the same command, else the payload's cwd
+    (tool_input.cwd/workdir, cwd, Cursor's workspace_roots[0]), else the hook's own cwd. Taking files
+    (`checkout main -- path`), `--detach`, `-c/-b <new> main` and `origin/main` are allowed.
 Allowed: git worktree list | prune | move | lock | unlock | repair, orca worktree create (tools that
 start agents in Orca create their worktrees with it), git branch -d (refuses unmerged branches),
 git branch -f <name> <start> (moves a branch, deletes nothing), and anything that is only text (grep,
@@ -57,7 +62,10 @@ ORCA_VAR = re.compile(r"^\$\{?ORCA_CLI_COMMAND(?::?[-=][^}]*)?\}?$")
 # Label that opens every deny reason, so this hook's denials can be counted from session logs
 REASON_TAG = "[worktree-guard] "
 REASON = "`{target}` 绕过了 worktree-flow 技能，会漏记 base/parent 或跳过删除前的检查。{how}用法见 worktree-flow 技能文档。"
+REASON_MAIN = "`{target}` 会让这个 worktree 占住主分支，主 worktree 就切不回去了。{how}收尾规则见 worktree-flow 技能文档的 Wrap-up 一节。"
 HOW_NEW = "新建改用 worktree-flow 的 `new` 子命令。"
+HOW_MAIN = ("要在主分支上做的事（发版、快进、pull）回主 worktree 做；主 worktree 不在主分支就停下报告，"
+            "不用 --detach 绕开，也不借用别的 worktree。")
 HOW_REMOVE = ("删 worktree 改用 worktree-flow 的 `remove` 子命令：先空跑，用户确认后加 `--yes`，加 `--delete-branch` 才删已合入的分支；"
               "删没有 worktree 的分支用 `worktree-flow remove --branch <分支>`；放弃没合入的工作用 `worktree-flow abandon`。")
 
@@ -69,7 +77,7 @@ class Deny(Exception):
 
 
 def deny(target, how):
-    raise Deny(REASON.format(target=target, how=how))
+    raise Deny((REASON_MAIN if how == HOW_MAIN else REASON).format(target=target, how=how))
 
 
 # ── tokenizer (copied from delete-guard) ─────────────────────────────────────
@@ -454,6 +462,81 @@ def strip_wrappers(words):
     return words[i:], via_xargs, chdir
 
 
+# ── default branch in a linked worktree ──────────────────────────────────────
+
+def linked_worktree(folder):
+    """Return the common git dir when folder is inside a linked worktree, else None. A linked
+    worktree's .git is a file pointing at a gitdir that holds `commondir` (a submodule's does not)."""
+    d = os.path.abspath(os.path.expanduser(folder))
+    while True:
+        dot = os.path.join(d, ".git")
+        if os.path.isdir(dot):
+            return None
+        if os.path.isfile(dot):
+            with open(dot, encoding="utf-8") as f:
+                line = f.readline().strip()
+            if not line.startswith("gitdir:"):
+                return None
+            gitdir = line[7:].strip()
+            gitdir = gitdir if os.path.isabs(gitdir) else os.path.join(d, gitdir)
+            common = os.path.join(gitdir, "commondir")
+            if not os.path.isfile(common):
+                return None
+            with open(common, encoding="utf-8") as f:
+                c = f.read().strip()
+            return os.path.normpath(c if os.path.isabs(c) else os.path.join(gitdir, c))
+        parent = os.path.dirname(d)
+        if parent == d:
+            return None
+        d = parent
+
+
+def default_branches(common):
+    names = {"main", "master"}
+    try:
+        with open(os.path.join(common, "refs", "remotes", "origin", "HEAD"), encoding="utf-8") as f:
+            ref = f.read().strip()
+        if ref.startswith("ref: refs/remotes/origin/"):
+            names.add(ref[len("ref: refs/remotes/origin/"):])
+    except OSError:
+        pass
+    return names
+
+
+def checkout_target(sub, rest):
+    """The branch `git switch|checkout` would check out and hold, else None."""
+    if "--" in rest:
+        return None  # files
+    create = {"switch": ("-c", "-C", "--create", "--force-create"),
+              "checkout": ("-b", "-B", "--orphan")}[sub]
+    pos, i = [], 0
+    while i < len(rest):
+        t = rest[i]
+        if t in ("--detach", "-d"):  # -d is --detach for both switch and checkout
+            return None
+        if t in create:
+            return rest[i + 1] if i + 1 < len(rest) else None
+        if "=" in t and t.split("=", 1)[0] in create:
+            return t.split("=", 1)[1]
+        if not t.startswith("-"):
+            pos.append(t)
+        i += 1
+    if len(pos) != 1:
+        return None  # none, or `checkout <tree-ish> <paths>`
+    return pos[0]
+
+
+def check_switch(sub, rest, folder):
+    if not folder:  # None or UNKNOWN
+        return
+    target = checkout_target(sub, rest)
+    if not target:
+        return
+    common = linked_worktree(folder)
+    if common and target in default_branches(common):
+        deny(f"git {sub} {target}（在 linked worktree 里）", HOW_MAIN)
+
+
 # ── command checks ───────────────────────────────────────────────────────────
 
 def parse_opts(args, short_val="", long_val=()):
@@ -494,11 +577,27 @@ BRANCH_OPTS_WITH_ARG = ("set-upstream-to", "contains", "no-contains", "merged", 
                         "points-at", "sort", "format")
 
 
-def check_git(args):
-    i = 0
+UNKNOWN = ""  # a folder the hook cannot read statically ($VAR, `cd -`, ...): the default-branch check allows
+
+
+def join_dir(cwd, word):
+    """cwd after moving to word; UNKNOWN when word holds an expansion or glob, or cwd is unknown."""
+    if not all(k in ("lit", "tilde") for k, _ in word):
+        return UNKNOWN
+    d = os.path.expanduser(text_of(word))
+    if os.path.isabs(d):
+        return d
+    return os.path.join(cwd, d) if cwd else UNKNOWN
+
+
+def check_git(args, cwd=None):
+    i, folder = 0, cwd
     while i < len(args):
         t = text_of(args[i])
-        if t in GIT_OPTS_WITH_ARG:
+        if t == "-C" and i + 1 < len(args):
+            folder = join_dir(folder, args[i + 1])
+            i += 2
+        elif t in GIT_OPTS_WITH_ARG:
             i += 2
         elif t.startswith("-"):
             i += 1
@@ -507,6 +606,8 @@ def check_git(args):
     if i >= len(args):
         return
     sub, rest = text_of(args[i]), [text_of(w) for w in args[i + 1:]]
+    if sub in ("switch", "checkout"):
+        check_switch(sub, rest, folder)
     if sub == "worktree":
         action = next((t for t in rest if not t.startswith("-")), None)
         if action == "add":
@@ -533,14 +634,21 @@ def check_orca(args):
         deny("orca worktree rm", HOW_REMOVE)
 
 
-def check_command(words, depth):
-    words = strip_wrappers(words)[0]
+def check_command(words, depth, cwd=None):
+    """Check one simple command; returns the new cwd for `cd <dir>`, else None."""
+    words, _, chdir = strip_wrappers(words)
     if not words:
-        return
+        return None
     name = basename(words[0])
     args = words[1:]
+    if name in ("cd", "pushd", "popd"):
+        if name != "popd" and len(args) == 1 and text_of(args[0]) != "-":
+            return join_dir(cwd, args[0])
+        return UNKNOWN
+    if chdir is not None:
+        cwd = join_dir(cwd, chdir)
     if name == "git":
-        check_git(args)
+        check_git(args, cwd)
     elif name in ORCA_NAMES or ORCA_VAR.match(text_of(words[0])):
         check_orca(args)
     elif name in SHELLS:
@@ -548,29 +656,32 @@ def check_command(words, depth):
             t = text_of(w)
             if t.startswith("-") and not t.startswith("--") and "c" in t[1:] and is_literal(w):
                 if idx + 1 < len(args):
-                    check_text(text_of(args[idx + 1]), depth + 1)
+                    check_text(text_of(args[idx + 1]), depth + 1, cwd)
                 break
             if not t.startswith("-"):
                 break
     elif name == "eval":
-        check_text(" ".join(text_of(w) for w in args), depth + 1)
+        check_text(" ".join(text_of(w) for w in args), depth + 1, cwd)
+    return None
 
 
-def check_text(command, depth=0):
+def check_text(command, depth=0, cwd=None):
     if depth > MAX_DEPTH:
         return
     for item in split_commands(tokenize(command)):
         if item[0] == "sub":
-            check_text(item[1], depth + 1)
+            check_text(item[1], depth + 1, cwd)
         elif item[0] == "cmd":
-            check_command(item[1], depth)
+            new = check_command(item[1], depth, cwd)
+            if new is not None:
+                cwd = new
 
 
-def deny_reason(tool, command):
+def deny_reason(tool, command, cwd=None):
     try:
         if tool in WORKTREE_TOOLS:
             deny(tool + " 工具", HOW_NEW)
-        check_text(command)
+        check_text(command, 0, cwd)
     except Deny as d:
         return d.reason
     return None
@@ -607,7 +718,17 @@ def main() -> int:
                 return 0
         elif tool not in WORKTREE_TOOLS:
             return 0
-        reason = deny_reason(tool, command)
+        cwd = None
+        if isinstance(tool_input, dict):
+            cwd = tool_input.get("cwd") or tool_input.get("workdir")
+        if not cwd:
+            cwd = payload.get("cwd")
+        roots = payload.get("workspace_roots")
+        if not cwd and isinstance(roots, list) and roots and isinstance(roots[0], str):
+            cwd = roots[0]
+        if not isinstance(cwd, str) or not cwd:
+            cwd = os.getcwd()
+        reason = deny_reason(tool, command, cwd)
         if not reason:
             return 0
         if is_agy:

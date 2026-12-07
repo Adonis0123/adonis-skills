@@ -197,4 +197,48 @@ done
 (( count++ )); out=$(jq -nc '{tool_name:"EnterWorktree"}' | WORKTREE_GUARD=0 python3 "$hook")
 [[ -z $out ]] || fail "WORKTREE_GUARD=0 disables the EnterWorktree check"
 
+# ── 11. default branch inside a linked worktree (temp repo; main worktree on a PR branch) ──
+tmp=$(mktemp -d)
+git -C "$tmp" init -q -b main repo && git -C "$tmp/repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+git -C "$tmp/repo" switch -q -c pr-1
+git -C "$tmp/repo" worktree add -q -b fix/x "$tmp/repo/.worktrees/fix/x" main
+mkdir -p "$tmp/sub/inner" && git -C "$tmp/sub" init -q -b main
+wt="$tmp/repo/.worktrees/fix/x"
+at() { jq -nc --arg c "$2" --arg d "$1" '{tool_name:"Bash",tool_input:{command:$c},cwd:$d}' | python3 "$hook" | jq -r '.hookSpecificOutput.permissionDecision // empty' }
+denies_at() { (( count++ )); [[ "$(at "$1" "$2")" == deny ]] || fail "should deny in $1: $2" }
+allows_at() { (( count++ )); [[ -z "$(at "$1" "$2")" ]] || fail "should allow in $1: $2" }
+denies_at "$wt" 'git switch main'
+denies_at "$wt" 'git checkout main'
+denies_at "$wt" 'git switch -C main'
+denies_at "$wt" 'git checkout -B main origin/main'
+denies_at "$wt" 'git checkout master'
+denies_at "$wt/sub" 'git switch main'
+denies_at "$tmp/repo" "git -C $wt switch main"
+denies_at "$tmp/repo" "cd $wt && git switch main"
+denies_at "$tmp/repo" "bash -c 'cd $wt && git checkout main'"
+allows_at "$wt" 'git checkout main -- README.md'
+allows_at "$wt" 'git checkout main README.md'
+allows_at "$wt" 'git switch --detach main'
+allows_at "$wt" 'git checkout --detach origin/main'
+allows_at "$wt" 'git switch -c feat/y main'
+allows_at "$wt" 'git checkout -b feat/y main'
+allows_at "$wt" 'git checkout origin/main'
+allows_at "$wt" 'git switch feat/other'
+allows_at "$wt" 'git switch test-rd'
+allows_at "$tmp/repo" 'git switch main'
+allows_at "$tmp/repo" 'git checkout main'
+allows_at "$tmp/sub/inner" 'git switch main'
+# the deny says to go to the main worktree; a folder in a variable is unknown, so these pass
+allows_at "$wt" 'git -C "$MAIN" switch main'
+allows_at "$wt" 'cd "$MAIN" && git switch main'
+allows_at "$wt" 'cd $(git rev-parse --show-toplevel)/../.. && git switch main'
+allows_at "$wt" 'cd - && git switch main'
+allows_at "$wt" 'popd && git switch main'
+allows_at "$wt" "cd $tmp/repo && git switch main"
+allows_at "$wt" 'git checkout -d main'
+(( count++ )); [[ "$(jq -nc --arg c 'git switch main' --arg d "$wt" '{tool_name:"Bash",tool_input:{command:$c},cwd:$d}' | python3 "$hook" | jq -r '.hookSpecificOutput.permissionDecisionReason')" == '[worktree-guard] `git switch main（在 linked worktree 里）` 会让这个 worktree 占住主分支'*'回主 worktree 做'*'不用 --detach'*'Wrap-up'* ]] || fail "main reason must say where to go"
+(( count++ )); [[ "$(jq -nc --arg c 'git switch main' --arg d "$wt" '{hook_event_name:"beforeShellExecution",command:$c,cwd:"",workspace_roots:[$d]}' | python3 "$hook" | jq -r '.permission')" == deny ]] || fail "cursor workspace_roots must count as cwd"
+(( count++ )); [[ "$(cd "$wt" && jq -nc '{toolCall:{name:"run_command",args:{CommandLine:"git switch main"}}}' | python3 "$hook" | jq -r '.decision')" == deny ]] || fail "agy falls back to the hook cwd"
+rm -rf -- "${tmp:?}"  # mktemp folder
+
 print -- "PASS: worktree-guard ($count checks)"

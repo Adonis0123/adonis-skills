@@ -36,14 +36,15 @@ git 没有在 `git worktree add` 或 `git branch -D` 之前触发的 hook，agen
 
 ## 会拦什么
 
-| 命令                                                       | 结果                                   |
-| ---------------------------------------------------------- | -------------------------------------- |
-| `git worktree add -b feat/x ../x`                          | 拦下，提示用 worktree-flow 的 `new`    |
-| `git worktree remove ../x`、`git branch -D feat/x`         | 拦下，提示用 worktree-flow 的 `remove` |
-| `orca worktree rm`                                         | 拦下，提示用 worktree-flow 的 `remove` |
-| `EnterWorktree` 工具（Claude Code）                        | 拦下，提示用 worktree-flow 的 `new`    |
-| `git worktree list`、`git worktree prune`、`git branch -d` | 放行                                   |
-| `orca worktree create`、`git worktree move`                | 放行                                   |
+| 命令                                                          | 结果                                   |
+| ------------------------------------------------------------- | -------------------------------------- |
+| `git worktree add -b feat/x ../x`                             | 拦下，提示用 worktree-flow 的 `new`    |
+| `git worktree remove ../x`、`git branch -D feat/x`            | 拦下，提示用 worktree-flow 的 `remove` |
+| `orca worktree rm`                                            | 拦下，提示用 worktree-flow 的 `remove` |
+| `EnterWorktree` 工具（Claude Code）                           | 拦下，提示用 worktree-flow 的 `new`    |
+| 在 linked worktree 里 `git switch main` / `git checkout main` | 拦下，提示回主 worktree 做             |
+| `git worktree list`、`git worktree prune`、`git branch -d`    | 放行                                   |
+| `orca worktree create`、`git worktree move`                   | 放行                                   |
 
 以下也会拦：
 
@@ -51,6 +52,8 @@ git 没有在 `git worktree add` 或 `git branch -D` 之前触发的 hook，agen
 - 经 `orca-dev`、`orca-ide` 或 `$ORCA_CLI_COMMAND` 调用的 `orca worktree rm`。
 
 `git branch -f <分支> <起点>` 只是移动分支，放行。`orca worktree create` 和 `git worktree move` 也放行，因为在 Orca 里启动 agent 的工具要用它们建 worktree、挪位置。`EnterWorktree` 照样拦，它和 `git worktree add` 是同一种操作。
+
+linked worktree 检出默认分支（`main`、`master` 或 `origin/HEAD` 指向的分支）后会占住它，主 worktree 就切不回去了。所以在 linked worktree 里运行的 `git switch main`、`git checkout main`、`switch -C main`、`checkout -B main` 会被拦。目录依次取 `git -C <目录>`、同一条命令里前面的 `cd <目录>`、payload 里的 cwd（Cursor 取 `workspace_roots[0]`）、hook 自己的 cwd。取文件（`checkout main -- path`）、`--detach`、`-c/-b <新分支> main`、`origin/main`、别的分支，以及在主 worktree 里运行的命令都放行。
 
 ## 被拦下时 agent 会看到
 

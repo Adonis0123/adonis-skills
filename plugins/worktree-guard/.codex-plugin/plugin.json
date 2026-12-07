@@ -1,6 +1,6 @@
 {
   "name": "worktree-guard",
-  "description": "PreToolUse hook that denies raw worktree commands (git worktree add/remove, git branch -D, orca worktree rm) and Claude Code's EnterWorktree tool, and points the agent to the worktree-flow skill, which records each worktree's base and checks it before removal. A guard against accidents, not a sandbox.",
+  "description": "PreToolUse hook that denies raw worktree commands (git worktree add/remove, git branch -D, orca worktree rm) Claude Code's EnterWorktree tool, and checking out the default branch inside a linked worktree, and points the agent to the worktree-flow skill, which records each worktree's base and checks it before removal. A guard against accidents, not a sandbox.",
   "author": {
     "name": "Adonis0123"
   },

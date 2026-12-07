@@ -1,5 +1,5 @@
 {
-  "description": "Deny raw git worktree add/remove, force branch deletes, Orca's worktree rm and Claude Code's EnterWorktree tool, so the agent creates and removes worktrees through the worktree-flow skill.",
+  "description": "Deny raw git worktree add/remove, force branch deletes, Orca's worktree rm, Claude Code's EnterWorktree tool and checking out the default branch inside a linked worktree, so the agent creates and removes worktrees through the worktree-flow skill.",
   "hooks": {
     "PreToolUse": [
       {
