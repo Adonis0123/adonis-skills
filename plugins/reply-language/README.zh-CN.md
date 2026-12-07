@@ -19,7 +19,7 @@
 
 ## 怎么做到的
 
-- **Stop hook**：最终回复主要不是目标语言时，拦下一次结束。agent 重写后的重试会放行，所以每轮最多拦一次。别的 Stop hook 拦下后的重试照常判定。
+- **Stop hook**：最终回复主要不是目标语言时，拦下这次结束。每轮最多拦两次：别的 Stop hook 同时拦下时，agent 常常只改那一项、又用错语言收尾，所以第二次仍拦并加重提示，第三次放行，避免死循环。别的 Stop hook 拦下后的重试照常判定。
 - **PostToolUse hook**：最近一段进度说明不是目标语言时，往 agent 上下文里加一条提醒。它从不拦截，每段说明只判一次。提醒会晚一次工具调用才出现。回复要等工具调用跑完，才写进 transcript（会话记录）。它只认 Claude Code 的 transcript 格式，在 Codex 里什么都不做。
 - **PreInvocation hook**（`--event pre-invocation`，只用于 Antigravity CLI）：每轮第一次模型调用前（`invocationNum` 为 0），注入一条写明目标语言的系统消息（`zh` 为 `面向用户的文字用中文（代码、命令、路径除外）。`）。回复一开始就用目标语言写，不用等 Stop 拦下再重写。在 `~/.gemini/config/hooks.json` 的 `PreInvocation` 键下接入。
 
@@ -118,7 +118,7 @@ Codex 里运行 `codex plugin remove reply-language@adonis-skills`。也可以�
 
 - 启发式判断。两种文字都很少的回复（短回答、几乎全是代码）不判定。
 - 很短的中文回复引用整句日文，可能被拦。大约是 40 个汉字以内配 20 个以上假名。把引用放进反引号或代码块即可，代码不计入。
-- 怎么重写由 agent 决定。每轮最多拦一次，第二次语言不对的回复会直接结束回合。
+- 怎么重写由 agent 决定。每轮最多拦两次，第三次语言不对的回复会直接结束回合。
 - PostToolUse 提醒最多读 transcript 的最后 4 MB。
 - 在 Codex 里也按同样顺序取语言，所以会读 Claude Code 的 `language` 设置。
 

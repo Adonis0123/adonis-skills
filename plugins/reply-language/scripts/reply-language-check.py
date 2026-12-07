@@ -29,8 +29,9 @@ character, English ones were at 24 or more. Rule 2 catches Japanese for `zh`: Ja
 more kana than kanji (kanji-heavy technical text still has well over half as much kana), while a
 Chinese reply quoting a Japanese word or phrase has a handful of kana against hundreds of Han.
 
-Blocks at most once per turn: the retry after its own block is allowed (state below); a retry after
-another hook's block (stop_hook_active set by someone else) is still judged. Every error, missing
+Blocks at most MAX_BLOCKS (2) times per turn: the stop after its second block is allowed (state below,
+the marker holds the count); a retry after another hook's block (stop_hook_active set by someone else) is
+still judged. Every error, missing
 field or short message allows the stop: exit 0, no output. No network, no model.
 Block = {"decision":"block","reason":"..."} on stdout. Progress notes are shorter, so they count from
 NOTE_MIN_LATIN letters and NOTE_MIN_RIVAL rival characters.
@@ -81,6 +82,11 @@ LATIN = re.compile(r"[A-Za-z]")
 KEEP = "code, commands, paths and technical terms may stay as they are"
 REASON = ("This reply is mostly not in {name}. Rewrite it in {name} (" + KEEP + ") before ending the turn, "
           "and write the rest of this turn's progress notes in {name} too.")
+REPEAT_REASON = ("Still mostly not in {name}: you were already asked to write in {name} this turn. Rewrite the whole "
+                 "final reply in {name} (" + KEEP + "); fixing another hook's request does not lift this one.")
+# Blocks per turn. One is not enough: when another Stop hook blocks at the same time, the agent often fixes
+# that one and ends the turn in the wrong language again. The cap keeps a reply that cannot pass from looping.
+MAX_BLOCKS = 2
 NOTE_REMINDER = ("The last progress note shown to the user was mostly not in {name}. Write user-facing text in "
                  "{name} (" + KEEP + "), starting with the next sentence.")
 
@@ -257,11 +263,20 @@ def _last_agy_reply(transcript_path: str) -> Optional[str]:
     return last_text
 
 
+def _read_count(marker: str) -> int:
+    """Blocks recorded in the marker; an empty marker (written before the count existed) counts as one."""
+    try:
+        with open(marker) as fh:
+            return int(fh.read().strip() or 1)
+    except (OSError, ValueError):
+        return 1
+
+
 def stop(data: dict, resolve_language: LanguageResolver) -> None:
-    """Block a final reply mostly not in the target language, at most once per turn.
+    """Block a final reply mostly not in the target language, at most MAX_BLOCKS times per turn.
 
     stop_hook_active only says that some Stop hook blocked before, not which one. When another hook
-    blocked first, the retry is still judged; only the retry after this hook's own block is let
+    blocked first, the retry is still judged; the stop after this hook's MAX_BLOCKS-th block is let
     through. That needs a session key (transcript_path or session_id) to remember the block; without
     one, any retry is let through.
     """
@@ -293,8 +308,9 @@ def stop(data: dict, resolve_language: LanguageResolver) -> None:
         if is_agy:
             print(json.dumps({"decision": ""}))
         return
-    if active and (marker is None or pending):
-        if marker:
+    blocks = _read_count(marker) if pending else 0
+    if active and (marker is None or blocks >= MAX_BLOCKS):
+        if pending:
             os.remove(marker)
         if is_agy:
             print(json.dumps({"decision": ""}))
@@ -302,9 +318,11 @@ def stop(data: dict, resolve_language: LanguageResolver) -> None:
     if isinstance(message, str) and off_target(message, lang):
         if marker:
             os.makedirs(directory, exist_ok=True)
-            open(marker, "w").close()
+            with open(marker, "w") as fh:
+                fh.write(str(blocks + 1 if active else 1))
         decision = "continue" if is_agy else "block"
-        print(json.dumps({"decision": decision, "reason": REASON.format(name=lang.name)}, ensure_ascii=False))
+        reason = REPEAT_REASON if active and blocks else REASON
+        print(json.dumps({"decision": decision, "reason": reason.format(name=lang.name)}, ensure_ascii=False))
     else:
         if pending:
             os.remove(marker)

@@ -18,7 +18,7 @@ In long sessions with many tool calls, replies drift into English without anyone
 
 ## How it works
 
-- **Stop hook**: when the final reply is mostly not in the target language, it blocks the stop once. The agent's retry is let through, so a turn is blocked at most once. A retry caused by another Stop hook's block is still judged.
+- **Stop hook**: when the final reply is mostly not in the target language, it blocks the stop. A turn is blocked at most twice: when another Stop hook blocks at the same time, the agent often fixes that one and answers in the wrong language again, so the second off-language stop is blocked with a firmer message and the third is let through. A retry caused by another Stop hook's block is still judged.
 - **PostToolUse hook**: when the latest progress note the user already saw is mostly not in the target language, it adds a reminder to the agent's context. It never blocks and judges each note once. The reminder arrives one tool call late, because a reply is written to the transcript after its tool calls finish. It reads Claude Code's transcript format; in Codex it does nothing.
 - **PreInvocation hook** (`--event pre-invocation`, Antigravity CLI only): before the first model call of each turn (`invocationNum` 0), it injects one system message naming the target language (for `zh`: `面向用户的文字用中文（代码、命令、路径除外）。`), so the reply is written in it instead of being rewritten after a Stop block. Wire it in `~/.gemini/config/hooks.json` under a `PreInvocation` key.
 
@@ -117,7 +117,7 @@ Cursor is not supported.
 
 - Heuristic: a reply with few letters of either kind (short answers, mostly code) is never judged.
 - A short Chinese reply that quotes a whole Japanese sentence can be blocked (under about 40 Han characters around 20 or more kana). Put the quote in backticks or a code block; quoted code is not measured.
-- The agent decides how to rewrite; the plugin blocks at most once per turn, so a second off-language reply ends the turn.
+- The agent decides how to rewrite; the plugin blocks at most twice per turn, so a third off-language reply ends the turn.
 - The PostToolUse reminder reads at most the last 4 MB of the transcript.
 - In Codex it still reads Claude Code's `language` setting, because it uses the same order of sources.
 

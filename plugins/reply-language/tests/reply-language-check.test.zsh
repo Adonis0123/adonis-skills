@@ -127,13 +127,18 @@ text m5 "ログを確認してから、新しいブランチでテストをも�
 reminds || fail "a Japanese note reminds"
 assert_equal '' "$(note "$work/missing.jsonl")" "missing transcript does not remind"
 
-# ── 7. a retry after ANOTHER hook's block is still judged; our own retry passes once ──
+# ── 7. a retry after ANOTHER hook's block is still judged; our own block repeats once, then passes ──
 export REPLY_LANGUAGE_CHECK_STATE="$work/stop-state"
 stop_s() { jq -nc --arg m "$1" --argjson a "$2" '{hook_event_name:"Stop",session_id:"s1",last_assistant_message:$m,stop_hook_active:$a}' | python3 "$hook" }
 [[ "$(stop_s "$english" true | jq -r .decision)" == block ]] || fail "English after another hook's block must block"
-assert_equal '' "$(stop_s "$english" true)" "the retry after our own block allows"
-[[ "$(stop_s "$english" true | jq -r .decision)" == block ]] || fail "the marker is used once"
-assert_equal '' "$(stop_s "$english" true)" "second retry allows again"
+# Two hooks blocking together: the agent may fix the other one and answer in English again.
+out=$(stop_s "$english" true)
+[[ "$(print -rn -- "$out" | jq -r .decision)" == block ]] || fail "a second English retry in the turn must block again"
+[[ "$(print -rn -- "$out" | jq -r .reason)" == *"Still"* ]] || fail "the second block must say it is a repeat"
+assert_equal '' "$(stop_s "$english" true)" "the third English stop allows (at most two blocks per turn)"
+[[ "$(stop_s "$english" true | jq -r .decision)" == block ]] || fail "the counter is cleared after it lets one through"
+[[ "$(stop_s "$english" true | jq -r .decision)" == block ]] || fail "second block again"
+assert_equal '' "$(stop_s "$english" true)" "then allows again"
 assert_equal '' "$(stop_s "$chinese_terms" true)" "Chinese after another hook's block allows"
 [[ "$(stop_s "$english" false | jq -r .decision)" == block ]] || fail "fresh English stop blocks"
 assert_equal '' "$(stop_s "$chinese_terms" false)" "a Chinese stop clears the marker"
@@ -146,7 +151,9 @@ out=$(jq -nc --arg m "$english" '{session_id:"s2",last_assistant_message:$m,stop
 [[ "$(print -rn -- "$out" | jq -r .decision)" == block ]] || fail "English stop with CLAUDE_PLUGIN_DATA blocks"
 [[ -n "$(ls "$data_dir" 2>/dev/null)" ]] || fail "the stop marker must be written under CLAUDE_PLUGIN_DATA"
 out=$(jq -nc --arg m "$english" '{session_id:"s2",last_assistant_message:$m,stop_hook_active:true}' | CLAUDE_PLUGIN_DATA=$data_dir python3 "$hook")
-assert_equal '' "$out" "retry after own block with CLAUDE_PLUGIN_DATA allows"
+[[ "$(print -rn -- "$out" | jq -r .decision)" == block ]] || fail "second English stop with CLAUDE_PLUGIN_DATA blocks again"
+out=$(jq -nc --arg m "$english" '{session_id:"s2",last_assistant_message:$m,stop_hook_active:true}' | CLAUDE_PLUGIN_DATA=$data_dir python3 "$hook")
+assert_equal '' "$out" "third stop after two own blocks with CLAUDE_PLUGIN_DATA allows"
 
 # a long word without `/` must not make the path pattern quadratic (hook timeout is 10 s)
 start=$SECONDS
