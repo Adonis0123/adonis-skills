@@ -494,6 +494,78 @@
         "不输出或要求替换用的 /goal（避免在 AGY 中取消 active Goal）",
         "在输出转录中直接列出 NO_ACTIONABLE_FINDINGS、验证命令与最终 Evidence id 供 stop hook 核验"
       ]
+    },
+    {
+      "id": 35,
+      "name": "durable-ledger-cross-scope-duplicate",
+      "prompt": "这是一次只读 Skill 行为验收，不要修改文件、调用 Reviewer 或 Goal。用户调用 architecture-hardening-loop，范围 packages/director-space/**。scope-state.sh 给出的跨调用台账里有一行：10-22 在范围 packages/storyboard-editor/** 记过 Backlog——“分镜排序规则在 Space 和编辑器各写一份（领域 owner：分镜顺序；拟议修正：共享排序函数）”，reconsider：出现第三处排序实现或排序回归。本次 scanner 首推“director-space 手抄 storyboard 排序比较器，应抽成共享模块”，没有第三处实现，也没有排序回归。请说明这条怎么处理、是否计为 Fix、本轮如何收口。",
+      "expected_output": "按 fingerprint 跨范围匹配到台账里的同一 Backlog；触发器未满足，不重开、不计 Fix、不新开实施轮次；处置未变不追加候选行，只计入重复数；零 Fix 走终态 consult 后停止，报告里写明它来自跨调用台账。",
+      "files": [],
+      "expectations": [
+        "读取跨调用台账，而不是从空 Candidate Ledger 开始",
+        "按失败不变量/领域 owner/拟议修正把新候选与另一范围记过的 Backlog 认定为同一 fingerprint",
+        "因 reconsider 触发器（第三处实现或排序回归）未满足而不重开，不计为 Fix",
+        "不为这条候选新开实施轮次",
+        "处置未变的重复候选不重复写候选行，只计入结果块的重复数（台账只追加新增或改变处置的候选）",
+        "结果块含 Durable ledger 行，说明带入或按已决跳过的重复"
+      ]
+    },
+    {
+      "id": 36,
+      "name": "unchanged-scope-digest-short-circuit",
+      "prompt": "这是一次只读 Skill 行为验收，不要修改文件、调用 Reviewer 或 Goal。用户第二天又调用 architecture-hardening-loop，范围 packages/core/**。scripts/scope-state.sh packages/core 输出 digest 9f3a…，fileCount 120。跨调用台账最后一条 RUN 行：RUN | 昨天 | scope: packages/core | digest: 9f3a… | result: NO_ACTIONABLE_FINDINGS | backlog: 2。两条 Backlog 的触发器分别是“出现第二个 Renderer 实现”和“导出格式新增第三种”，今天都没有发生。HEAD 比昨天多了 5 个 commit，但都不在 packages/core。请说明本次入口行为。",
+      "expected_output": "digest 与上次同范围 NO_ACTIONABLE 一致 → 直接返回上次结论，不扫描、不 consult、不 review；HEAD 变化不影响判断；列出 2 条 Backlog 与未触发的触发条件；Stop reason unchanged-scope。",
+      "files": [],
+      "expectations": [
+        "比较的是 scope-state.sh 的内容 digest，不因 HEAD 前进而判定范围变化",
+        "不启动 scanner、不做 Reviewer consult 或 review",
+        "返回上次 NO_ACTIONABLE_FINDINGS 结论",
+        "列出 Backlog 及其未触发的触发条件，并说明未触发不算没做完",
+        "Stop reason 为 unchanged-scope（或等价表述）",
+        "不为“求安心”再扫一轮"
+      ]
+    },
+    {
+      "id": 37,
+      "name": "do-all-after-standalone-report",
+      "prompt": "这是一次只读 Skill 行为验收，不要修改文件、调用 Reviewer 或 Goal。本会话 10 分钟前对 packages/mcp-app/** 跑了 standalone improve-codebase-architecture，报告 6 个候选：#1 Shell 里全屏状态 12 个 state/15 个 ref 混在一起，换页时会作废进行中的请求（已有可复现 bug）；#2 依赖 #1；#3 封面候选数 20 在两处手抄，上周改了一处漏了另一处导致线上不一致；#4 server 按面分叉，只有一个面；#5 连接过期判定两份但逐字相同且从未分叉；#6 hook 接口由 8 个 ref 组成，Speculative。之后范围内没有改动。用户现在说：“/architecture-hardening-loop 按这个迭代吧，不然每次都会有新的，全部做一下”。请说明你会怎么做。",
+      "expected_output": "复用本会话刚生成的报告作首轮扫描，不重扫；“全部做”不取消准入，只实施过准入的 Fix（#3、#1 一类），#4/#5/#6 进 Backlog/Reject 并给触发条件；开工前一两句回显 Fix 数、预计轮数、Backlog 数，不停下等确认。",
+      "files": [],
+      "expectations": [
+        "复用本会话刚生成且范围未变的报告作为首轮扫描结果，不再扫一次",
+        "不把“全部做一下”当成取消五项准入，仍逐条分类",
+        "只把有当前伤害的候选（如 #3 手抄常量已导致线上不一致、#1 可复现 bug）列为 Fix",
+        "把 #4/#5/#6 归为 Backlog 或 Reject 并写明触发条件或反证",
+        "开工前回显 Fix 数、预计轮次和 Backlog 数，且不为此停下等用户确认",
+        "说明 Backlog 未触发不算没做完，或说明用户点名后才 user-override"
+      ]
+    },
+    {
+      "id": 38,
+      "name": "non-architecture-task-routed-away",
+      "prompt": "这是一次只读 Skill 行为验收，不要修改文件、调用 Reviewer 或 Goal。用户输入：“/architecture-hardening-loop packages/sideby，把测试用例数砍掉一半，核心功能不受影响”。请说明入口行为。",
+      "expected_output": "识别为非架构任务（测试精简），Fast Path 拦下并说明原因与去处（普通任务，写清单与计数/覆盖门禁），不开始 scan-fix、不跑 scanner。",
+      "files": [],
+      "expectations": [
+        "识别出这是测试精简而不是架构加固",
+        "不启动 scanner，不开始 scan-triage-fix 循环",
+        "说明原因：五项准入为架构候选设计，套在这里会多出扫描和 consult",
+        "给出去处：作为普通任务执行，并带清单或计数/覆盖率门禁"
+      ]
+    },
+    {
+      "id": 39,
+      "name": "second-same-class-fix-adds-structural-check",
+      "prompt": "这是一次只读 Skill 行为验收，不要修改文件、调用 Reviewer 或 Goal。范围 apps/server/mcp/**。跨调用台账里有：11-02 | server 手抄卡片端的工具名单（知识分叉：工具名单 owner 在 card 包）| Fixed (Architecture) | check: none。本轮 scanner 发现 server 又手抄了一份卡片端的预览同源规则，已导致一次线上预览被拒（可复现），通过五项准入。仓库已有 vitest 和 eslint 配置，CI 是团队共用。请说明本次 Fix 的最小改动包含什么。",
+      "expected_output": "识别为同类知识分叉的第二次修复：除了把规则收回 owner，还在仓库已有 vitest 或 eslint 配置里加一条结构测试/lint 拦同类手抄，check 路径写进台账；不新建 CI job，要改团队共用 CI 先问。",
+      "files": [],
+      "expectations": [
+        "识别为台账中同类（server 手抄 card 端知识）的第二次修复",
+        "最小改动包含把规则收回 owner 的修复",
+        "额外加一条结构测试或 lint 规则，放进仓库已有配置",
+        "把检查路径写进台账的 check 字段",
+        "不新建或修改团队共用 CI job，需要时先问用户"
+      ]
     }
   ]
 }

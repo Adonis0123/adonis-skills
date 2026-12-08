@@ -189,13 +189,14 @@
     "description": "Run bounded architecture scan-triage-fix-review-rescan loop on explicit code scope until no evidence-backed DDD/cohesion fixes remain.",
     "metadata": {
       "author": "adonis",
-      "version": "1.9.0"
+      "version": "1.10.0"
     },
     "files": {
       "hasReferences": true,
-      "hasSrc": false
+      "hasSrc": false,
+      "hasScripts": true
     },
-    "updatedAt": "2026-11-27T00:00:00.000Z",
+    "updatedAt": "2026-12-08T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Architecture Hardening",

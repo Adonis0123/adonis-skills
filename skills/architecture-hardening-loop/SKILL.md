@@ -3,7 +3,7 @@ name: architecture-hardening-loop
 description: "Run bounded architecture scan-triage-fix-review-rescan loop on explicit code scope until no evidence-backed DDD/cohesion fixes remain."
 metadata:
   author: adonis
-  version: "1.9.0"
+  version: "1.10.0"
 disable-model-invocation: true
 ---
 
@@ -15,9 +15,13 @@ disable-model-invocation: true
 
 扫描器几乎总会再吐出候选项。价值是**候选准入 + 固定顺序 + 独立会话复核 + 明确终态**。`0` 个架构深化候选有效；不要为了报告“有内容”而制造重构。
 
+时间大头通常不在循环本身，而在循环外：看完扫描报告“全部做”、同一类候选跨次调用被重新发现、没变的代码再扫一遍。所以本 Loop 用跨调用台账记住已决候选，范围没变就直接返回，只做准入通过的 Fix。
+
 ## Fast Path
 
 - **不是本 Loop**：只读诊断 / 只要报告；一次性 review 或 review-fix-re-review（无同范围复扫）；完整 plan/spec 定稿。停止，不要开始 scan-fix。
+- **借本 Loop 做别的事**：删减或合并测试、按清单批量改名、找 bug。五项准入是为架构候选设计的，套在这些任务上只会多跑扫描和 consult。说明原因并改走对应路径（测试精简当普通任务，写清单和计数门禁；找 bug 走代码审查），不开始 scan-fix。
+- **范围没变**：本 Skill 目录下 `scripts/scope-state.sh <范围>` 的 digest 与台账里某次 `NO_ACTIONABLE_FINDINGS` 的 digest 相同，且没有 Goal 关系 → 直接返回上次结论和已触发的 Backlog，不扫描（`references/ledger.md`）。
 - **范围明确且依赖可解析**：写下 `Hardening Contract`，跑 scanner Explore + HTML 报告（report-only），按五项准入分类。只有用户明确要求 Goal、已有可核对的 Goal/parent contract，或要复用 review verdict 时，才加载 `references/ownership-and-evidence.md`。
 - **用户给了可解析的范围定位信息**：先用附件、引用内容与只读 Git 信号解析成具体文件集合；唯一且非空就继续，不要求用户把已有信息重写成 hash 或路径。
 - **范围确实缺失或解析不唯一**：说明尝试过什么及具体歧义，只问一个最小消歧问题并停止。不要加载 references，不要默认全仓库。
@@ -73,7 +77,7 @@ disable-model-invocation: true
 5. 检查 `.review-handoff/**` 与 `$GIT_COMMON_DIR/info/exclude` 协议写；用户禁止且当前需要写 → `HUMAN_GATE`。
 6. 冻结调用时的代码范围。协议产物不混入 scanner scope。每次 scanner pass 前选定本轮 `scanEvidence`（初扫 E1；Fix 后用已确认的 review identity 作复扫 E2）。细节 → `references/ownership-and-evidence.md`。
 7. 若有 native Goal 状态、调用方 parent contract 或用户明确 Goal 请求，只读核对关系：`none` / `exact-same-goal` / `broader-compatible` / `conflicting/unclear`。证据可来自 native getter **或**调用方可核对的 parent contract；本步不创建 Goal。没有这些信号就记录 `Goal: not-created` 并继续。`conflicting/unclear` 服从 `goal-gate` 的 `defer`，扫描前 `HUMAN_GATE`。
-8. 记录 `Hardening Contract` 和空 `Candidate Ledger`；保留用户已有改动。
+8. 记录 `Hardening Contract`；跑本 Skill 目录下的 `scripts/scope-state.sh <冻结范围>` 取台账路径与范围 digest，读跨调用台账，把已有候选行带入本次 `Candidate Ledger`（不是从空开始）。digest 与某次 `NO_ACTIONABLE_FINDINGS` 相同且 Goal 关系为 `none` → 按 Fast Path 直接返回。写不进状态目录（沙箱）时按 `references/ledger.md` 降级。格式与读写时机 → `references/ledger.md`。保留用户已有改动。
 9. 列出经验目录 `${AGENT_LESSONS_DIR:-$HOME/.local/state/agent-lessons}/architecture-hardening-loop/`，只读 cue 与本范围形态相符的条目，作为 scanner 的提示传入。经验不是证据：不能替代五项准入，与当前代码冲突时以代码为准。
 
 步骤 6–8 互不依赖，可与依赖解析并行准备；全部完成后再启动首次扫描。
@@ -90,8 +94,9 @@ consult 和复审用同一套 Reviewer 选择，按 `agentic-review-handoff` 的
 
 ```text
 明确范围
-  → 扫描候选项（仅扫描+报告）
-  → Candidate Ledger 去重
+  → 读跨调用台账；范围 digest 未变且上次 NO_ACTIONABLE → 直接返回
+  → 扫描候选项（仅扫描+报告；或复用本会话刚生成的同范围报告）
+  → Candidate Ledger 去重（跨范围按 fingerprint）→ 追加台账
   → Architecture Fix / Local Fix / Backlog / Reject
   → 零 Fix？→ Reviewer consult 复核终态 → NO_ACTIONABLE_FINDINGS
   → 有 Fix → Reviewer 事前 consult
@@ -107,6 +112,8 @@ consult 和复审用同一套 Reviewer 选择，按 `agentic-review-handoff` 的
 调用已解析的 `improve-codebase-architecture`，或按上述父会话执行路径完整读取后执行，**只做探索 + 候选 HTML 报告**：
 
 - 把用户范围直接传给扫描器；禁止走“按 Git 热点推断范围”的默认分支。
+- 同时传两样已知信息：台账里的已决 fingerprint（“已决，只在有新证据时再报”），以及仓库实际的 ADR 目录（`find . -path ./node_modules -prune -o -type d -name adr -print`）。scanner 默认只看 `docs/adr/`，ADR 放在别处的仓库会被它漏读。
+- **复用刚生成的报告**：本会话里已经为同一范围跑过 standalone `improve-codebase-architecture`，且报告生成后范围内没有任何编辑或 Git 变更，直接把那份报告当首轮扫描结果，不再扫一次。首轮 `scanEvidence`（E1）照常记录。
 - 宿主为 Antigravity（`agy`）时，`improve-codebase-architecture` 所需的独立只读 exploration worker 通过 `invoke_subagent(TypeName="research", ...)`（只读沙箱）或 `run_workflow` 运行，以免在只读探索阶段改动工作区或主会话上下文。
 - 首轮允许写临时 HTML 报告；复扫只需要结构化候选清单（标题、证据、拟议 Seam），不要求重新渲染 HTML 或 Mermaid。嵌套调用无法跳过渲染时接受其输出，但不为此增加轮次或等待。
 - **停在报告之后**：report-only 阶段；抑制 standalone 的候选选择问题，不进入 `grilling` 或领域文档。后续判断由本 Skill 负责。
@@ -142,15 +149,19 @@ consult 和复审用同一套 Reviewer 选择，按 `agentic-review-handoff` 的
 
 #### Candidate Ledger
 
-每次 scanner pass 后先与 ledger 对账：
+每次 scanner pass 后先与 ledger 对账，对账后**立即**把新增或改变处置的候选追加进跨调用台账（不等完成报告：很多次调用走不到报告就被打断或耗尽额度）：
 
-- `Fingerprint` = 失败不变量或传播成本 + 领域 owner + 拟议 Seam/最小修正；不用 scanner 标题或措辞。
+- `Fingerprint` = 失败不变量或传播成本 + 领域 owner + 拟议 Seam/最小修正；不用 scanner 标题或措辞。fingerprint 跨范围匹配：别的范围记过的 Backlog/Reject 在本范围被扫出，仍是同一候选。
 - 记录 `First seen`、`Disposition`、证据/反证、`Reconsider when`、最后核验轮次。
 - 改名/换类比/换文件切入点但 fingerprint 相同 = 同一候选；无新证据不重开，也不产生新实施轮次。
 - `Backlog` 只在 `Reconsider when` 触发后重开；`Reject` 只在反证失效、ADR 修订或出现新的当前伤害后重开。
 - 已实施 `Fix` 的预期内部细节先判断是否同一根因；不要把“修一层后看见下一层”自动当成新架构问题。
 
 不要因报告更长、Reviewer 更强势或同一建议重复就抬高优先级。单实现却强加接口、为“未来多租户/多存储”加总线、纯六边形洁癖——默认 `Reject`/`Backlog`，除非有可复现当前伤害。同一轮只处理一个最小内聚批次。
+
+#### 用户说“全部做”
+
+用户看完报告说“全部做一下”“都修了”，意思是“把值得做的做完，别让我一条条选”，不是取消准入。照常分类，只实施 `Fix`，开工前用一两句回显：几个 Fix、预计几轮、几个 Backlog 以及它们的触发条件。不为此停下等确认。Backlog 不做不是偷懒：没人要改的代码深化了也收不回成本，而在下一次需求前抢先拆，常常会冒出新的候选。只有用户在看到触发条件后**点名**某几条 Backlog 仍要做，才按 `user-override` 做这几条（`references/ledger.md`）。要一次清完存量，就另开带清单和轮次预算的任务，不在本 Loop 里做。
 
 ### 3. 分支：零 Fix vs 有 Fix
 
@@ -177,6 +188,8 @@ Goal ownership + evidence freshness → `references/ownership-and-evidence.md`�
 
 只实施已确认的 `Fix`：每行追溯到本轮某个 `Fix`；`Architecture Fix` 才可动 Module/Interface/Seam，`Local Fix` 留在现有 Implementation；不添加当前问题不需要的扩展点或框架。行为变化补回归测试；纯结构变化用现有或最小测试证明公共行为不变。先针对性验证，再按影响面跑相关测试 / typecheck / build。命令未执行 → `UNVERIFIED`。
 
+**同类第二次修就补检查**：台账里已有一条同类 `Fixed`（同一种知识分叉，比如两处手抄同一规则；或同一种 Seam 泄漏，比如某层直接 import 另一层内部），这次修的时候顺手加一条能机械检查的结构测试或 lint 规则，放进仓库已有的测试或 lint 配置。之后同类问题由检查直接拦住，不必靠下一次扫描发现。检查路径写进台账的 `check:` 字段。只加文件、不新建 CI job；要改团队共用 CI 先问用户。只在仓库已有的测试或 lint 框架里、几十行内能写成机械检查时才加，否则在台账写 `check: none` 并说明原因，不为此扩大本轮改动。第一次修不加：只出现过一次的形状还不够格成为规则。
+
 ### 7. Reviewer 复审修改
 
 调用 `agentic-review-handoff` 的自动 `run`，Reviewer 与第 4 步同一套选择（`--host`，或用户点名的 `--reviewer`），不另问用户：
@@ -194,7 +207,7 @@ Goal ownership + evidence freshness → `references/ownership-and-evidence.md`�
 
 ### 8. 原范围重新扫描
 
-对**完全相同**的范围再扫。复审与复扫都只读同一份已冻结代码，可以并行启动；复审之后若又改了代码，这次复扫作废，必须重扫。先按 fingerprint 对账；只有新 fingerprint 或已满足 `Reconsider when` 的候选才重新过门槛。有 `Fix` → consult → 下一轮。无 `Fix` → 终态 consult，或按“零 Fix”分支以 `duplicate-only` 复用 verdict；仍无门槛内 `Fix` → `NO_ACTIONABLE_FINDINGS`，停止，不再追加确认性扫描。`Backlog`/`Reject` 可留在报告里，不是失败。
+对**完全相同**的范围再扫。等复审到 `PASS` / `NO_FINDINGS` 后再复扫，不并行：复扫的 `scanEvidence`（E2）只能取自复审返回的 evidence，并行时还没有它；复审若要求再改代码，并行的那次复扫也白跑。先按 fingerprint 对账；只有新 fingerprint 或已满足 `Reconsider when` 的候选才重新过门槛。有 `Fix` → consult → 下一轮。无 `Fix` → 终态 consult，或按“零 Fix”分支以 `duplicate-only` 复用 verdict；仍无门槛内 `Fix` → `NO_ACTIONABLE_FINDINGS`，停止，不再追加确认性扫描。`Backlog`/`Reject` 可留在报告里，不是失败。
 
 ## 循环预算与 Human Gate
 
@@ -226,8 +239,14 @@ Goal ownership + evidence freshness → `references/ownership-and-evidence.md`�
 | 未跑命令却写通过             | `UNVERIFIED`                                               |
 | 报告还有建议就继续轮         | 无 `Fix` 即终态；不必清零报告                              |
 | zero-Fix 后再扫一轮求安心    | consult + evidence 新鲜即停止                              |
+| 别的范围记过的候选又被扫出   | 按 fingerprint 查跨调用台账，算重复，不新开轮次            |
+| 范围没变又从头扫             | digest 与上次 `NO_ACTIONABLE_FINDINGS` 相同就直接返回      |
+| “全部做”就把 Backlog 一起做  | 只做 Fix；Backlog 等触发条件，或用户点名后 `user-override` |
+| 用本 Loop 删测试或找 bug     | Fast Path 拦下，改走普通任务或代码审查                     |
 
 ## 完成报告
+
+每次调用都输出下面的结果块，包括被打断、`HUMAN_GATE` 或额度耗尽的情况：只有结果块能让用户一眼看出这次是做完了还是停在半路。写块之前先往台账追加 `RUN` 行。
 
 报告前最多写一条新经验到上述目录，每条一个 `<slug>.md`，三项缺一不写：
 
@@ -245,10 +264,11 @@ Architecture Hardening Result
 - Result: NO_ACTIONABLE_FINDINGS | HUMAN_GATE | MISSING_DEPENDENCIES | UNVERIFIED
 - Architecture Fixed: <深化的 Module / Interface / Seam 与验证，或 none>
 - Local Fixed: <留在现有 Implementation 的正确性修复与验证，或 none>
-- Backlog: <真实但当前不处理的问题及理由，或 none>
+- Backlog: <条数 + 每条的触发条件；写明“未触发，不算没做完”；或 none>
 - Rejected: <无证据或过度设计项及理由，或 none>
 - Candidate Ledger: <fingerprint、disposition、reconsider trigger>
-- Stop reason: <zero-fix-first-pass（首轮零 Fix，终态 consult 后停）| post-fix-rescan-zero（复扫有新 fingerprint 但全部非 Fix，终态 consult 后停）| duplicate-only（复扫无新 fingerprint，复用 verdict）| human-gate | missing-dependencies | evidence-drift>
+- Durable ledger: <台账路径；带入几条已决候选、本次追加几条、按已决跳过几条重复>
+- Stop reason: <unchanged-scope（digest 与上次 NO_ACTIONABLE 相同，未扫描）| zero-fix-first-pass（首轮零 Fix，终态 consult 后停）| post-fix-rescan-zero（复扫有新 fingerprint 但全部非 Fix，终态 consult 后停）| duplicate-only（复扫无新 fingerprint，复用 verdict）| human-gate | missing-dependencies | evidence-drift>
 - Reviewer evidence: <实际用的 Reviewer 与每次超时换人（`fallbacks`）；consult；若实施过 Fix：最终 review verdict、packet 与 lifecycle，若有 Decision Closure 则记录用户命令；零 Fix：review not-run + 终态 consult，或 duplicate-only 复用的 verdict>
 - Evidence id: <baseSha + pathFilter + digest；另列 coveredPaths 与 sourceRound>
 - Verification: <实际命令与结果，或 UNVERIFIED>
