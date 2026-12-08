@@ -1,7 +1,7 @@
 import { OG_SIZE, renderOgCard } from "@/lib/og-card";
 import { SUPPORTED_LOCALES } from "@/i18n/config";
 
-export const alt = "Nika Skills: teach your coding agent how to finish the job";
+export const alt = "adonis-skills: coding agent skills I use every day";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
@@ -11,8 +11,8 @@ export function generateStaticParams() {
 
 export default async function Image() {
   return renderOgCard({
-    title: "Teach your coding agent how to finish the job.",
+    title: "Coding agent skills I use every day",
     description:
-      "Install battle-tested skills into Claude\u00A0Code, Codex, Cursor, or Hermes\u00A0Agent.",
+      "Skills and hook plugins for Claude\u00A0Code, Codex, Cursor, Antigravity, and Hermes\u00A0Agent.",
   });
 }

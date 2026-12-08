@@ -15,66 +15,76 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #. placeholder {0}: selectedSlugs.length
-#: ../src/components/skill-install-tray.tsx:68
+#: ../src/components/skill-install-tray.tsx:163
 msgid "installTray.count"
 msgstr "{0, plural, other {已选 # 个技能}}"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-install-tray.tsx:223
+#: ../src/components/skill-install-tray.tsx:393
 msgid "installTray.askAi"
 msgstr "让 AI 帮我装"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-install-tray.tsx:55
+#: ../src/components/skill-install-tray.tsx:117
 msgid "installTray.aria"
 msgstr "批量安装栏"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-install-tray.tsx:181
+#: ../src/components/skill-install-tray.tsx:269
 msgid "installTray.clear"
 msgstr "清空"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-install-tray.tsx:144
-#: ../src/components/skill-install-tray.tsx:280
+#: ../src/components/skill-install-tray.tsx:225
+#: ../src/components/skill-install-tray.tsx:507
 msgid "installTray.copied"
 msgstr "已复制"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-install-tray.tsx:148
-#: ../src/components/skill-install-tray.tsx:286
+#: ../src/components/skill-install-tray.tsx:229
+#: ../src/components/skill-install-tray.tsx:515
 msgid "installTray.copyCommand"
 msgstr "复制命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-install-tray.tsx:284
+#: ../src/components/skill-install-tray.tsx:511
 msgid "installTray.copyPrompt"
 msgstr "复制提示词"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: selectedSlugs.length
-#: ../src/components/skill-install-tray.tsx:105
-#: ../src/components/skill-install-tray.tsx:246
+#: ../src/components/skill-install-tray.tsx:188
+#: ../src/components/skill-install-tray.tsx:464
 msgid "installTray.promptPreview"
 msgstr "复制适用于 {0} 个技能的安装提示词"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-install-tray.tsx:146
-#: ../src/components/skill-install-tray.tsx:282
+#: ../src/components/skill-install-tray.tsx:227
+#: ../src/components/skill-install-tray.tsx:509
 msgid "installTray.failed"
 msgstr "失败"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-install-tray.tsx:170
-msgid "installTray.collapse"
-msgstr "收起"
+#: ../src/components/skill-install-tray.tsx:243
+msgid "installTray.collapseAria"
+msgstr "收起批量安装栏详情"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-install-tray.tsx:85
+#: ../src/components/skill-install-tray.tsx:98
+msgid "toast.promptCopied"
+msgstr "已复制安装提示词"
+
+#. js-lingui-explicit-id
+#: ../src/components/skill-install-tray.tsx:332
 msgid "installTray.removeSkill"
 msgstr "移出 {label}"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-install-tray.tsx:172
-msgid "installTray.expand"
-msgstr "展开"
+#: ../src/components/skill-install-tray.tsx:247
+msgid "installTray.expandAria"
+msgstr "展开批量安装栏详情"
+
+#. js-lingui-explicit-id
+#: ../src/components/skill-install-tray.tsx:371
+msgid "installTray.hostAria"
+msgstr "目标宿主"

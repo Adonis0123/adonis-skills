@@ -14,6 +14,11 @@ import {
 } from "react";
 import { DEFAULT_HOST_ID, type HostId, isHostId } from "@/config/hosts";
 import type { PluginCardData } from "@/components/plugin-card";
+import {
+  DEFAULT_WORKBENCH_AGENT,
+  isWorkbenchAgentId,
+  type WorkbenchAgentId,
+} from "@/lib/skill-install";
 import type { CatalogLayout, SkillListItem } from "@/lib/skills";
 
 export interface PeekState {
@@ -27,9 +32,14 @@ export interface CatalogWorkbenchValue {
   plugins: readonly PluginCardData[];
   host: HostId;
   setHost: (host: HostId) => void;
+  agent: WorkbenchAgentId;
+  setAgent: (agent: WorkbenchAgentId) => void;
+  safetyHooksMode: boolean;
+  setSafetyHooksMode: (value: boolean) => void;
   globalInstall: boolean;
   setGlobalInstall: (value: boolean) => void;
   selectedSlugs: string[];
+  setSelectedSlugs: (slugs: readonly string[]) => void;
   isSelected: (slug: string) => boolean;
   toggleSkill: (slug: string) => void;
   addSkill: (slug: string) => void;
@@ -39,6 +49,9 @@ export interface CatalogWorkbenchValue {
   openPalette: () => void;
   closePalette: () => void;
   setPaletteOpen: (open: boolean) => void;
+  trayExpanded: boolean;
+  setTrayExpanded: (expanded: boolean) => void;
+  toggleTrayExpanded: () => void;
   peekState: PeekState | null;
   openPeek: (slug: string, list?: readonly string[]) => void;
   closePeek: () => void;
@@ -54,9 +67,14 @@ const FALLBACK_WORKBENCH: CatalogWorkbenchValue = {
   plugins: [],
   host: DEFAULT_HOST_ID,
   setHost: () => {},
+  agent: DEFAULT_WORKBENCH_AGENT,
+  setAgent: () => {},
+  safetyHooksMode: false,
+  setSafetyHooksMode: () => {},
   globalInstall: false,
   setGlobalInstall: () => {},
   selectedSlugs: [],
+  setSelectedSlugs: () => {},
   isSelected: () => false,
   toggleSkill: () => {},
   addSkill: () => {},
@@ -66,6 +84,9 @@ const FALLBACK_WORKBENCH: CatalogWorkbenchValue = {
   openPalette: () => {},
   closePalette: () => {},
   setPaletteOpen: () => {},
+  trayExpanded: false,
+  setTrayExpanded: () => {},
+  toggleTrayExpanded: () => {},
   peekState: null,
   openPeek: () => {},
   closePeek: () => {},
@@ -98,6 +119,10 @@ export function CatalogWorkbenchProvider({
     "nika-skills:host",
     { defaultValue: DEFAULT_HOST_ID },
   );
+  const [storedAgent, setStoredAgent] = useLocalStorageState<WorkbenchAgentId>(
+    "adonis-skills:agent",
+    { defaultValue: DEFAULT_WORKBENCH_AGENT },
+  );
   const [storedGlobal, setStoredGlobal] = useLocalStorageState<boolean>(
     "nika-skills:global-flag",
     { defaultValue: false },
@@ -108,7 +133,9 @@ export function CatalogWorkbenchProvider({
   );
 
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [trayExpandedState, setTrayExpanded] = useState(false);
   const [peekState, setPeekState] = useState<PeekState | null>(null);
+  const [safetyHooksMode, setSafetyHooksMode] = useState(false);
 
   const validSlugs = useMemo(
     () => new Set(skills.map((skill) => skill.slug)),
@@ -121,6 +148,10 @@ export function CatalogWorkbenchProvider({
 
   const host: HostId =
     hydrated && isHostId(storedHost) ? storedHost : DEFAULT_HOST_ID;
+  const agent: WorkbenchAgentId =
+    hydrated && isWorkbenchAgentId(storedAgent)
+      ? storedAgent
+      : DEFAULT_WORKBENCH_AGENT;
   const globalInstall = hydrated ? Boolean(storedGlobal) : false;
 
   const selectedSlugs = useMemo(() => {
@@ -148,6 +179,13 @@ export function CatalogWorkbenchProvider({
     (next: HostId) => setStoredHost(next),
     [setStoredHost],
   );
+  const setAgent = useCallback(
+    (next: WorkbenchAgentId) => {
+      setStoredAgent(next);
+      setStoredHost("skills-cli");
+    },
+    [setStoredAgent, setStoredHost],
+  );
   const setGlobalInstall = useCallback(
     (next: boolean) => setStoredGlobal(next),
     [setStoredGlobal],
@@ -170,9 +208,25 @@ export function CatalogWorkbenchProvider({
     [setStoredSlugs, validSlugs],
   );
 
+  const setSelectedSlugs = useCallback(
+    (slugs: readonly string[]) => {
+      const seen = new Set<string>();
+      const unique: string[] = [];
+      for (const slug of slugs) {
+        if (!validSlugs.has(slug) || seen.has(slug)) continue;
+        seen.add(slug);
+        unique.push(slug);
+      }
+      pendingSlugsRef.current = unique;
+      setStoredSlugs(unique);
+    },
+    [setStoredSlugs, validSlugs],
+  );
+
   const toggleSkill = useCallback(
     (slug: string) => {
       if (!validSlugs.has(slug)) return;
+      setSafetyHooksMode(false);
       commitSlugs((list) =>
         list.includes(slug)
           ? list.filter((item) => item !== slug)
@@ -185,6 +239,7 @@ export function CatalogWorkbenchProvider({
   const addSkill = useCallback(
     (slug: string) => {
       if (!validSlugs.has(slug)) return;
+      setSafetyHooksMode(false);
       commitSlugs((list) => (list.includes(slug) ? list : [...list, slug]));
     },
     [commitSlugs, validSlugs],
@@ -192,14 +247,22 @@ export function CatalogWorkbenchProvider({
 
   const removeSkill = useCallback(
     (slug: string) => {
+      setSafetyHooksMode(false);
       commitSlugs((list) => list.filter((item) => item !== slug));
     },
     [commitSlugs],
   );
 
   const clearSkills = useCallback(() => {
+    setSafetyHooksMode(false);
+    setTrayExpanded(false);
     commitSlugs(() => []);
   }, [commitSlugs]);
+
+  const trayExpanded = selectedSlugs.length > 0 && trayExpandedState;
+  const toggleTrayExpanded = useCallback(() => {
+    setTrayExpanded((prev) => !prev);
+  }, []);
 
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
@@ -223,8 +286,8 @@ export function CatalogWorkbenchProvider({
       if (!current || current.list.length <= 1) return current;
       const index = current.list.indexOf(current.slug);
       if (index === -1) return current;
-      const nextIndex =
-        (index + delta + current.list.length) % current.list.length;
+      const nextIndex = index + delta;
+      if (nextIndex < 0 || nextIndex >= current.list.length) return current;
       return { ...current, slug: current.list[nextIndex] };
     });
   }, []);
@@ -236,9 +299,14 @@ export function CatalogWorkbenchProvider({
       plugins,
       host,
       setHost,
+      agent,
+      setAgent,
+      safetyHooksMode,
+      setSafetyHooksMode,
       globalInstall,
       setGlobalInstall,
       selectedSlugs,
+      setSelectedSlugs,
       isSelected,
       toggleSkill,
       addSkill,
@@ -248,6 +316,9 @@ export function CatalogWorkbenchProvider({
       openPalette,
       closePalette,
       setPaletteOpen,
+      trayExpanded,
+      setTrayExpanded,
+      toggleTrayExpanded,
       peekState,
       openPeek,
       closePeek,
@@ -259,9 +330,13 @@ export function CatalogWorkbenchProvider({
       plugins,
       host,
       setHost,
+      agent,
+      setAgent,
+      safetyHooksMode,
       globalInstall,
       setGlobalInstall,
       selectedSlugs,
+      setSelectedSlugs,
       isSelected,
       toggleSkill,
       addSkill,
@@ -270,6 +345,8 @@ export function CatalogWorkbenchProvider({
       paletteOpen,
       openPalette,
       closePalette,
+      trayExpanded,
+      toggleTrayExpanded,
       peekState,
       openPeek,
       closePeek,

@@ -14,16 +14,16 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/layout.tsx:60
+#: ../../src/app/%5Blang%5D/layout.tsx:61
 msgid "layout.meta.title.template"
-msgstr "%s | Nika Skills"
+msgstr "%s | adonis-skills"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/layout.tsx:47
-msgid "layout.meta.description"
-msgstr "涵盖拆活并行、独立代码复审、整洁 Git 提交与 MCP 工具连接的实战编码 agent 技能库，适用于 Claude Code、Codex、Cursor 和 Hermes Agent。"
-
-#. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/layout.tsx:56
+#: ../../src/app/%5Blang%5D/layout.tsx:57
 msgid "layout.meta.title.default"
-msgstr "Nika Skills"
+msgstr "adonis-skills"
+
+#. js-lingui-explicit-id
+#: ../../src/app/%5Blang%5D/layout.tsx:48
+msgid "layout.meta.description"
+msgstr "我自己日常在 Claude Code、Codex、Cursor、Antigravity 和 Hermes Agent 里用的技能与 Hook 插件，用来派活、复审代码、管 Git 和接 MCP。"

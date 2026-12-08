@@ -19,7 +19,6 @@ import { renderSectionContent, withHeadingIds } from "@/lib/skill-markdown";
 import {
   getAllSkills,
   getCatalogGroup,
-  getCatalogLayout,
   getFeaturedEntry,
   getSkillBySlug,
   getSkillDetailBySlug,
@@ -116,9 +115,6 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
 
   const displayName = catalog.displayName[locale];
   const group = getCatalogGroup(catalog.group);
-  const groupNumber =
-    getCatalogLayout().groups.findIndex((item) => item.id === catalog.group) +
-    1;
   const featured = getFeaturedEntry(skill.slug);
   const relatedSkills = group
     ? getAllSkills()
@@ -134,9 +130,9 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
       className="site-page-shell site-frame site-frame--detail w-full"
     >
       <ReadingProgressBar />
-      <div className="mb-4 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+      <div className="mb-2.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
         <LocaleLink
-          href="/"
+          href="/skills"
           className="clay-focus-ring inline-flex items-center gap-1 rounded-[4px] px-1 py-0.5 font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <span className="icon-[lucide--arrow-left] size-3.5" aria-hidden />
@@ -155,9 +151,6 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
                 className={`${getScenarioGroupIcon(group.id)} size-3.5 shrink-0`}
                 aria-hidden
               />
-              <span className="type-mono text-[12px]">
-                {String(groupNumber).padStart(2, "0")}
-              </span>
               <span className="truncate">{group.title[locale]}</span>
             </LocaleLink>
           </>
@@ -168,8 +161,8 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
         Desktop: crisp 65-75ch reading column on the left + 300px sticky install & TOC rail on the right.
         No outer cards wrapping Markdown or inner code blocks (zero box-in-box).
       */}
-      <div className="grid min-w-0 gap-y-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-8 xl:gap-x-10">
-        <header className="min-w-0 lg:col-start-1 lg:row-start-1">
+      <div className="grid min-w-0 gap-y-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-x-8 xl:gap-x-10">
+        <header className="detail-enter min-w-0 lg:col-start-1 lg:row-start-1">
           <div className="min-w-0">
             <h1 className="type-display [word-break:keep-all] text-balance">
               {displayName}
@@ -181,7 +174,7 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
             {summary}
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
+          <div className="mt-4 flex flex-col gap-3">
             {(featured || catalog.tags.length > 0) && (
               <ul className="flex flex-wrap gap-1.5">
                 {featured && (
@@ -205,46 +198,56 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
                 ))}
               </ul>
             )}
-            {skill.metadata?.version && (
-              <span className="inline-flex items-center gap-1.5">
-                <span className="icon-[lucide--tag] size-3.5" aria-hidden />
-                <Trans id="skillDetail.version">
-                  Version {skill.metadata.version}
-                </Trans>
-              </span>
-            )}
-            {skill.updatedAt && (
-              <span className="inline-flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted-foreground">
+              {skill.metadata?.version && (
+                <span>
+                  <Trans id="skillDetail.version">
+                    Version {skill.metadata.version}
+                  </Trans>
+                </span>
+              )}
+              {skill.metadata?.version && skill.updatedAt && (
+                <span aria-hidden className="text-border-strong">
+                  ·
+                </span>
+              )}
+              {skill.updatedAt && (
+                <span>
+                  <Trans id="skillDetail.updatedAt">
+                    Updated{" "}
+                    <time dateTime={skill.updatedAt}>
+                      {formatUpdatedAt(skill.updatedAt, lang)}
+                    </time>
+                  </Trans>
+                </span>
+              )}
+              {(skill.metadata?.version || skill.updatedAt) && (
+                <span aria-hidden className="text-border-strong">
+                  ·
+                </span>
+              )}
+              <a
+                href={sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="clay-focus-ring inline-flex items-center gap-1 rounded-[4px] font-medium text-link underline-offset-4 hover:underline"
+              >
+                <Trans id="skillDetail.source">View source on GitHub</Trans>
                 <span
-                  className="icon-[lucide--calendar] size-3.5"
+                  className="icon-[lucide--arrow-up-right] size-3.5"
                   aria-hidden
                 />
-                <Trans id="skillDetail.updatedAt">
-                  Updated{" "}
-                  <time dateTime={skill.updatedAt}>
-                    {formatUpdatedAt(skill.updatedAt, lang)}
-                  </time>
-                </Trans>
-              </span>
-            )}
-            <a
-              href={sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="clay-focus-ring inline-flex items-center gap-1.5 rounded-[4px] font-medium text-link underline-offset-4 hover:underline"
-            >
-              <span className="icon-[lucide--github] size-3.5" aria-hidden />
-              <Trans id="skillDetail.source">View source on GitHub</Trans>
-            </a>
+              </a>
+            </div>
           </div>
         </header>
 
         <aside
           aria-labelledby="install"
-          className="detail-enter min-w-0 [--detail-enter-delay:40ms] lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          className="detail-enter min-w-0 [--detail-enter-delay:40ms] lg:sticky lg:top-[72px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
         >
-          <div className="grid gap-5 lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:flex-col">
-            <section className="detail-install shrink-0 rounded-[10px] border border-border bg-card p-4">
+          <div className="flex flex-col gap-3 lg:max-h-[calc(100dvh-88px)] lg:overflow-hidden">
+            <section className="detail-install shrink-0 rounded-[20px] border border-border bg-card p-5 [box-shadow:var(--glass-panel-shadow)]">
               <h2 id="install" className="type-h3 mb-3 scroll-mt-20">
                 <Trans id="skillDetail.install.title">Install</Trans>
               </h2>
@@ -258,6 +261,7 @@ export default async function SkillDetailPage({ params }: SkillPageProps) {
                   <Trans id="skillDetail.toc.backToTop">Back to top</Trans>
                 }
                 entries={toc}
+                className="min-h-0 flex-1"
               />
             )}
           </div>

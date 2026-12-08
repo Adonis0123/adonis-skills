@@ -23,6 +23,7 @@ export function isExcluded(relPath) {
   if (p === "styles/brand-tokens.css" || p === "styles/theme-roles.css")
     return true;
   if (p.startsWith("styles/brand/")) return true;
+  if (p.startsWith("components/liquid-glass/")) return true;
   if (p === "lib/og-card.tsx") return true;
   if (/(^|\/)(locales|generated)\//.test(p)) return true;
   if (/\.test\.[^/]+$/.test(p)) return true;
@@ -101,6 +102,18 @@ const FUNC_RE = /(?<![\w-])(rgba?|hsla?)\(/g;
 const COLOR_MIX_RE = /color-mix\(/g;
 const SHADOW_MIX_RE =
   /^in [a-z]+,\s*var\(--(?:shadow-tint|highlight-tint)\)\s*\d+(?:\.\d+)?%,\s*transparent$/;
+const BOTTOM_HIGHLIGHT_RE = /\b0(?:px)?\s+1px\s+0(?:px)?\b/g;
+const HEAVY_TW_WEIGHT_RE = /(?<![\w-])font-(?:bold|extrabold|black)(?![\w-])/g;
+const HEAVY_CSS_WEIGHT_RE =
+  /\bfont-weight\s*:\s*(?:700|800|900|bold|bolder)\b/gi;
+const TRANSITION_ALL_TW_RE = /(?<![\w-])transition-all(?![\w-])/g;
+const TRANSITION_ALL_CSS_RE = /\btransition\s*:\s*all\b/gi;
+const LEGACY_RUBBER_HOSE_RE =
+  /(?:getIllustrationSrc\b|\/brand\/illustrations\/|kiki-plate|kiki-mark|#ink-wobble|@fontsource\/(?:kalam|ma-shan-zheng))/g;
+const BUTTON_OPEN_RE =
+  /<button\b((?:[^>"']|"[^"]*"|'[^']*'|=>)*?)>([\s\S]*?)<\/button>/g;
+const RESPONSIVE_HIDE_RE = /\bmax-(?:sm|md|lg):hidden\b/;
+const ACCESSIBLE_NAME_RE = /\b(?:aria-label|aria-labelledby)=|\bsr-only\b/;
 
 function roleHint(utility) {
   const prefix = utility.replace(/-(?:[a-z][\w-]*|\[.*\]|\(.*\))$/, "");
@@ -226,6 +239,77 @@ export function checkContent(relPath, rawContent) {
       `Tailwind 调色板颜色 ${m[0]}`,
       "换成语义角色类：bg-card / bg-muted / text-foreground / text-muted-foreground / border-border / text-destructive",
     );
+  }
+
+  for (const m of content.matchAll(BOTTOM_HIGHLIGHT_RE)) {
+    add(
+      m.index,
+      `底部硬边高光阴影 ${m[0]}`,
+      "移除 `0 1px 0` 底部高光阴影；扁平卡片只用 `1px solid var(--border)`，浮层只用 `--shadow-floating`",
+    );
+  }
+
+  for (const m of content.matchAll(HEAVY_TW_WEIGHT_RE)) {
+    add(
+      m.index,
+      `超限字重类 ${m[0]}`,
+      "Precision 目录字重封顶 600；改用 `font-semibold` 或 `font-medium`",
+    );
+  }
+
+  if (isCss) {
+    for (const m of content.matchAll(HEAVY_CSS_WEIGHT_RE)) {
+      add(
+        m.index,
+        `超限 CSS 字重 ${m[0]}`,
+        "将 `font-weight` 降到 `600` 或以下",
+      );
+    }
+    for (const m of content.matchAll(TRANSITION_ALL_CSS_RE)) {
+      add(
+        m.index,
+        `禁用 CSS ${m[0]}`,
+        "明确列出 `transition-property`（例如 `colors, opacity, border-color`），时长控制在 120–200ms",
+      );
+    }
+  }
+
+  for (const m of content.matchAll(TRANSITION_ALL_TW_RE)) {
+    add(
+      m.index,
+      `禁用过渡类 ${m[0]}`,
+      "改用精确过渡类（如 `transition-colors` / `transition-opacity`），禁止 `transition-all`",
+    );
+  }
+
+  if (
+    p.startsWith("app/") ||
+    p.startsWith("components/") ||
+    p.startsWith("styles/")
+  ) {
+    for (const m of content.matchAll(LEGACY_RUBBER_HOSE_RE)) {
+      add(
+        m.index,
+        `遗留卡通或手绘资源引用 ${m[0]}`,
+        "移除旧版卡通插画与手绘字体，改用 `SiteBrand` 几何标识和 `src/config/group-icons.ts` Lucide 图标",
+      );
+    }
+  }
+
+  if (p.endsWith(".tsx")) {
+    for (const m of content.matchAll(BUTTON_OPEN_RE)) {
+      const attrsAndBody = m[0];
+      if (
+        RESPONSIVE_HIDE_RE.test(m[2]) &&
+        !ACCESSIBLE_NAME_RE.test(attrsAndBody)
+      ) {
+        add(
+          m.index,
+          "窄屏隐藏文字的 <button> 缺少无障碍名称",
+          "在 <button> 上补充 `aria-label`（或改为 `max-sm:sr-only`），避免窄屏只剩图标时屏幕阅读器无标签",
+        );
+      }
+    }
   }
 
   return violations.sort((a, b) => a.line - b.line);

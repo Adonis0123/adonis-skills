@@ -178,7 +178,7 @@ export function effectLine(text: string): string {
     return sentence.charAt(0).toUpperCase() + sentence.slice(1);
   }
   return firstSentence(
-    trimmed.replace(/^一个[^。，]*?hook 插件[。，]\s*/i, ""),
+    trimmed.replace(/^一个[^。]*?hook 插件(?:[，,][^。]*?接入)?[。，]\s*/i, ""),
   );
 }
 

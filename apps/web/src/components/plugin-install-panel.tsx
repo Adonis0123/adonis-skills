@@ -1,9 +1,12 @@
 "use client";
 
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Fragment, type ReactNode } from "react";
+import { AnimatePresence, m } from "motion/react";
+import { Fragment, type ReactNode, useId, useState } from "react";
 import { CommandBlock, CopyTextBlock } from "@/components/command-block";
 import { InstallTabs, type InstallTab } from "@/components/host-install-tabs";
+import { easings } from "@/components/motion/tokens";
+import { cx } from "@/components/ui/utils";
 import { resolveLocaleValue } from "@/i18n/config";
 import {
   MIN_CLAUDE_CODE_VERSION,
@@ -57,7 +60,7 @@ function ManageRow({
   );
 }
 
-/** Disable / uninstall / update rows, folded: needed later, so they never outweigh the install command. */
+/** Disable / uninstall / update rows, folded with controlled smooth 0fr<->1fr accordion motion. */
 function ManageDisclosure({
   summary,
   children,
@@ -65,17 +68,38 @@ function ManageDisclosure({
   summary: ReactNode;
   children: ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+
   return (
-    <details className="group/manage mt-4 border-t border-border pt-3">
-      <summary className="clay-focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-[6px] py-1.5 text-[13px] font-medium text-foreground transition-colors hover:text-link [&::-webkit-details-marker]:hidden">
+    <div className="mt-4 border-t border-border pt-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((prev) => !prev)}
+        className="clay-focus-ring flex w-full cursor-pointer items-center justify-between gap-3 rounded-[6px] py-1.5 text-left text-[13px] font-medium text-foreground transition-colors hover:text-link"
+      >
         <span>{summary}</span>
         <span
-          className="icon-[lucide--chevron-down] size-4 text-muted-foreground transition-transform duration-150 ease-out group-open/manage:rotate-180"
+          className={cx(
+            "icon-[lucide--chevron-down] size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            open && "rotate-180",
+          )}
           aria-hidden
         />
-      </summary>
-      <div className="grid gap-3 pt-2.5">{children}</div>
-    </details>
+      </button>
+      <div
+        id={panelId}
+        data-open={open ? "true" : "false"}
+        aria-hidden={!open}
+        className="smooth-accordion-grid"
+      >
+        <div className="smooth-accordion-inner">
+          <div className="grid gap-3 pt-2.5">{children}</div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -314,7 +338,25 @@ export function PluginInstallPanel({
       })}
       className={className}
     >
-      {renderPanel}
+      {(tab) => (
+        <AnimatePresence mode="wait" initial={false}>
+          <m.div
+            key={`${tab}:${plugins.length === 0 ? "empty" : "filled"}`}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              transition: { duration: 0.16, ease: easings.softOut },
+            }}
+            exit={{
+              opacity: 0,
+              transition: { duration: 0.1, ease: easings.exit },
+            }}
+          >
+            {renderPanel(tab)}
+          </m.div>
+        </AnimatePresence>
+      )}
     </InstallTabs>
   );
 }

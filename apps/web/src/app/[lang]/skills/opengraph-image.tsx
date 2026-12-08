@@ -2,7 +2,7 @@ import { OG_SIZE, renderOgCard } from "@/lib/og-card";
 import { SUPPORTED_LOCALES } from "@/i18n/config";
 import { getAllSkills } from "@/lib/skills";
 
-export const alt = "Nika Skills: every skill, searchable by scenario and tag";
+export const alt = "adonis-skills: searchable catalog of coding agent skills";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
@@ -14,6 +14,6 @@ export default async function Image() {
   return renderOgCard({
     title: `All ${getAllSkills().length} skills`,
     description:
-      "Search by scenario and tag, then install into Claude Code, Codex, Cursor, or Hermes Agent.",
+      "Filter by scenario and tag, then install into Claude\u00A0Code, Codex, Cursor, Antigravity, or Hermes\u00A0Agent.",
   });
 }

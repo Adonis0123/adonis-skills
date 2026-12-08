@@ -14,41 +14,26 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-card.tsx:64
-#~ msgid "skillCard.copy.aria"
-#~ msgstr "Copy install command for {skillName}"
-
-#. js-lingui-explicit-id
-#: ../src/components/skill-card.tsx:133
+#: ../src/components/skill-card.tsx:123
 msgid "skillCard.copy.ariaLabel"
 msgstr "Copy install command for {displayName}"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-card.tsx:49
+#: ../src/components/skill-card.tsx:63
 msgid "skillCard.featured"
 msgstr "Featured"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-card.tsx:56
+#: ../src/components/skill-card.tsx:71
 msgid "skillRow.pick.aria"
 msgstr "Include {displayName} in batch install"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-card.tsx:118
+#: ../src/components/skill-card.tsx:108
 msgid "skillRow.peek.title"
 msgstr "Quick preview"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-card.tsx:122
+#: ../src/components/skill-card.tsx:112
 msgid "skillRow.peek.aria"
 msgstr "Quick preview {displayName}"
-
-#. js-lingui-explicit-id
-#: ../src/components/skill-card.tsx:60
-msgid "skillRow.pick.title"
-msgstr "Select for batch install"
-
-#. js-lingui-explicit-id
-#: ../src/components/skill-card.tsx:103
-msgid "skillCard.tags.aria"
-msgstr "Tags"

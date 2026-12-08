@@ -24,11 +24,11 @@ msgid "notFound.cta.skills"
 msgstr "Browse all skills"
 
 #. js-lingui-explicit-id
-#: ../../src/app/%5Blang%5D/not-found.tsx:28
-msgid "notFound.description"
-msgstr "Nothing lives at this address. It may have been renamed or removed."
-
-#. js-lingui-explicit-id
 #: ../../src/app/%5Blang%5D/not-found.tsx:25
 msgid "notFound.title"
 msgstr "Page not found"
+
+#. js-lingui-explicit-id
+#: ../../src/app/%5Blang%5D/not-found.tsx:28
+msgid "notFound.description"
+msgstr "This URL does not match any page or skill in the catalog. Check the path or browse the full skill list."

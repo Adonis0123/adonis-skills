@@ -2,15 +2,65 @@ import type { SiteBrand as SiteBrandConfig } from "@/config/site-layout";
 import { cx } from "@/components/ui/utils";
 import { LocaleLink } from "@/i18n/locale-link";
 
-function BrandWordmark({ className }: { className?: string }) {
+export function BrandMark({ className }: { className?: string }) {
   return (
-    <span
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
       className={cx(
-        "leading-none font-semibold tracking-[-0.015em] text-foreground whitespace-nowrap",
+        "size-6 shrink-0 rounded-[6px] bg-primary-hover text-primary-foreground",
         className,
       )}
     >
-      Nika <span className="text-link">Skills</span>
+      <path
+        d="M5.75 7.75L10.25 12L5.75 16.25"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect
+        x="13.25"
+        y="6.625"
+        width="5.75"
+        height="5.75"
+        rx="1.4"
+        fill="currentColor"
+      />
+      <rect
+        x="12.75"
+        y="15.125"
+        width="6.25"
+        height="2.25"
+        rx="1.125"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function BrandWordmark({
+  name,
+  className,
+}: {
+  name: string;
+  className?: string;
+}) {
+  const dash = name.indexOf("-");
+  const head = dash >= 0 ? name.slice(0, dash) : name;
+  const tail = dash >= 0 ? name.slice(dash) : "";
+  return (
+    <span
+      className={cx(
+        "inline-flex items-baseline gap-0 leading-none tracking-[-0.02em] whitespace-nowrap",
+        className,
+      )}
+    >
+      <span className="font-semibold text-foreground">{head}</span>
+      {tail ? (
+        <span className="font-medium text-muted-foreground">{tail}</span>
+      ) : null}
     </span>
   );
 }
@@ -24,7 +74,7 @@ export interface SiteBrandProps {
 }
 
 export function SiteBrand({
-  brand: _brand,
+  brand,
   variant,
   subtitle,
   className,
@@ -39,16 +89,11 @@ export function SiteBrand({
         className,
       )}
     >
-      <span
-        aria-hidden
-        className="inline-grid size-6 shrink-0 place-items-center rounded-[6px] bg-primary-hover font-mono text-[11px] leading-none font-semibold text-primary-foreground"
-      >
-        NS
-      </span>
+      <BrandMark />
 
       {isHeader ? (
         <span className="min-w-0">
-          <BrandWordmark className="block text-[15px]" />
+          <BrandWordmark name={brand.name} className="block text-[15px]" />
           {subtitle ? (
             <span className="kicker mt-0.5 block text-muted-foreground">
               {subtitle}
@@ -56,7 +101,7 @@ export function SiteBrand({
           ) : null}
         </span>
       ) : (
-        <BrandWordmark className="text-[15px]" />
+        <BrandWordmark name={brand.name} className="text-[15px]" />
       )}
     </LocaleLink>
   );

@@ -21,4 +21,4 @@ msgstr "全部技能"
 #. js-lingui-explicit-id
 #: ../../../src/app/%5Blang%5D/skills/page.tsx:18
 msgid "skills.meta.description"
-msgstr "按场景和标签搜索、筛选尼卡的全部技能，再装进 Claude Code、Codex、Cursor 或 Hermes Agent。"
+msgstr "按场景与标签检索全部编码 Agent 技能，支持安装到 Claude Code、Codex、Cursor、Antigravity 与 Hermes Agent。"

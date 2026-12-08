@@ -14,27 +14,17 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:100
-#~ msgid "pluginCard.scenario"
-#~ msgstr "场景"
-
-#. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:110
-#~ msgid "pluginCard.effect"
-#~ msgstr "效果"
-
-#. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:144
+#: ../src/components/plugin-card.tsx:140
 msgid "pluginCard.details.aria"
 msgstr "查看 {name} 详情"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:131
+#: ../src/components/plugin-card.tsx:127
 msgid "pluginCard.claudeOnly"
 msgstr "仅 Claude Code"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:149
+#: ../src/components/plugin-card.tsx:145
 msgid "pluginCard.details"
 msgstr "详情"
 
@@ -44,6 +34,6 @@ msgid "pluginCard.select.aria"
 msgstr "把 {name} 加进安装命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:122
+#: ../src/components/plugin-card.tsx:118
 msgid "pluginCard.hosts.aria"
 msgstr "支持的宿主"

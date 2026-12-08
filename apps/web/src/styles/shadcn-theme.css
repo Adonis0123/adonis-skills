@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Semantic layer for Nika Skills (Precision Developer Catalog).
+ * Semantic layer for adonis-skills (Precision Developer Catalog).
  * Color roles come strictly from theme-roles.css / brand-tokens.css.
  * Shadows only appear on floating overlays (popover / modal / drawer).
  */
@@ -31,6 +31,122 @@
   --shadow-clay-inset: none;
   --shadow-clay-floating: var(--shadow-floating);
 
+  /* Pure-CSS Optical Liquid Glass tokens (light: luminous pearl white). */
+  --glass-surface: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--highlight-tint) 92%, transparent) 0%,
+    color-mix(in oklab, var(--highlight-tint) 76%, transparent) 100%
+  );
+  --glass-ring:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 95%, transparent),
+    inset 0 -1px 1px color-mix(in oklab, var(--shadow-tint) 6%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--shadow-tint) 7%, transparent),
+    0 4px 14px color-mix(in oklab, var(--shadow-tint) 6%, transparent);
+  --glass-ring-hover:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 100%, transparent),
+    inset 0 -1px 1px color-mix(in oklab, var(--shadow-tint) 8%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--shadow-tint) 14%, transparent),
+    0 8px 22px color-mix(in oklab, var(--shadow-tint) 9%, transparent);
+  --glass-tinted-ring:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 34%, transparent),
+    inset 0 -1px 1px color-mix(in oklab, var(--shadow-tint) 18%, transparent),
+    0 6px 18px color-mix(in oklab, var(--shadow-tint) 16%, transparent);
+  --glass-panel-shadow:
+    0 1px 2px color-mix(in oklab, var(--shadow-tint) 3%, transparent),
+    0 12px 32px color-mix(in oklab, var(--shadow-tint) 5%, transparent);
+  --glass-active-shadow:
+    0 1px 3px color-mix(in oklab, var(--shadow-tint) 8%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--shadow-tint) 5%, transparent);
+
+  /* v6 Pure-White + Teal Workbench tokens */
+  --page-canvas: var(--card);
+  --stage-band-bg: var(--muted);
+  --stage-frame-bg: color-mix(in oklab, var(--shadow-tint) 3.5%, transparent);
+  --hero-cli-shadow: 0 6px 20px
+    color-mix(in oklab, var(--shadow-tint) 5%, transparent);
+  --row-hover-bg: color-mix(in oklab, var(--shadow-tint) 2.6%, transparent);
+  --prism-gradient: linear-gradient(
+    90deg,
+    var(--primary) 0%,
+    var(--chart-1) 25%,
+    var(--chart-2) 50%,
+    var(--chart-1) 75%,
+    var(--primary) 100%
+  );
+  --prism-comet: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--primary) 26%,
+    var(--chart-1) 58%,
+    var(--chart-2) 85%,
+    var(--primary-active) 97%,
+    transparent 100%
+  );
+  --prism-base-ring: linear-gradient(
+    90deg,
+    var(--border) 0%,
+    var(--border) 100%
+  );
+  --glass-card-bg: linear-gradient(
+    155deg,
+    color-mix(in oklab, var(--highlight-tint) 94%, transparent) 0%,
+    color-mix(in oklab, var(--highlight-tint) 82%, transparent) 100%
+  );
+  --glass-strong-bg: linear-gradient(
+    155deg,
+    color-mix(in oklab, var(--highlight-tint) 92%, transparent) 0%,
+    color-mix(in oklab, var(--highlight-tint) 78%, transparent) 100%
+  );
+  --glass-drawer-bg: linear-gradient(
+    165deg,
+    color-mix(in oklab, var(--highlight-tint) 95%, transparent) 0%,
+    color-mix(in oklab, var(--highlight-tint) 86%, transparent) 100%
+  );
+  --glass-pill-bg: color-mix(in oklab, var(--highlight-tint) 74%, transparent);
+  --glass-pill-hover-bg: color-mix(
+    in oklab,
+    var(--highlight-tint) 95%,
+    transparent
+  );
+  --glass-well-bg: color-mix(in oklab, var(--shadow-tint) 4%, transparent);
+  --glass-line: color-mix(in oklab, var(--shadow-tint) 9%, transparent);
+  --glass-line-hover: color-mix(in oklab, var(--shadow-tint) 22%, transparent);
+  --glass-rim-shine: color-mix(in oklab, var(--shadow-tint) 36%, transparent);
+  --glass-spec-top: color-mix(in oklab, var(--highlight-tint) 96%, transparent);
+  --glass-grid-line: color-mix(in oklab, var(--shadow-tint) 3.2%, transparent);
+  --glass-card-shadow:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 96%, transparent),
+    0 18px 42px color-mix(in oklab, var(--shadow-tint) 6%, transparent);
+  --glass-capsule-shadow:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 96%, transparent),
+    0 10px 28px color-mix(in oklab, var(--shadow-tint) 8%, transparent);
+  --glass-floating-shadow:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 96%, transparent),
+    0 24px 60px color-mix(in oklab, var(--shadow-tint) 16%, transparent);
+  --term-bg: color-mix(in oklab, var(--shadow-tint) 92%, transparent);
+  --term-bar: color-mix(in oklab, var(--highlight-tint) 7%, transparent);
+  --term-fg: var(--highlight-tint);
+  --term-muted: color-mix(in oklab, var(--highlight-tint) 68%, transparent);
+  --term-faint: color-mix(in oklab, var(--highlight-tint) 48%, transparent);
+  --term-line: color-mix(in oklab, var(--highlight-tint) 13%, transparent);
+  --term-pill: color-mix(in oklab, var(--highlight-tint) 9%, transparent);
+  --term-pill-border: color-mix(
+    in oklab,
+    var(--highlight-tint) 18%,
+    transparent
+  );
+  --term-beam-highlight: color-mix(
+    in oklab,
+    var(--highlight-tint) 48%,
+    transparent
+  );
+  --term-accent: var(--brand-teal-dark-11);
+  --term-accent-soft: var(--brand-teal-dark-4);
+  --term-accent-border: var(--brand-teal-dark-8);
+  --term-danger: var(--brand-red-dark-11);
+  --term-danger-soft: var(--brand-red-dark-4);
+  --term-danger-border: var(--brand-red-dark-8);
+
   --font-app-sans:
     -apple-system, BlinkMacSystemFont, "Inter", "Noto Sans SC Variable",
     "PingFang SC", "Hiragino Sans GB", sans-serif;
@@ -46,6 +162,120 @@
 :root[data-theme="dark"] {
   --shadow-floating: 0 20px 44px -12px
     color-mix(in oklab, var(--shadow-tint) 56%, transparent);
+
+  /* Pure-CSS Optical Liquid Glass tokens (dark: crisp obsidian prism). */
+  --glass-surface: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--highlight-tint) 11%, transparent) 0%,
+    color-mix(in oklab, var(--highlight-tint) 5%, transparent) 100%
+  );
+  --glass-ring:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 20%, transparent),
+    inset 0 -1px 1px color-mix(in oklab, var(--shadow-tint) 42%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--highlight-tint) 10%, transparent),
+    0 6px 20px color-mix(in oklab, var(--shadow-tint) 40%, transparent);
+  --glass-ring-hover:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 28%, transparent),
+    inset 0 -1px 1px color-mix(in oklab, var(--shadow-tint) 42%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--highlight-tint) 18%, transparent),
+    0 10px 26px color-mix(in oklab, var(--shadow-tint) 52%, transparent);
+  --glass-tinted-ring:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 30%, transparent),
+    inset 0 -1px 1px color-mix(in oklab, var(--shadow-tint) 32%, transparent),
+    0 6px 22px color-mix(in oklab, var(--shadow-tint) 42%, transparent);
+  --glass-panel-shadow:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 5%, transparent),
+    0 18px 40px color-mix(in oklab, var(--shadow-tint) 44%, transparent);
+  --glass-active-shadow:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 14%, transparent),
+    0 2px 6px color-mix(in oklab, var(--shadow-tint) 36%, transparent);
+
+  /* v6 Dark Graphite + Teal Workbench tokens */
+  --page-canvas: var(--background);
+  --stage-band-bg: var(--brand-neutral-dark-2);
+  --stage-frame-bg: color-mix(in oklab, var(--highlight-tint) 4%, transparent);
+  --hero-cli-shadow: 0 10px 28px
+    color-mix(in oklab, var(--shadow-tint) 42%, transparent);
+  --glass-card-bg: linear-gradient(
+    155deg,
+    color-mix(in oklab, var(--highlight-tint) 7%, transparent) 0%,
+    color-mix(in oklab, var(--highlight-tint) 2.5%, transparent) 100%
+  );
+  --glass-strong-bg: linear-gradient(
+    155deg,
+    color-mix(in oklab, var(--shadow-tint) 82%, transparent) 0%,
+    color-mix(in oklab, var(--shadow-tint) 72%, transparent) 100%
+  );
+  --glass-drawer-bg: linear-gradient(
+    165deg,
+    color-mix(in oklab, var(--shadow-tint) 92%, transparent) 0%,
+    color-mix(in oklab, var(--shadow-tint) 84%, transparent) 100%
+  );
+  --glass-pill-bg: color-mix(in oklab, var(--highlight-tint) 6%, transparent);
+  --glass-pill-hover-bg: color-mix(
+    in oklab,
+    var(--highlight-tint) 11%,
+    transparent
+  );
+  --glass-well-bg: color-mix(in oklab, var(--shadow-tint) 52%, transparent);
+  --glass-line: color-mix(in oklab, var(--highlight-tint) 10%, transparent);
+  --glass-line-hover: color-mix(
+    in oklab,
+    var(--highlight-tint) 24%,
+    transparent
+  );
+  --glass-rim-shine: color-mix(
+    in oklab,
+    var(--highlight-tint) 56%,
+    transparent
+  );
+  --glass-spec-top: color-mix(in oklab, var(--highlight-tint) 16%, transparent);
+  --glass-grid-line: color-mix(
+    in oklab,
+    var(--highlight-tint) 3.4%,
+    transparent
+  );
+  --glass-card-shadow:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 14%, transparent),
+    0 22px 54px color-mix(in oklab, var(--shadow-tint) 48%, transparent);
+  --glass-capsule-shadow:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 16%, transparent),
+    0 10px 28px color-mix(in oklab, var(--shadow-tint) 36%, transparent);
+  --glass-floating-shadow:
+    inset 0 1px 1px color-mix(in oklab, var(--highlight-tint) 16%, transparent),
+    0 28px 72px color-mix(in oklab, var(--shadow-tint) 62%, transparent);
+  --row-hover-bg: color-mix(in oklab, var(--highlight-tint) 3.4%, transparent);
+  --prism-comet: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--primary) 24%,
+    var(--chart-1) 56%,
+    var(--chart-2) 84%,
+    var(--brand-teal-dark-11) 96%,
+    transparent 100%
+  );
+  --prism-base-ring: linear-gradient(
+    90deg,
+    var(--border) 0%,
+    var(--border) 100%
+  );
+  --term-bg: color-mix(in oklab, var(--shadow-tint) 84%, transparent);
+  --term-bar: color-mix(in oklab, var(--highlight-tint) 5%, transparent);
+  --term-fg: var(--highlight-tint);
+  --term-muted: color-mix(in oklab, var(--highlight-tint) 64%, transparent);
+  --term-faint: color-mix(in oklab, var(--highlight-tint) 44%, transparent);
+  --term-line: color-mix(in oklab, var(--highlight-tint) 10%, transparent);
+  --term-pill: color-mix(in oklab, var(--highlight-tint) 9%, transparent);
+  --term-pill-border: color-mix(
+    in oklab,
+    var(--highlight-tint) 16%,
+    transparent
+  );
+  --term-beam-highlight: color-mix(
+    in oklab,
+    var(--highlight-tint) 42%,
+    transparent
+  );
 }
 
 @theme inline {

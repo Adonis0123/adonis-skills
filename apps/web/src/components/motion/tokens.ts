@@ -1,7 +1,7 @@
 /**
  * Shared motion tokens for the catalog site.
  *
- * Follows docs/web-ui-clay-contract.md "Motion": restrained, cubic-bezier
+ * Follows DESIGN.md "Motion": restrained, cubic-bezier
  * curves, reduced-motion fallback, transforms only (no layout-flow changes).
  * DESIGN.md asks primary buttons to "lift 1px on hover and settle on press";
  * `lift.hover` and `springs.press` encode that.

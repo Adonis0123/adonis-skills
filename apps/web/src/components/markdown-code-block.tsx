@@ -97,7 +97,7 @@ export function MarkdownCodeBlock({
       </div>
       <pre
         ref={preRef}
-        className="m-0 p-4 font-mono text-[13px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]"
+        className="m-0 overflow-x-auto p-4 font-mono text-[13px] leading-6 whitespace-pre [scrollbar-width:thin]"
       >
         {children}
       </pre>

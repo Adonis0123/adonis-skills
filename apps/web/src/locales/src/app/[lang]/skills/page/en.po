@@ -21,4 +21,4 @@ msgstr "All skills"
 #. js-lingui-explicit-id
 #: ../../../src/app/%5Blang%5D/skills/page.tsx:18
 msgid "skills.meta.description"
-msgstr "Search and filter every Nika skill by scenario and tag, then install it into Claude Code, Codex, Cursor, or Hermes Agent."
+msgstr "Search and filter coding agent skills by scenario and tag for Claude Code, Codex, Cursor, Antigravity, and Hermes Agent."

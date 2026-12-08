@@ -33,7 +33,9 @@
   }
 
   .plugin-row-name {
-    flex-shrink: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 13.5px;
     font-weight: 600;
     line-height: 20px;
@@ -41,7 +43,6 @@
     transition: color var(--row-hover) var(--fx-ease-out);
   }
 
-  .plugin-row-trigger,
   .plugin-row-effect {
     min-width: 0;
     overflow: hidden;
@@ -51,7 +52,10 @@
   }
 
   .plugin-row-trigger {
+    flex-shrink: 0;
+    white-space: nowrap;
     font-size: 12px;
+    color: var(--muted-foreground);
   }
 
   .plugin-row-effect {

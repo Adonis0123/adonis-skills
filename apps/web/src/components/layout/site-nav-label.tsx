@@ -4,6 +4,8 @@ import type { SiteNavItem } from "@/config/site-layout";
 /** Visible label for a header nav item; shared by the desktop header and the mobile menu. */
 export function SiteNavLabel({ id }: { id: SiteNavItem["id"] }) {
   switch (id) {
+    case "home":
+      return <Trans id="siteHeader.nav.home.label">Home</Trans>;
     case "skills":
       return <Trans id="siteHeader.nav.skills.label">Skills</Trans>;
     case "plugins":

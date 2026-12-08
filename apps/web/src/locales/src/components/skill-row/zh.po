@@ -14,33 +14,21 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-row.tsx:117
-#: ../src/components/skill-row.tsx:160
+#: ../src/components/skill-row.tsx:131
 msgid "skillCard.copy.ariaLabel"
 msgstr "复制 {displayName} 的安装命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-row.tsx:57
+#: ../src/components/skill-row.tsx:100
 msgid "skillRow.pick.aria"
 msgstr "将 {displayName} 加入或移出批量安装"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-row.tsx:148
+#: ../src/components/skill-row.tsx:86
 msgid "skillRow.peek.title"
 msgstr "快速预览"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-row.tsx:105
-#: ../src/components/skill-row.tsx:149
+#: ../src/components/skill-row.tsx:87
 msgid "skillRow.peek.aria"
 msgstr "快速预览 {displayName}"
-
-#. js-lingui-explicit-id
-#: ../src/components/skill-row.tsx:61
-msgid "skillRow.pick.title"
-msgstr "加入批量安装"
-
-#. js-lingui-explicit-id
-#: ../src/components/skill-row.tsx:127
-msgid "skillCard.tags.aria"
-msgstr "标签"

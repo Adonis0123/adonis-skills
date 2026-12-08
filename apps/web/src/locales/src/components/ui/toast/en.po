@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"POT-Creation-Date: 2026-02-20 12:28+0800\n"
+"POT-Creation-Date: 2026-12-07 14:16+0800\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -14,6 +14,6 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/site-brand.tsx:51
-#~ msgid "siteBrand.logoAlt"
-#~ msgstr "Kiki, the Nika Skills character"
+#: ../../src/components/ui/toast.tsx:153
+msgid "toaster.ariaLabel"
+msgstr "Notifications"

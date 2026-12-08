@@ -14,71 +14,72 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:89
-#~ msgid "commandBlock.copy.titleCopied"
-#~ msgstr "已复制"
-
-#. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:90
-#~ msgid "commandBlock.copy.title"
-#~ msgstr "复制"
-
-#. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:164
+#: ../src/components/command-block.tsx:171
 msgid "commandBlock.hint.copy"
 msgstr "点击复制"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:115
+#: ../src/components/command-block.tsx:122
 msgid "commandBlock.scroll.aria"
 msgstr "命令，可横向滚动查看完整内容"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:167
+#: ../src/components/command-block.tsx:174
 msgid "commandBlock.hint.copied"
 msgstr "已复制"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:199
+#: ../src/components/command-block.tsx:206
 msgid "commandBlock.live.copied"
 msgstr "已复制"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:332
+#: ../src/components/command-block.tsx:350
 msgid "copyBlock.label.copied"
 msgstr "已复制"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:339
+#: ../src/components/command-block.tsx:357
 msgid "copyBlock.live.copied"
 msgstr "已复制"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:276
+#: ../src/components/command-block.tsx:294
 msgid "copyBlock.label.copy"
 msgstr "复制"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:175
+#: ../src/components/command-block.tsx:182
 msgid "commandBlock.copy.aria"
 msgstr "复制命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:334
+#: ../src/components/command-block.tsx:352
 msgid "copyBlock.label.failed"
 msgstr "复制失败"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:201
+#: ../src/components/command-block.tsx:208
 msgid "commandBlock.live.failed"
 msgstr "复制失败。命令已选中，请手动复制。"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:341
+#: ../src/components/command-block.tsx:359
 msgid "copyBlock.live.failed"
 msgstr "复制失败，文字已选中，请手动复制。"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:275
+#: ../src/components/command-block.tsx:293
 msgid "copyBlock.label.copyPrompt"
 msgstr "复制提示词"
+
+#. js-lingui-explicit-id
+#: ../src/components/command-block.tsx:52
+#: ../src/components/command-block.tsx:272
+msgid "toast.commandCopied"
+msgstr "已复制安装命令"
+
+#. js-lingui-explicit-id
+#: ../src/components/command-block.tsx:268
+msgid "toast.promptCopied"
+msgstr "已复制安装提示词"

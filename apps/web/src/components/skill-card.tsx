@@ -2,12 +2,12 @@
 
 import { useLingui } from "@lingui/react/macro";
 import { CopyInstallCommandButton } from "@/components/copy-install-command";
+import { IconSwap } from "@/components/motion/press-scale";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
 import { cx } from "@/components/ui/utils";
-import { SKILL_TAG_LABELS } from "@/config/skill-tags";
 import { resolveLocaleValue } from "@/i18n/config";
 import { LocaleLink } from "@/i18n/locale-link";
-import { skillInstallCommandLine } from "@/lib/skill-install";
+import { workbenchInstallCommand } from "@/lib/skill-install";
 import type { SkillListItem } from "@/lib/skills";
 
 interface SkillCardProps {
@@ -24,12 +24,15 @@ export function SkillCard({
 }: SkillCardProps) {
   const { t, i18n } = useLingui();
   const locale = resolveLocaleValue(i18n.locale);
-  const { host, globalInstall, isSelected, toggleSkill, openPeek } =
+  const { agent, globalInstall, layout, isSelected, toggleSkill, openPeek } =
     useCatalogWorkbench();
   const { catalog } = skill;
   const summary = locale === "zh" ? catalog.summary_zh : catalog.summary;
   const displayName = catalog.displayName[locale];
-  const command = skillInstallCommandLine([skill.slug], host, {
+  const groupTitle =
+    layout.groups.find((group) => group.id === catalog.group)?.title[locale] ??
+    "";
+  const command = workbenchInstallCommand([skill.slug], agent, {
     global: globalInstall,
   });
   const picked = isSelected(skill.slug);
@@ -38,58 +41,55 @@ export function SkillCard({
     <div className="fx-host h-full min-w-0">
       <article
         className={cx(
-          "skill-card h-full clay-focus-link-ring",
-          picked && "border-tint-border",
+          "skill-card prism-card h-full clay-focus-link-ring rounded-[14px] border-border bg-card",
+          picked && "border-primary",
         )}
       >
-        <div className="absolute top-3.5 right-3.5 z-[3] flex items-center gap-1.5">
-          {featured && (
-            <span className="nk-tag">
-              <span className="icon-[lucide--star] size-3" aria-hidden />
-              {t({ id: "skillCard.featured", message: "Featured" })}
-            </span>
-          )}
-          <button
-            type="button"
-            aria-pressed={picked}
-            onClick={() => toggleSkill(skill.slug)}
-            aria-label={t({
-              id: "skillRow.pick.aria",
-              message: `Include ${displayName} in batch install`,
-            })}
-            title={t({
-              id: "skillRow.pick.title",
-              message: "Select for batch install",
-            })}
-            className={cx(
-              "clay-focus-ring relative grid size-5 shrink-0 place-items-center rounded-[4px] border transition-colors",
-              'after:absolute after:-inset-2 after:content-[""]',
-              picked
-                ? "border-primary-hover bg-primary-hover text-primary-foreground"
-                : "border-border-strong bg-card text-muted-foreground hover:border-primary hover:text-link",
-            )}
-          >
-            <span
-              className={cx(
-                picked ? "icon-[lucide--check]" : "icon-[lucide--plus]",
-                "size-3.5",
-              )}
-              aria-hidden
-            />
-          </button>
-        </div>
+        <span aria-hidden="true" className="prism-card-beam" />
+        <div className="mb-1.5 flex items-start justify-between gap-2">
+          <h4 className="type-card-title static min-w-0 flex-1">
+            <LocaleLink
+              href={`/skills/${skill.slug}`}
+              className="outline-none after:absolute after:inset-0 after:z-[2] after:rounded-[inherit] after:content-['']"
+            >
+              {displayName}
+            </LocaleLink>
+          </h4>
 
-        <h4
-          className={cx("type-card-title static", featured ? "pr-24" : "pr-8")}
-        >
-          <LocaleLink
-            href={`/skills/${skill.slug}`}
-            className="outline-none after:absolute after:inset-0 after:z-[2] after:rounded-[inherit] after:content-['']"
-          >
-            {displayName}
-          </LocaleLink>
-        </h4>
-        <p className="type-mono mt-0.5 truncate text-[12px] text-muted-foreground">
+          <div className="relative z-[3] flex shrink-0 items-center gap-1.5">
+            {featured && (
+              <span className="nk-tag">
+                <span className="icon-[lucide--star] size-3" aria-hidden />
+                {t({ id: "skillCard.featured", message: "Featured" })}
+              </span>
+            )}
+            <button
+              type="button"
+              aria-pressed={picked}
+              data-picked={picked || undefined}
+              onClick={() => toggleSkill(skill.slug)}
+              aria-label={t({
+                id: "skillRow.pick.aria",
+                message: `Include ${displayName} in batch install`,
+              })}
+              className="v6-act-btn prism-chip clay-focus-ring h-7 px-2.5 text-[11.5px]"
+            >
+              <IconSwap
+                swapKey={picked ? "picked" : "idle"}
+                className="size-3 shrink-0"
+              >
+                <span
+                  className={cx(
+                    "size-3",
+                    picked ? "icon-[lucide--check]" : "icon-[lucide--plus]",
+                  )}
+                  aria-hidden="true"
+                />
+              </IconSwap>
+            </button>
+          </div>
+        </div>
+        <p className="type-mono truncate text-[12px] text-muted-foreground">
           {skill.slug}
         </p>
 
@@ -97,20 +97,10 @@ export function SkillCard({
           {summary}
         </p>
 
-        <div className="z-[3] mt-auto flex items-end justify-between gap-2">
-          <ul
-            className="flex min-w-0 flex-wrap gap-1"
-            aria-label={t({ id: "skillCard.tags.aria", message: "Tags" })}
-          >
-            {catalog.tags.slice(0, 2).map((tag, index) => (
-              <li
-                key={tag}
-                className={index === 0 ? "nk-tag" : "nk-tag nk-tag--neutral"}
-              >
-                {SKILL_TAG_LABELS[tag][locale]}
-              </li>
-            ))}
-          </ul>
+        <div className="z-[3] mt-auto flex items-center justify-between gap-2">
+          <span className="truncate text-[13px] text-muted-foreground">
+            {groupTitle}
+          </span>
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
@@ -123,7 +113,7 @@ export function SkillCard({
                 id: "skillRow.peek.aria",
                 message: `Quick preview ${displayName}`,
               })}
-              className="clay-focus-ring grid size-7 place-items-center rounded-[6px] border border-border bg-card text-muted-foreground transition-colors hover:border-border-strong hover:text-link"
+              className="prism-chip clay-focus-ring grid size-8 place-items-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground"
             >
               <span className="icon-[lucide--eye] size-3.5" aria-hidden />
             </button>

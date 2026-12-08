@@ -3,84 +3,84 @@
     {
       "id": "delegate",
       "title": {
-        "en": "Hand work to other agents",
-        "zh": "把活交给其他 agent"
+        "en": "Multi-agent dispatch",
+        "zh": "多 Agent 派活"
       },
       "summary": {
-        "en": "Decide how much help a task needs, send it to the right agent, and keep it moving until it is done.",
-        "zh": "先判断一件事要不要帮手，再派给合适的 agent，一直跟到做完。"
+        "en": "Size a task, fan out isolated workers across local AI CLIs, and track completion on one board.",
+        "zh": "评估任务规模，按需分派给多个本地 AI CLI 并行推进与验收。"
       },
       "illustration": "group-delegate.webp"
     },
     {
       "id": "review",
       "title": {
-        "en": "Get a second pair of eyes",
-        "zh": "独立代码复审"
+        "en": "Independent review",
+        "zh": "独立代码审查"
       },
       "summary": {
-        "en": "Independent reviewers and review loops that stop only when the change is actually clean.",
-        "zh": "请独立的 Reviewer 审改动，修完再审，直到真的没问题。"
+        "en": "Cross-model diff reviews, architectural audits, and automated fix-and-recheck loops.",
+        "zh": "跨模型审阅 Git 差异、模块边界与自动修复复审循环。"
       },
       "illustration": "group-review.webp"
     },
     {
       "id": "git",
       "title": {
-        "en": "Ship clean Git history",
-        "zh": "保持 Git 历史整洁"
+        "en": "Git & worktrees",
+        "zh": "Git 与分支"
       },
       "summary": {
-        "en": "Commits, branches and worktrees that stay tidy without you thinking about them.",
-        "zh": "提交、分支和 worktree 自己保持整洁，不用你多操心。"
+        "en": "Structured commits, preflighted pushes, and squash-aware worktree lifecycle management.",
+        "zh": "规范化提交、推送前远端预检与支持 Squash 识别的 worktree 管理。"
       },
       "illustration": "group-git.webp"
     },
     {
       "id": "tools",
       "title": {
-        "en": "Wire up tools and MCPs",
-        "zh": "接好工具和 MCP"
+        "en": "Browsers & MCP",
+        "zh": "浏览器与 MCP"
       },
       "summary": {
-        "en": "Connect Chrome, Figma and friends so your agent sees what you see.",
-        "zh": "接上 Chrome、Figma 这些工具，让 agent 看到你看到的东西。"
+        "en": "Connect live Chrome tabs, Figma files, native desktop apps, and pinned CLI facades.",
+        "zh": "接入已登录浏览器、Figma 设计稿、桌面应用与固定版本 CLI 封装。"
       },
       "illustration": "group-tools.webp"
     },
     {
       "id": "frontend",
       "title": {
-        "en": "Frontend craft",
-        "zh": "前端手艺"
+        "en": "Frontend & web perf",
+        "zh": "前端与性能"
       },
       "summary": {
-        "en": "Sharp tools for the browser side: jump to source, keep i18n in shape, measure speed, serve local pages.",
-        "zh": "浏览器这一侧的顺手工具：点元素跳源码、维护多语言、测性能、搭本地网页。"
+        "en": "Design tokens, UI polish, DOM-to-source jumping, i18n checks, and Lighthouse diagnostics.",
+        "zh": "语义色板、界面去套路打磨、DOM 跳源码、多语言校验与性能诊断。"
       },
       "illustration": "group-frontend.webp"
     },
     {
       "id": "docs",
       "title": {
-        "en": "Docs & Local Cleanup",
-        "zh": "文档与本机整理"
+        "en": "Docs & local ops",
+        "zh": "文档与本机运维"
       },
       "summary": {
-        "en": "Design docs and weekly reports, plus audits that keep your files and agent setup in order.",
-        "zh": "写设计文档和周报，顺手把文件和 agent 配置理清楚。"
+        "en": "Architecture diagrams, weekly Git reports, skill sync, and local session-log audits.",
+        "zh": "生成架构图与周报、同步多端技能配置、审计本机会话日志与磁盘。"
       },
       "illustration": "group-docs.webp"
     },
     {
       "id": "create",
       "title": {
-        "en": "Make images and video",
-        "zh": "生成图片和视频"
+        "en": "Images & video",
+        "zh": "图像与视频"
       },
       "summary": {
-        "en": "Start from one line, pick proven prompts and templates, then hand a precise brief to the image or video tool you have.",
-        "zh": "说一句需求，挑现成的好提示词和模板，再把写好的生成单交给你手上的生图或视频工具。"
+        "en": "Curated prompt libraries, Remotion compositions, and hand-painted p5.js animation pipelines.",
+        "zh": "结构化生图生视频提示词、Remotion 编排与手绘动画渲染管线。"
       },
       "illustration": "group-create.webp"
     }

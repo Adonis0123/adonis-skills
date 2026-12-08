@@ -14,22 +14,14 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/locale-switcher.tsx:171
-#~ msgid "localeSwitcher.menu.label"
-#~ msgstr "Language"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/locale-switcher.tsx:118
-#~ msgid "localeSwitcher.trigger.aria"
-#~ msgstr "Switch language (current: {currentLabel})"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/locale-switcher.tsx:93
-#: ../../src/components/layout/locale-switcher.tsx:122
+#: ../../src/components/layout/locale-switcher.tsx:100
+#: ../../src/components/layout/locale-switcher.tsx:133
+#: ../../src/components/layout/locale-switcher.tsx:208
 msgid "localeSwitcher.switchTo.aria"
 msgstr "Switch language to {nextLabel} (current: {currentLabel})"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/locale-switcher.tsx:126
+#: ../../src/components/layout/locale-switcher.tsx:137
+#: ../../src/components/layout/locale-switcher.tsx:212
 msgid "localeSwitcher.switchTo.title"
 msgstr "Switch to {nextLabel}"

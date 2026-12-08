@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { toast } from "@/components/ui/toast";
 import { playBeamLapAround } from "@/components/motion/beam-lap";
 import { HoverFx } from "@/components/motion/hover-fx";
 import { IconSwap } from "@/components/motion/press-scale";
@@ -29,6 +30,11 @@ export function useCopyToClipboard(resetMs = COPIED_RESET_MS) {
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
+  const reset = useCallback(() => {
+    window.clearTimeout(timerRef.current);
+    setStatus("idle");
+  }, []);
+
   const copy = useCallback(
     async (text: string) => {
       const ok = await copyTextToClipboard(text);
@@ -45,6 +51,7 @@ export function useCopyToClipboard(resetMs = COPIED_RESET_MS) {
     copied: status === "copied",
     failed: status === "failed",
     copy,
+    reset,
   };
 }
 
@@ -83,7 +90,15 @@ export function CopyInstallCommandButton({
     const button = event.currentTarget;
     // Success runs one lap of the beam round the card or box around the button, if it has one.
     void copy(command).then((ok) => {
-      if (ok) playBeamLapAround(button);
+      if (ok) {
+        playBeamLapAround(button);
+        toast.success(
+          t({
+            id: "toast.commandCopied",
+            message: "Install command copied",
+          }),
+        );
+      }
     });
   };
 
@@ -111,14 +126,18 @@ export function CopyInstallCommandButton({
         }
         className={cx(
           "copy-button clay-focus-ring",
-          variant === "solid" ? "copy-button--solid" : "copy-button--outline",
+          variant === "solid"
+            ? "copy-button--solid"
+            : "copy-button--outline prism-chip",
           failed && "copy-button--failed",
           className,
         )}
       >
         {/* Copy -> check pops in place; the box keeps its size so the label never shifts. */}
         <IconSwap swapKey={status} className="size-3.5 shrink-0">
-          <span className={cx(iconClass, "size-3.5")} />
+          <span
+            className={cx(iconClass, copied && "prism-check-pop", "size-3.5")}
+          />
         </IconSwap>
         <span
           className={cx(

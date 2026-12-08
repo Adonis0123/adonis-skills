@@ -7,9 +7,9 @@ import {
 } from "@/lib/skill-schema";
 import { searchSkills, type TagLabels } from "@/lib/skill-search";
 
-export const CATALOG_SORTS = ["group", "updated", "name"] as const;
+export const CATALOG_SORTS = ["updated", "group", "name"] as const;
 export type CatalogSort = (typeof CATALOG_SORTS)[number];
-export const DEFAULT_CATALOG_SORT: CatalogSort = "group";
+export const DEFAULT_CATALOG_SORT: CatalogSort = "updated";
 
 /** Filter state of the /skills page, mirrored in `?q=&group=&tag=&sort=`. */
 export interface CatalogQuery {
@@ -43,7 +43,7 @@ export function parseCatalogQuery(
   params: URLSearchParams,
   groupIds: readonly string[],
 ): CatalogQuery {
-  const group = params.get("group");
+  const group = params.get("group") ?? params.get("scenario");
   const sort = params.get("sort") ?? "";
   const tags = params
     .getAll("tag")

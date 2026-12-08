@@ -1,7 +1,7 @@
 import { skillsRepo } from "@/lib/skills";
 
 export interface SiteNavItem {
-  id: "skills" | "plugins" | "scenarios" | "install" | "github";
+  id: "home" | "skills" | "plugins" | "scenarios" | "install" | "github";
   href: string;
   external?: boolean;
 }
@@ -46,8 +46,8 @@ export const siteUrl = (
 
 export const siteLayoutConfig: SiteLayoutConfig = {
   brand: {
-    name: "Nika Skills",
-    mark: "NS",
+    name: "adonis-skills",
+    mark: "AS",
   },
   ownerDisplay: "Adonis0123",
   repo: skillsRepo,
@@ -55,7 +55,6 @@ export const siteLayoutConfig: SiteLayoutConfig = {
   headerNav: [
     { id: "skills", href: "/skills" },
     { id: "plugins", href: "/plugins" },
-    { id: "install", href: "/#install" },
     {
       id: "github",
       href: repoUrl,

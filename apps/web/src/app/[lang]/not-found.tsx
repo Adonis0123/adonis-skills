@@ -26,8 +26,8 @@ export default function NotFoundPage() {
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-pretty text-muted-foreground md:text-base">
             <Trans id="notFound.description">
-              Nothing lives at this address. It may have been renamed or
-              removed.
+              This URL does not match any page or skill in the catalog. Check
+              the path or browse the full skill list.
             </Trans>
           </p>
 

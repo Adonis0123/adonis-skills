@@ -14,27 +14,17 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:100
-#~ msgid "pluginCard.scenario"
-#~ msgstr "Scenario"
-
-#. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:110
-#~ msgid "pluginCard.effect"
-#~ msgstr "What it does"
-
-#. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:144
+#: ../src/components/plugin-card.tsx:140
 msgid "pluginCard.details.aria"
 msgstr "{name} details"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:131
+#: ../src/components/plugin-card.tsx:127
 msgid "pluginCard.claudeOnly"
 msgstr "Claude Code only"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:149
+#: ../src/components/plugin-card.tsx:145
 msgid "pluginCard.details"
 msgstr "Details"
 
@@ -44,6 +34,6 @@ msgid "pluginCard.select.aria"
 msgstr "Include {name} in the install command"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugin-card.tsx:122
+#: ../src/components/plugin-card.tsx:118
 msgid "pluginCard.hosts.aria"
 msgstr "Works in"

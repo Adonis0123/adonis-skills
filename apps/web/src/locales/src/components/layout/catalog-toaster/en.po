@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"POT-Creation-Date: 2026-10-18 19:57+0800\n"
+"POT-Creation-Date: 2026-12-07 09:52+0800\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -14,11 +14,6 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/featured-skill-card.tsx:44
-msgid "featured.card.number"
-msgstr "{number} / Featured"
-
-#. js-lingui-explicit-id
-#: ../src/components/featured-skill-card.tsx:112
-msgid "featured.card.copy.aria"
-msgstr "Copy install command for {displayName}"
+#: ../../src/components/layout/catalog-toaster.tsx:11
+msgid "toaster.ariaLabel"
+msgstr "Notifications"

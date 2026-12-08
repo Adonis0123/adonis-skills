@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { useCopyToClipboard } from "@/components/copy-install-command";
+import { toast } from "@/components/ui/toast";
 import { playBeamLap } from "@/components/motion/beam-lap";
 import { IconSwap } from "@/components/motion/press-scale";
 import { useCopyTarget } from "@/components/motion/use-copy-target";
@@ -47,6 +48,12 @@ export function CommandBlock({
   const onCopy = async () => {
     if (await copy(commands.join("\n"))) {
       playBeamLap(boxRef.current);
+      toast.success(
+        t({
+          id: "toast.commandCopied",
+          message: "Install command copied",
+        }),
+      );
       return;
     }
     // Both clipboard paths failed: select the text so a manual Ctrl/Cmd+C still works.
@@ -100,7 +107,7 @@ export function CommandBlock({
       ref={boxRef}
       {...copyTarget}
       className={cx(
-        "fx-surface fx-copy flex w-0 min-w-full items-start rounded-[8px] border border-border bg-muted text-foreground",
+        "fx-surface fx-copy flex w-0 min-w-full items-start rounded-[14px] border border-border bg-muted text-foreground",
         className,
       )}
     >
@@ -118,7 +125,7 @@ export function CommandBlock({
                 })
               : undefined
           }
-          className="clay-focus-ring overflow-x-auto rounded-l-[8px] py-2 pr-2 pl-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="clay-focus-ring overflow-x-auto rounded-l-[14px] py-2 pr-2 pl-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <pre className="m-0 w-max min-w-full font-mono text-[13px] leading-6">
             <code ref={codeRef}>
@@ -175,11 +182,11 @@ export function CommandBlock({
           label ?? t({ id: "commandBlock.copy.aria", message: "Copy command" })
         }
         className={cx(
-          "clay-focus-ring relative m-1.5 ml-1 grid size-8 shrink-0 place-items-center rounded-[8px] text-muted-foreground transition-[background-color,color] duration-200 ease-out hover:bg-accent hover:text-foreground",
+          "clay-focus-ring glass-pill relative m-1.5 ml-1 size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground",
           // Expand the touch target to 44px without growing the visual button.
           'before:absolute before:-inset-1.5 before:content-[""]',
-          copied && "text-foreground",
-          failed && "text-danger-text hover:text-danger-text",
+          copied && "text-link",
+          failed && "glass-pill--danger",
         )}
       >
         <IconSwap swapKey={status} className="size-4">
@@ -227,7 +234,7 @@ const MAX_UNBROKEN = 40;
 
 /**
  * Lets a command wrap only between words, so `--marketplace` or
- * `delete-guard@nika` never splits at a hyphen. Only spans are added: the DOM
+ * `delete-guard@adonis-skills` never splits at a hyphen. Only spans are added: the DOM
  * text, and so a manual selection, stays exactly `text`.
  */
 function UnbrokenWords({ text }: { text: string }) {
@@ -256,6 +263,17 @@ export function CopyTextBlock({
   const onCopy = async () => {
     if (await copy(text)) {
       playBeamLap(boxRef.current);
+      toast.success(
+        kind === "prompt"
+          ? t({
+              id: "toast.promptCopied",
+              message: "Install prompt copied",
+            })
+          : t({
+              id: "toast.commandCopied",
+              message: "Install command copied",
+            }),
+      );
       return;
     }
     // Both clipboard paths failed: select the text so a manual Ctrl/Cmd+C still works.
@@ -282,14 +300,14 @@ export function CopyTextBlock({
       ref={boxRef}
       {...copyTarget}
       className={cx(
-        "group fx-surface fx-copy relative rounded-[8px] border border-border bg-muted text-foreground transition-colors duration-150",
+        "group fx-surface fx-copy relative rounded-[14px] border border-border bg-muted text-foreground transition-colors duration-150",
         failed && "border-danger-text",
         className,
       )}
     >
       <pre
         className={cx(
-          "m-0 py-2.5 pr-24 pl-3 whitespace-pre-wrap [overflow-wrap:anywhere]",
+          "m-0 max-h-[210px] overflow-y-auto py-2.5 pr-24 pl-3 whitespace-pre-wrap [overflow-wrap:anywhere] [scrollbar-width:thin]",
           kind === "prompt"
             ? "font-sans text-[13px] leading-[1.6]"
             : "font-mono text-[12.5px] leading-5",
@@ -305,13 +323,13 @@ export function CopyTextBlock({
         onClick={() => void onCopy()}
         aria-label={label}
         className={cx(
-          "clay-focus-ring absolute top-1.5 right-1.5 inline-flex h-7 items-center gap-1 rounded-[6px] border border-border bg-card px-2 text-[12px] font-medium transition-colors duration-150",
+          "clay-focus-ring glass-pill absolute top-1.5 right-1.5 h-7 px-3 text-[12px] font-medium",
           'after:absolute after:-inset-2 after:content-[""]',
           copied
-            ? "border-tint-border text-link"
+            ? "text-link"
             : failed
-              ? "border-danger-text text-danger-text"
-              : "text-foreground group-hover:border-border-strong group-hover:text-link",
+              ? "glass-pill--danger"
+              : "text-foreground group-hover:text-link",
         )}
       >
         <IconSwap swapKey={status} className="size-3.5">

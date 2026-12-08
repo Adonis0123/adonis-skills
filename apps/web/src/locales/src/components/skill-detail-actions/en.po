@@ -14,11 +14,11 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-detail-actions.tsx:35
+#: ../src/components/skill-detail-actions.tsx:37
 msgid "skillDetail.batch.add"
 msgstr "Add to batch install"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-detail-actions.tsx:33
+#: ../src/components/skill-detail-actions.tsx:35
 msgid "skillDetail.batch.added"
 msgstr "Added to batch install"

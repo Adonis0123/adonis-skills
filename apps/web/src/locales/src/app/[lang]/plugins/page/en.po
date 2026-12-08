@@ -15,179 +15,179 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #. placeholder {0}: code(pluginDisable)
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:275
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:287
 msgid "plugins.compare.off.plugin"
 msgstr "{0} turns off the whole package; enable it again any time."
 
 #. js-lingui-explicit-id
 #. placeholder {0}: code("/name")
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:79
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:88
 msgid "plugins.carry.command.text"
 msgstr "A fixed workflow you start by typing {0}."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:89
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:98
 msgid "plugins.carry.agent.text"
 msgstr "A helper the main agent sends off to do one focused job."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:142
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:151
 msgid "plugins.carry.source"
 msgstr "A host is marked only where its official docs say so: <0>Claude Code plugins reference</0>, <1>Codex plugins</1>, <2>Codex hooks</2>."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:237
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:249
 msgid "plugins.compare.what.plugin"
 msgstr "A package that can hold skills, hooks and more."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:306
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:318
 msgid "plugins.intro"
-msgstr "A plugin is a package your agent host can install, enable and disable on demand. One plugin can carry skills, slash commands, subagents, hooks, MCP servers and LSP servers; install it once and they all work, disable it once and they all stop."
+msgstr "A plugin bundles skills, slash commands, subagents, hooks, or MCP/LSP config into one package. Turn it on once; turn it off in one command."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:99
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:108
 msgid "plugins.carry.hook.text"
 msgstr "A script the host runs at fixed points, such as before Bash runs or when a reply ends. It can allow, block or remind."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:219
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:231
 msgid "plugins.compare.skill"
 msgstr "A skill on its own"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:205
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:217
 msgid "plugins.compare.heading"
 msgstr "A skill on its own, or a plugin"
 
 #. js-lingui-explicit-id
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:297
+msgid "plugins.hooksOnly"
+msgstr "All plugins here run hooks at fixed moments—before a shell command runs or right before a turn ends—to stop irreversible deletes, avoid unattended stalls, and check replies."
+
+#. js-lingui-explicit-id
 #. placeholder {0}: code(".env")
 #. placeholder {1}: code("curl")
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:350
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:365
 msgid "plugins.alsoSee"
 msgstr "Also worth a look: <0>cc-safety-net</0>, a third-party guard for Claude Code, Codex and other agent CLIs. It also blocks reading {0} files and piping {1} into a shell."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:215
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:227
 msgid "plugins.compare.aspect"
 msgstr "Aspect"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:110
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:119
 msgid "plugins.carry.mcp.text"
 msgstr "Connects the agent to outside tools or data, such as a browser or design files."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:270
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:282
 msgid "plugins.compare.off.skill"
 msgstr "Delete the skill folder."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:285
-msgid "plugins.hooksOnly"
-msgstr "Every plugin on this site carries hooks: they run at fixed points and stop deletes you cannot undo, commands that would stall an unattended run, and replies that miss the mark."
-
-#. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:121
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:130
 msgid "plugins.carry.lsp.text"
 msgstr "Gives the agent go-to-definition and type diagnostics."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:97
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:106
 msgid "plugins.carry.hook.name"
 msgstr "Hook"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:27
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:28
 msgid "plugins.meta.description"
-msgstr "Hook plugins for Claude Code and Codex: block deletes you cannot undo, keep unattended runs moving, and check replies before a turn ends. Tick the ones you want and copy one command."
+msgstr "Hook plugins for Claude Code and Codex: block destructive deletes, avoid unattended stalls, and double-check replies before a turn ends."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:252
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:264
 msgid "plugins.compare.runs.plugin"
 msgstr "Hooks run at fixed points, whether or not the agent thinks of them."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:260
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:272
 msgid "plugins.compare.install"
 msgstr "Install"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:69
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:78
 msgid "plugins.carry.skill.text"
 msgstr "Instructions the agent reads and follows when a task matches."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:232
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:244
 msgid "plugins.compare.what.skill"
 msgstr "Instructions the agent reads and follows."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:119
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:128
 msgid "plugins.carry.lsp.name"
 msgstr "LSP server"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:108
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:117
 msgid "plugins.carry.mcp.name"
 msgstr "MCP server"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:338
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:349
 msgid "plugins.empty"
 msgstr "No plugins are published yet."
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:222
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:234
 msgid "plugins.compare.plugin"
 msgstr "Plugin"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:26
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:27
 msgid "plugins.meta.title"
 msgstr "Plugins"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:303
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:315
 msgid "plugins.title"
 msgstr "Plugins"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:67
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:76
 msgid "plugins.carry.skill.name"
 msgstr "Skill"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:77
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:86
 msgid "plugins.carry.command.name"
 msgstr "Slash command"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:87
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:96
 msgid "plugins.carry.agent.name"
 msgstr "Subagent"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:267
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:279
 msgid "plugins.compare.off"
 msgstr "Turn it off"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:139
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:148
 msgid "plugins.carry.heading"
 msgstr "What a plugin can carry"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:229
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:241
 msgid "plugins.compare.what"
 msgstr "What it is"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:244
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:256
 msgid "plugins.compare.runs"
 msgstr "When it acts"
 
 #. js-lingui-explicit-id
-#: ../../../src/app/%5Blang%5D/plugins/page.tsx:247
+#: ../../../src/app/%5Blang%5D/plugins/page.tsx:259
 msgid "plugins.compare.runs.skill"
 msgstr "When the agent decides a task matches."

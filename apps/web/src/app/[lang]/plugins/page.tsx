@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Trans } from "@lingui/react/macro";
 import { SectionReveal } from "@/components/motion/section-reveal";
+import { RevealInView } from "@/components/motion/stagger";
 import { PluginsCatalog } from "@/components/plugins-catalog";
 import {
   CC_SAFETY_NET_URL,
@@ -27,7 +28,7 @@ export async function generateMetadata({
   const description = i18n._({
     id: "plugins.meta.description",
     message:
-      "Hook plugins for Claude Code and Codex: block deletes you cannot undo, keep unattended runs moving, and check replies before a turn ends. Tick the ones you want and copy one command.",
+      "Hook plugins for Claude Code and Codex: block destructive deletes, avoid unattended stalls, and double-check replies before a turn ends.",
   });
   return {
     title,
@@ -47,7 +48,15 @@ interface Capability {
 
 const code = (text: string) => (
   <code className="rounded bg-muted px-[0.25em] py-px font-mono text-[0.92em] text-foreground">
-    {text}
+    {text.split(/( +)/).map((part, index) =>
+      part.trim() ? (
+        <span key={index} className="inline-block whitespace-nowrap">
+          {part}
+        </span>
+      ) : (
+        part
+      ),
+    )}
   </code>
 );
 
@@ -171,10 +180,13 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
           </Trans>
         </p>
       </div>
-      <ul className="mt-3 grid overflow-hidden rounded-[10px] border border-border bg-card sm:grid-cols-2">
-        {capabilities.map((item) => (
-          <li
+      <ul className="mt-3 grid overflow-hidden rounded-[20px] border border-border bg-card sm:grid-cols-2">
+        {capabilities.map((item, index) => (
+          <RevealInView
             key={item.id}
+            as="li"
+            delay={index * 0.03}
+            y={8}
             className="min-w-0 border-t border-border px-4 py-2.5 first:border-t-0 sm:odd:border-r sm:nth-2:border-t-0"
           >
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -193,21 +205,21 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
             <p className="mt-1 text-[13px] leading-[1.55] text-muted-foreground">
               {item.text}
             </p>
-          </li>
+          </RevealInView>
         ))}
       </ul>
     </section>
   );
 
   const compareSection = (
-    <section aria-labelledby="skill-vs-plugin">
+    <RevealInView as="section" aria-labelledby="skill-vs-plugin" y={10}>
       <h2 id="skill-vs-plugin" className="type-h3">
         <Trans id="plugins.compare.heading">
           A skill on its own, or a plugin
         </Trans>
       </h2>
-      <div className="mt-3 overflow-x-auto rounded-[10px] border border-border bg-card">
-        <table className="w-full border-collapse text-[13.5px] leading-[1.55] [&_code]:[overflow-wrap:anywhere] [&_tr:last-child>*]:border-b-0">
+      <div className="md-table-scroll mt-3 overflow-x-auto rounded-[20px] border border-border bg-card [scrollbar-width:thin]">
+        <table className="w-full border-collapse text-[13.5px] leading-[1.55] [&_tr:last-child>*]:border-b-0">
           <thead className="bg-muted text-foreground">
             <tr>
               <th className={`${thClass} w-20 md:w-32`}>
@@ -224,7 +236,7 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
             </tr>
           </thead>
           <tbody className="text-muted-foreground">
-            <tr>
+            <tr className="transition-colors duration-150 hover:bg-hover">
               <th scope="row" className={`${thClass} text-foreground`}>
                 <Trans id="plugins.compare.what">What it is</Trans>
               </th>
@@ -239,7 +251,7 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
                 </Trans>
               </td>
             </tr>
-            <tr>
+            <tr className="transition-colors duration-150 hover:bg-hover">
               <th scope="row" className={`${thClass} text-foreground`}>
                 <Trans id="plugins.compare.runs">When it acts</Trans>
               </th>
@@ -255,14 +267,14 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
                 </Trans>
               </td>
             </tr>
-            <tr>
+            <tr className="transition-colors duration-150 hover:bg-hover">
               <th scope="row" className={`${thClass} text-foreground`}>
                 <Trans id="plugins.compare.install">Install</Trans>
               </th>
               <td className={tdClass}>{code(skillInstall)}</td>
               <td className={tdClass}>{code(pluginInstall)}</td>
             </tr>
-            <tr>
+            <tr className="transition-colors duration-150 hover:bg-hover">
               <th scope="row" className={`${thClass} text-foreground`}>
                 <Trans id="plugins.compare.off">Turn it off</Trans>
               </th>
@@ -283,12 +295,12 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
       </div>
       <p className="mt-3 max-w-3xl text-pretty text-[14px] leading-[1.65]">
         <Trans id="plugins.hooksOnly">
-          Every plugin on this site carries hooks: they run at fixed points and
-          stop deletes you cannot undo, commands that would stall an unattended
-          run, and replies that miss the mark.
+          All plugins here run hooks at fixed moments—before a shell command
+          runs or right before a turn ends—to stop irreversible deletes, avoid
+          unattended stalls, and check replies.
         </Trans>
       </p>
-    </section>
+    </RevealInView>
   );
 
   return (
@@ -304,10 +316,9 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
             </h1>
             <p className="mt-2 text-[14px] leading-[1.6] text-pretty text-muted-foreground">
               <Trans id="plugins.intro">
-                A plugin is a package your agent host can install, enable and
-                disable on demand. One plugin can carry skills, slash commands,
-                subagents, hooks, MCP servers and LSP servers; install it once
-                and they all work, disable it once and they all stop.
+                A plugin bundles skills, slash commands, subagents, hooks, or
+                MCP/LSP config into one package. Turn it on once; turn it off in
+                one command.
               </Trans>
             </p>
           </div>
@@ -345,7 +356,11 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
         )}
       </div>
 
-      <aside className="mt-(--page-space-y) flex flex-col gap-2 rounded-[10px] border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <RevealInView
+        as="aside"
+        y={10}
+        className="mt-(--page-space-y) flex flex-col gap-2 rounded-[10px] border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+      >
         <p className="text-[13.5px] leading-[1.6] text-muted-foreground">
           <Trans id="plugins.alsoSee">
             Also worth a look:{" "}
@@ -370,7 +385,7 @@ export default async function PluginsPage({ params }: PluginsPageProps) {
             aria-hidden
           />
         </a>
-      </aside>
+      </RevealInView>
     </main>
   );
 }

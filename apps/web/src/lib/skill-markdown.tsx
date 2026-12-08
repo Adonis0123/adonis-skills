@@ -139,7 +139,7 @@ const components: Components = {
   // Narrow screens scroll the table sideways instead of squeezing cells: inline code never wraps, and
   // cells keep a minimum width so short labels such as "L2 Fan-out" stay on one line.
   table: ({ children }) => (
-    <div className="max-w-full overflow-x-auto rounded-[8px] border border-border bg-card">
+    <div className="md-table-scroll max-w-full overflow-x-auto rounded-[8px] border border-border bg-card [scrollbar-width:thin]">
       <table className="w-full border-collapse text-left text-sm [&_code]:whitespace-nowrap">
         {children}
       </table>

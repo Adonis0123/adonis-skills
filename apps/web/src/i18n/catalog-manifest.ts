@@ -17,10 +17,6 @@ export const catalogManifest: CatalogManifest = {
     en: () => import("../locales/src/app/[lang]/not-found/en.mjs"),
     zh: () => import("../locales/src/app/[lang]/not-found/zh.mjs"),
   },
-  "src/app/[lang]/page": {
-    en: () => import("../locales/src/app/[lang]/page/en.mjs"),
-    zh: () => import("../locales/src/app/[lang]/page/zh.mjs"),
-  },
   "src/app/[lang]/plugins/[slug]/page": {
     en: () => import("../locales/src/app/[lang]/plugins/[slug]/page/en.mjs"),
     zh: () => import("../locales/src/app/[lang]/plugins/[slug]/page/zh.mjs"),
@@ -49,21 +45,19 @@ export const catalogManifest: CatalogManifest = {
     en: () => import("../locales/src/components/copy-install-command/en.mjs"),
     zh: () => import("../locales/src/components/copy-install-command/zh.mjs"),
   },
-  "src/components/featured-skill-card": {
-    en: () => import("../locales/src/components/featured-skill-card/en.mjs"),
-    zh: () => import("../locales/src/components/featured-skill-card/zh.mjs"),
-  },
-  "src/components/home-hero-install": {
-    en: () => import("../locales/src/components/home-hero-install/en.mjs"),
-    zh: () => import("../locales/src/components/home-hero-install/zh.mjs"),
-  },
-  "src/components/home-install-section": {
-    en: () => import("../locales/src/components/home-install-section/en.mjs"),
-    zh: () => import("../locales/src/components/home-install-section/zh.mjs"),
+  "src/components/home/home-dub-workbench": {
+    en: () =>
+      import("../locales/src/components/home/home-dub-workbench/en.mjs"),
+    zh: () =>
+      import("../locales/src/components/home/home-dub-workbench/zh.mjs"),
   },
   "src/components/host-install-tabs": {
     en: () => import("../locales/src/components/host-install-tabs/en.mjs"),
     zh: () => import("../locales/src/components/host-install-tabs/zh.mjs"),
+  },
+  "src/components/layout/catalog-toaster": {
+    en: () => import("../locales/src/components/layout/catalog-toaster/en.mjs"),
+    zh: () => import("../locales/src/components/layout/catalog-toaster/zh.mjs"),
   },
   "src/components/layout/header-nav": {
     en: () => import("../locales/src/components/layout/header-nav/en.mjs"),
@@ -82,10 +76,6 @@ export const catalogManifest: CatalogManifest = {
       import("../locales/src/components/layout/mobile-header-menu/en.mjs"),
     zh: () =>
       import("../locales/src/components/layout/mobile-header-menu/zh.mjs"),
-  },
-  "src/components/layout/site-brand": {
-    en: () => import("../locales/src/components/layout/site-brand/en.mjs"),
-    zh: () => import("../locales/src/components/layout/site-brand/zh.mjs"),
   },
   "src/components/layout/site-footer": {
     en: () => import("../locales/src/components/layout/site-footer/en.mjs"),
@@ -143,8 +133,8 @@ export const catalogManifest: CatalogManifest = {
     en: () => import("../locales/src/components/skills-browser/en.mjs"),
     zh: () => import("../locales/src/components/skills-browser/zh.mjs"),
   },
-  "src/components/skills-library-section": {
-    en: () => import("../locales/src/components/skills-library-section/en.mjs"),
-    zh: () => import("../locales/src/components/skills-library-section/zh.mjs"),
+  "src/components/ui/toast": {
+    en: () => import("../locales/src/components/ui/toast/en.mjs"),
+    zh: () => import("../locales/src/components/ui/toast/zh.mjs"),
   },
 };

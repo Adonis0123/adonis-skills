@@ -14,51 +14,51 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:294
+#: ../src/components/host-install-tabs.tsx:268
 msgid "install.tab.askAi"
 msgstr "Ask your AI"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:320
+#: ../src/components/host-install-tabs.tsx:294
 msgid "install.tabs.aria"
 msgstr "Choose target agent"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:356
+#: ../src/components/host-install-tabs.tsx:330
 msgid "install.copy.aria"
 msgstr "Copy the {hostLabel} install command"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:340
+#: ../src/components/host-install-tabs.tsx:314
 msgid "install.copy.askAi.aria"
 msgstr "Copy the AI install prompt"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:390
+#: ../src/components/host-install-tabs.tsx:367
 msgid "install.globalToggle"
 msgstr "Global"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:295
+#: ../src/components/host-install-tabs.tsx:269
 msgid "install.tab.askAi.sub"
 msgstr "One prompt, any host"
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:53
+#: ../src/components/host-install-tabs.tsx:59
 msgid "install.hint.askAi"
 msgstr "Paste this into your coding agent; it picks and runs the command for its host."
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:40
+#: ../src/components/host-install-tabs.tsx:46
 msgid "install.hint.claudeCode"
 msgstr "Run this in Claude Code. The plugin installs the whole collection at once."
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:47
+#: ../src/components/host-install-tabs.tsx:53
 msgid "install.hint.hermes"
 msgstr "Run this in Hermes Agent to install this skill."
 
 #. js-lingui-explicit-id
-#: ../src/components/host-install-tabs.tsx:60
+#: ../src/components/host-install-tabs.tsx:66
 msgid "install.hint.skillsCli"
 msgstr "Use this for Codex, Cursor, Antigravity, or any agent the skills CLI supports."

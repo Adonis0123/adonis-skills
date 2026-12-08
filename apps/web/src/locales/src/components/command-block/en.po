@@ -14,71 +14,72 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:89
-#~ msgid "commandBlock.copy.titleCopied"
-#~ msgstr "Copied"
-
-#. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:90
-#~ msgid "commandBlock.copy.title"
-#~ msgstr "Copy"
-
-#. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:164
+#: ../src/components/command-block.tsx:171
 msgid "commandBlock.hint.copy"
 msgstr "Click to copy"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:115
+#: ../src/components/command-block.tsx:122
 msgid "commandBlock.scroll.aria"
 msgstr "Command, scroll horizontally to see all"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:167
+#: ../src/components/command-block.tsx:174
 msgid "commandBlock.hint.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:199
+#: ../src/components/command-block.tsx:206
 msgid "commandBlock.live.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:332
+#: ../src/components/command-block.tsx:350
 msgid "copyBlock.label.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:339
+#: ../src/components/command-block.tsx:357
 msgid "copyBlock.live.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:276
+#: ../src/components/command-block.tsx:294
 msgid "copyBlock.label.copy"
 msgstr "Copy"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:175
+#: ../src/components/command-block.tsx:182
 msgid "commandBlock.copy.aria"
 msgstr "Copy command"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:334
+#: ../src/components/command-block.tsx:352
 msgid "copyBlock.label.failed"
 msgstr "Copy failed"
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:201
+#: ../src/components/command-block.tsx:208
 msgid "commandBlock.live.failed"
 msgstr "Copy failed. The command is selected; copy it manually."
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:341
+#: ../src/components/command-block.tsx:359
 msgid "copyBlock.live.failed"
 msgstr "Copy failed. The text is selected; copy it manually."
 
 #. js-lingui-explicit-id
-#: ../src/components/command-block.tsx:275
+#: ../src/components/command-block.tsx:293
 msgid "copyBlock.label.copyPrompt"
 msgstr "Copy prompt"
+
+#. js-lingui-explicit-id
+#: ../src/components/command-block.tsx:52
+#: ../src/components/command-block.tsx:272
+msgid "toast.commandCopied"
+msgstr "Install command copied"
+
+#. js-lingui-explicit-id
+#: ../src/components/command-block.tsx:268
+msgid "toast.promptCopied"
+msgstr "Install prompt copied"

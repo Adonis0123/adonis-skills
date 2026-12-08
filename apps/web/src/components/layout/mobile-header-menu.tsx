@@ -1,32 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+import { m } from "motion/react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type SiteNavItem, siteLayoutConfig } from "@/config/site-layout";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { SiteNavLabel } from "@/components/layout/site-nav-label";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { usePrefersReducedMotion } from "@/components/motion/use-prefers-reduced-motion";
+import { IconSwap } from "@/components/motion/press-scale";
+import { easings } from "@/components/motion/tokens";
 import {
-  ClayButton,
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetOverlay,
-  SheetPortal,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui";
-import { cx } from "@/components/ui/utils";
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogTitle,
+  GlassDialogTrigger,
+} from "@/components/ui/dialog";
+import { GlassButton } from "@/components/ui/glass-button";
 import { LocaleLink } from "@/i18n/locale-link";
 
 function getLinkProps(external?: boolean) {
-  if (!external) {
-    return {};
-  }
-
+  if (!external) return {};
   return {
     target: "_blank",
     rel: "noopener noreferrer",
@@ -42,23 +37,13 @@ export function MobileHeaderMenu() {
       message: "Open the adonis-skills repository on GitHub",
     }),
   };
-  const prefersReducedMotion = usePrefersReducedMotion();
   const [open, setOpen] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const softEase = [0.22, 1, 0.36, 1] as const;
-  const reduceEase = [0.3, 0, 1, 1] as const;
-
-  // Same timing for enter and exit; reduced motion keeps a near-instant fade, no slide.
-  const sheetTransition = prefersReducedMotion
-    ? { duration: 0.08, ease: reduceEase }
-    : { duration: 0.2, ease: softEase };
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <ClayButton
+    <GlassDialog open={open} onOpenChange={setOpen}>
+      <GlassDialogTrigger asChild>
+        <GlassButton
           type="button"
-          variant="secondary"
           size="icon"
           aria-label={
             open
@@ -71,14 +56,19 @@ export function MobileHeaderMenu() {
                   message: "Open menu",
                 })
           }
-          className="site-header-mobile-trigger"
         >
-          <span
-            className={
-              open ? "icon-[lucide--x] size-4" : "icon-[lucide--menu] size-4"
-            }
-            aria-hidden
-          />
+          <IconSwap
+            swapKey={open ? "open" : "closed"}
+            rotate
+            className="size-4"
+          >
+            <span
+              className={
+                open ? "icon-[lucide--x] size-4" : "icon-[lucide--menu] size-4"
+              }
+              aria-hidden
+            />
+          </IconSwap>
           <span className="sr-only">
             {open
               ? t({
@@ -90,194 +80,126 @@ export function MobileHeaderMenu() {
                   message: "Open menu",
                 })}
           </span>
-        </ClayButton>
-      </SheetTrigger>
+        </GlassButton>
+      </GlassDialogTrigger>
 
-      {/* forceMount hands unmounting to AnimatePresence so the exit animation can play. */}
-      <AnimatePresence>
-        {open ? (
-          <SheetPortal forceMount key="mobile-sheet">
-            <SheetOverlay asChild forceMount>
-              <motion.div
-                className="mobile-sheet-overlay"
-                aria-hidden={false}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={sheetTransition}
-              />
-            </SheetOverlay>
+      <GlassDialogContent className="w-[min(22rem,calc(100%-1.5rem))] gap-4 rounded-[24px] p-5">
+        <div className="flex items-center justify-between gap-2">
+          <GlassDialogTitle className="kicker text-muted-foreground">
+            <Trans id="siteHeader.menu.aria">Site menu</Trans>
+          </GlassDialogTitle>
 
-            <SheetContent
-              ref={panelRef}
-              asChild
-              forceMount
-              side="right"
-              className="mobile-sheet-panel"
-              // Focus the panel itself rather than the close button: a pointer-opened menu shows no
-              // stray focus ring, and keyboard users still start inside the menu (Tab reaches Close first).
-              onOpenAutoFocus={(event) => {
-                event.preventDefault();
-                panelRef.current?.focus();
-              }}
-            >
-              <motion.aside
-                className="mobile-sheet-panel-shell transform-gpu will-change-transform"
-                initial={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
-                animate={prefersReducedMotion ? { opacity: 1 } : { x: "0%" }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
-                transition={sheetTransition}
-              >
-                <div className="mobile-sheet-surface">
-                  <div className="mobile-sheet-header">
-                    <SheetTitle className="kicker text-muted-foreground">
-                      <Trans id="siteHeader.menu.aria">Site menu</Trans>
-                    </SheetTitle>
+          <GlassDialogClose
+            aria-label={t({
+              id: "siteHeader.menu.close",
+              message: "Close menu",
+            })}
+            className="size-8 px-0 text-muted-foreground hover:text-foreground"
+          >
+            <span className="icon-[lucide--x] size-4" aria-hidden />
+          </GlassDialogClose>
+        </div>
 
-                    <SheetClose asChild>
-                      <ClayButton
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t({
-                          id: "siteHeader.menu.close",
-                          message: "Close menu",
-                        })}
-                        className="mobile-sheet-close-button"
-                      >
-                        <span className="icon-[lucide--x] size-4" aria-hidden />
-                      </ClayButton>
-                    </SheetClose>
-                  </div>
+        <nav
+          aria-label={t({
+            id: "siteHeader.nav.aria",
+            message: "Main navigation",
+          })}
+          className="grid gap-2"
+        >
+          {headerNav.map((item, index) => {
+            const label = <SiteNavLabel id={item.id} />;
+            const itemAria = navAria[item.id];
+            const itemDelay = index * 0.025;
 
-                  <nav
-                    aria-label={t({
-                      id: "siteHeader.nav.aria",
-                      message: "Main navigation",
-                    })}
-                    className="mobile-sheet-nav"
+            if (item.external) {
+              return (
+                <m.div
+                  key={item.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    transition: {
+                      duration: 0.18,
+                      delay: itemDelay,
+                      ease: easings.softOut,
+                    },
+                  }}
+                >
+                  <GlassButton
+                    asChild
+                    size="sm"
+                    className="w-full justify-between px-4 text-foreground"
                   >
-                    <motion.div
-                      className="mobile-sheet-actions"
-                      initial={{
-                        opacity: prefersReducedMotion ? 1 : 0,
-                        y: prefersReducedMotion ? 0 : 4,
-                      }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        duration: prefersReducedMotion ? 0.01 : 0.2,
-                        ease: softEase,
-                      }}
+                    <Link
+                      href={item.href}
+                      aria-label={itemAria}
+                      onClick={() => setOpen(false)}
+                      {...getLinkProps(item.external)}
                     >
-                      {headerNav.map((item) => {
-                        const label = <SiteNavLabel id={item.id} />;
-                        const itemAria = navAria[item.id];
-                        const actionClassName = cx(
-                          "clay-focus-ring clay-button clay-button--secondary clay-button--sm mobile-sheet-action",
-                          item.external && "pr-3",
-                        );
-
-                        if (item.external) {
-                          return (
-                            <motion.div
-                              key={item.id}
-                              initial={{
-                                opacity: prefersReducedMotion ? 1 : 0.95,
-                                y: prefersReducedMotion ? 0 : 2,
-                              }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{
-                                duration: prefersReducedMotion ? 0.01 : 0.16,
-                                ease: softEase,
-                              }}
-                            >
-                              <SheetClose asChild>
-                                <Link
-                                  href={item.href}
-                                  aria-label={itemAria}
-                                  className={actionClassName}
-                                  {...getLinkProps(item.external)}
-                                >
-                                  <span>{label}</span>
-                                  <span
-                                    className="icon-[lucide--external-link] size-3.5"
-                                    aria-hidden
-                                  />
-                                </Link>
-                              </SheetClose>
-                            </motion.div>
-                          );
-                        }
-
-                        return (
-                          <motion.div
-                            key={item.id}
-                            initial={{
-                              opacity: prefersReducedMotion ? 1 : 0.95,
-                              y: prefersReducedMotion ? 0 : 2,
-                            }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{
-                              duration: prefersReducedMotion ? 0.01 : 0.16,
-                              ease: softEase,
-                            }}
-                          >
-                            <SheetClose asChild>
-                              <LocaleLink
-                                href={item.href}
-                                aria-label={itemAria}
-                                className={actionClassName}
-                              >
-                                <span>{label}</span>
-                              </LocaleLink>
-                            </SheetClose>
-                          </motion.div>
-                        );
-                      })}
-
-                      <motion.div
-                        initial={{
-                          opacity: prefersReducedMotion ? 1 : 0.95,
-                          y: prefersReducedMotion ? 0 : 2,
-                        }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{
-                          duration: prefersReducedMotion ? 0.01 : 0.16,
-                          ease: softEase,
-                        }}
-                      >
-                        <LocaleSwitcher
-                          className="mobile-sheet-locale"
-                          triggerClassName="mobile-sheet-action"
-                          contentAlign="start"
+                      <span className="flex w-full items-center justify-between gap-2">
+                        <span>{label}</span>
+                        <span
+                          className="icon-[lucide--external-link] size-3.5"
+                          aria-hidden
                         />
-                      </motion.div>
+                      </span>
+                    </Link>
+                  </GlassButton>
+                </m.div>
+              );
+            }
 
-                      <motion.div
-                        initial={{
-                          opacity: prefersReducedMotion ? 1 : 0.95,
-                          y: prefersReducedMotion ? 0 : 2,
-                        }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{
-                          duration: prefersReducedMotion ? 0.01 : 0.16,
-                          ease: softEase,
-                        }}
-                        className="mobile-sheet-theme"
-                      >
-                        <ThemeToggle
-                          showLabel
-                          buttonClassName="mobile-sheet-action"
-                        />
-                      </motion.div>
-                    </motion.div>
-                  </nav>
-                </div>
-              </motion.aside>
-            </SheetContent>
-          </SheetPortal>
-        ) : null}
-      </AnimatePresence>
-    </Sheet>
+            return (
+              <m.div
+                key={item.id}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  transition: {
+                    duration: 0.18,
+                    delay: itemDelay,
+                    ease: easings.softOut,
+                  },
+                }}
+              >
+                <GlassButton
+                  asChild
+                  size="sm"
+                  className="w-full justify-start px-4 text-foreground"
+                >
+                  <LocaleLink
+                    href={item.href}
+                    aria-label={itemAria}
+                    onClick={() => setOpen(false)}
+                  >
+                    {label}
+                  </LocaleLink>
+                </GlassButton>
+              </m.div>
+            );
+          })}
+        </nav>
+
+        <m.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: {
+              duration: 0.18,
+              delay: headerNav.length * 0.025,
+              ease: easings.softOut,
+            },
+          }}
+          className="grid gap-2.5 border-t border-border pt-3"
+        >
+          <LocaleSwitcher triggerClassName="w-full" />
+          <ThemeToggle showLabel buttonClassName="w-full justify-between" />
+        </m.div>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

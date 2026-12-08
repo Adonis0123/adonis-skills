@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { GlassButton } from "@/components/ui/glass-button";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
 import { cx } from "@/components/ui/utils";
 
@@ -84,48 +85,47 @@ export function HeaderSearch({
 
   if (compact) {
     return (
-      <button
+      <GlassButton
         type="button"
+        size="icon"
         onClick={openPalette}
         aria-label={t({
           id: "siteHeader.search.openPalette",
           message: "Quick search skills and plugins",
         })}
-        className={cx(
-          "clay-focus-ring site-header-mobile-trigger inline-flex items-center justify-center",
-          className,
-        )}
+        className={cx("text-muted-foreground hover:text-foreground", className)}
       >
         <span className="icon-[lucide--search] size-4" aria-hidden />
-      </button>
+      </GlassButton>
     );
   }
 
   return (
-    <button
+    <GlassButton
       type="button"
+      size="sm"
       onClick={openPalette}
       aria-label={t({
         id: "siteHeader.search.aria",
         message: "Search skills (⌘K)",
       })}
       className={cx(
-        "clay-focus-ring inline-flex h-8 w-44 items-center justify-between gap-2 rounded-[8px] border border-border bg-muted px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground lg:w-52",
+        "px-3.5 font-medium text-muted-foreground hover:text-foreground",
         className,
       )}
     >
-      <span className="inline-flex min-w-0 items-center gap-1.5">
-        <span className="icon-[lucide--search] size-4 shrink-0" aria-hidden />
-        <span className="truncate">
+      <span className="inline-flex items-center gap-1.5">
+        <span className="icon-[lucide--search] size-3.5 shrink-0" aria-hidden />
+        <span>
           {t({
-            id: "siteHeader.search.placeholder",
-            message: "Search skills",
+            id: "siteHeader.search.short",
+            message: "Search",
           })}
         </span>
+        <kbd className="type-mono rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground">
+          ⌘K
+        </kbd>
       </span>
-      <kbd className="type-mono shrink-0 rounded-[4px] border border-border bg-card px-1.5 text-[11px] leading-[18px] text-muted-foreground">
-        ⌘K
-      </kbd>
-    </button>
+    </GlassButton>
   );
 }

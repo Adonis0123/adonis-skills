@@ -148,6 +148,13 @@ describe("effectLine", () => {
         "一个 Claude Code 和 Codex 用的 hook 插件，让回复保持你的语言。装上就生效。",
       ),
     ).toBe("让回复保持你的语言。");
+    expect(
+      effectLine(
+        "一个 Claude Code 和 Codex 用的 hook 插件，Grok Build、Antigravity 和 Cursor 用 hook 文件接入。它拦下直接操作 worktree 的命令和强制删分支，让 agent 改用 worktree-flow 技能。",
+      ),
+    ).toBe(
+      "它拦下直接操作 worktree 的命令和强制删分支，让 agent 改用 worktree-flow 技能。",
+    );
   });
 
   it("keeps text without a self-description", () => {

@@ -84,6 +84,7 @@ const slugs = (list: SkillListItem[]) => list.map((skill) => skill.slug);
 describe("parseCatalogQuery", () => {
   it("returns defaults for an empty query string", () => {
     expect(parse("")).toEqual(EMPTY_CATALOG_QUERY);
+    expect(parse("").sort).toBe("updated");
   });
 
   it("reads q, group, repeated or comma-separated tags, and sort", () => {
@@ -102,6 +103,13 @@ describe("parseCatalogQuery", () => {
       { ...EMPTY_CATALOG_QUERY, tags: ["git"] },
     );
   });
+
+  it("also accepts ?scenario= as an alias for ?group=", () => {
+    expect(parse("?scenario=git")).toEqual({
+      ...EMPTY_CATALOG_QUERY,
+      group: "git",
+    });
+  });
 });
 
 describe("serializeCatalogQuery", () => {
@@ -117,11 +125,11 @@ describe("serializeCatalogQuery", () => {
       q: "代码 review",
       group: "review",
       tags: ["git", "frontend"] as SkillTag[],
-      sort: "updated" as const,
+      sort: "group" as const,
     };
     const text = serializeCatalogQuery(query);
     expect(text).toBe(
-      "?q=%E4%BB%A3%E7%A0%81+review&group=review&tag=git&tag=frontend&sort=updated",
+      "?q=%E4%BB%A3%E7%A0%81+review&group=review&tag=git&tag=frontend&sort=group",
     );
     expect(parse(text)).toEqual(query);
   });

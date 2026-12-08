@@ -14,14 +14,14 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/header-search.tsx:90
+#: ../../src/components/layout/header-search.tsx:92
 msgid "siteHeader.search.openPalette"
 msgstr "快速搜索技能与插件"
 
 #. js-lingui-explicit-id
 #: ../../src/components/layout/header-search.tsx:120
-msgid "siteHeader.search.placeholder"
-msgstr "搜索技能"
+msgid "siteHeader.search.short"
+msgstr "搜索"
 
 #. js-lingui-explicit-id
 #: ../../src/components/layout/header-search.tsx:108

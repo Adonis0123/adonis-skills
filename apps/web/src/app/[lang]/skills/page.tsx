@@ -18,7 +18,7 @@ export async function generateMetadata({
   const description = i18n._({
     id: "skills.meta.description",
     message:
-      "Search and filter every Nika skill by scenario and tag, then install it into Claude Code, Codex, Cursor, or Hermes Agent.",
+      "Search and filter coding agent skills by scenario and tag for Claude Code, Codex, Cursor, Antigravity, and Hermes Agent.",
   });
   return {
     title,

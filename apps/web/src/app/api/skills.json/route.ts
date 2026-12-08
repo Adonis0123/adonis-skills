@@ -20,5 +20,5 @@ export function GET() {
       HOST_INSTALLS.map((host) => [host.id, host.commands(skill.slug)]),
     ),
   }));
-  return Response.json({ name: "Nika Skills", count: skills.length, skills });
+  return Response.json({ name: "adonis-skills", count: skills.length, skills });
 }

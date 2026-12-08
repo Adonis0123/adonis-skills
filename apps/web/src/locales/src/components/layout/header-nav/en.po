@@ -14,11 +14,11 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/header-nav.tsx:22
+#: ../../src/components/layout/header-nav.tsx:29
 msgid "siteHeader.nav.aria"
 msgstr "Main navigation"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/header-nav.tsx:36
+#: ../../src/components/layout/header-nav.tsx:43
 msgid "siteHeader.nav.github.aria"
 msgstr "Open the adonis-skills repository on GitHub"

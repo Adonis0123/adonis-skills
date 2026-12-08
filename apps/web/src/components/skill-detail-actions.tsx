@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Trans } from "@lingui/react/macro";
+import { IconSwap } from "@/components/motion/press-scale";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
+import { GlassButton } from "@/components/ui/glass-button";
 import { cx } from "@/components/ui/utils";
 
 /** Compact batch toggle placed in the skill detail install panel. */
@@ -11,34 +13,35 @@ export function SkillDetailBatchButton({ slug }: { slug: string }) {
   const picked = isSelected(slug);
 
   return (
-    <button
+    <GlassButton
       type="button"
+      size="md"
+      variant={picked ? "accent" : "default"}
       aria-pressed={picked}
       onClick={() => toggleSkill(slug)}
-      className={cx(
-        "clay-focus-ring mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[8px] border text-[13px] font-medium transition-colors",
-        picked
-          ? "border-tint-border bg-accent font-semibold text-accent-foreground"
-          : "border-border bg-card text-foreground hover:border-border-strong hover:text-link",
-      )}
+      className="mt-3 w-full"
     >
-      <span
-        className={cx(
-          picked ? "icon-[lucide--check]" : "icon-[lucide--plus]",
-          "size-4",
+      <span className="inline-flex items-center gap-1.5">
+        <IconSwap swapKey={picked ? "picked" : "idle"} className="size-4">
+          <span
+            className={cx(
+              picked ? "icon-[lucide--check]" : "icon-[lucide--plus]",
+              "size-4",
+            )}
+            aria-hidden
+          />
+        </IconSwap>
+        {picked ? (
+          <Trans id="skillDetail.batch.added">Added to batch install</Trans>
+        ) : (
+          <Trans id="skillDetail.batch.add">Add to batch install</Trans>
         )}
-        aria-hidden
-      />
-      {picked ? (
-        <Trans id="skillDetail.batch.added">Added to batch install</Trans>
-      ) : (
-        <Trans id="skillDetail.batch.add">Add to batch install</Trans>
-      )}
-    </button>
+      </span>
+    </GlassButton>
   );
 }
 
-/** Subtle 2px reading progress bar pinned under the sticky header on long skill pages. */
+/** Subtle 2px reading progress bar pinned at the top edge on long detail pages. */
 export function ReadingProgressBar() {
   const [progress, setProgress] = useState(0);
 
@@ -67,12 +70,16 @@ export function ReadingProgressBar() {
     };
   }, []);
 
-  if (progress <= 0.01) return null;
+  const visible = progress > 0.01;
 
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed top-[56px] right-0 left-0 z-30 h-[2px] bg-transparent"
+      data-visible={visible ? "true" : "false"}
+      className={cx(
+        "pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] bg-transparent transition-opacity duration-150 motion-reduce:transition-none",
+        visible ? "opacity-100" : "opacity-0",
+      )}
     >
       <div
         className="h-full origin-left bg-primary transition-transform duration-75 motion-reduce:transition-none"

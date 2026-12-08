@@ -14,72 +14,52 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:88
-#~ msgid "plugins.install.selected"
-#~ msgstr "{selectedCount} of {totalCount} selected. The command and the prompt follow the cards below."
-
-#. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:106
-#~ msgid "plugins.install.clearAll"
-#~ msgstr "Clear all"
-
-#. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:107
-#~ msgid "plugins.install.selectAll"
-#~ msgstr "Select all"
-
-#. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:83
-#~ msgid "plugins.install.heading"
-#~ msgstr "Tick plugins, copy one command"
-
-#. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:333
+#: ../src/components/plugins-catalog.tsx:315
 msgid "plugins.install.count"
 msgstr "{count} of {total} selected"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:234
+#: ../src/components/plugins-catalog.tsx:228
 msgid "plugins.filter.all"
 msgstr "All"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:345
+#: ../src/components/plugins-catalog.tsx:340
 msgid "plugins.install.clear"
 msgstr "Clear"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:222
+#: ../src/components/plugins-catalog.tsx:214
 msgid "plugins.filter.aria"
 msgstr "Filter by category"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:323
+#: ../src/components/plugins-catalog.tsx:305
 msgid "plugins.install.title"
 msgstr "Install command"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:331
+#: ../src/components/plugins-catalog.tsx:313
 msgid "plugins.install.none"
 msgstr "None selected"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:213
+#: ../src/components/plugins-catalog.tsx:205
 msgid "plugins.list.heading"
 msgstr "Pick plugins"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:109
+#: ../src/components/plugins-catalog.tsx:103
 msgid "plugins.selectAll"
 msgstr "Select all"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: visibleNames.length
-#: ../src/components/plugins-catalog.tsx:370
+#: ../src/components/plugins-catalog.tsx:386
 msgid "plugins.install.selectAllQuick"
 msgstr "Select all ({0})"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:91
+#: ../src/components/plugins-catalog.tsx:89
 msgid "plugins.selectAll.aria"
 msgstr "Select all {count} shown"

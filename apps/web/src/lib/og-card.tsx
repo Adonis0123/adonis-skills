@@ -83,32 +83,51 @@ export async function renderOgCard({
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <div
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 10,
-            background: palette.primaryFill,
-            color: palette.primaryForeground,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 22,
-            fontWeight: 600,
-          }}
+        <svg
+          viewBox="0 0 24 24"
+          width={48}
+          height={48}
+          xmlns="http://www.w3.org/2000/svg"
         >
-          NS
-        </div>
+          <rect width="24" height="24" rx="5" fill={palette.primaryFill} />
+          <path
+            d="M5.75 7.75L10.25 12L5.75 16.25"
+            fill="none"
+            stroke={palette.primaryForeground}
+            strokeWidth="2.25"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <rect
+            x="13.25"
+            y="6.625"
+            width="5.75"
+            height="5.75"
+            rx="1.4"
+            fill={palette.primaryForeground}
+          />
+          <rect
+            x="12.75"
+            y="15.125"
+            width="6.25"
+            height="2.25"
+            rx="1.125"
+            fill={palette.primaryForeground}
+          />
+        </svg>
         <div
           style={{
             display: "flex",
             fontSize: 32,
-            fontWeight: 600,
             letterSpacing: "-0.02em",
           }}
         >
-          <span>Nika&nbsp;</span>
-          <span style={{ color: palette.link }}>Skills</span>
+          <span style={{ fontWeight: 600, color: palette.foreground }}>
+            adonis
+          </span>
+          <span style={{ fontWeight: 400, color: palette.mutedForeground }}>
+            -skills
+          </span>
         </div>
       </div>
 
@@ -148,7 +167,7 @@ export async function renderOgCard({
           color: palette.mutedForeground,
         }}
       >
-        <span>Precision Agent Skills Catalog</span>
+        <span>Agent skills and hook plugins</span>
         <span>{host}</span>
       </div>
     </div>,

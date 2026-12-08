@@ -174,3 +174,20 @@ test("scan walks apps/web/src, skips exclusions and formats file:line", () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("precision UI contract rejects heavy weights, transition-all, 0 1px 0, and legacy cartoon assets", () => {
+  const badTsx = `<div className="font-bold transition-all"><img src="/brand/illustrations/group-git.webp" /></div>`;
+  assert.equal(problems("components/bad.tsx", badTsx).length, 3);
+
+  const badCss = `.a { font-weight: 700; transition: all 0.2s; box-shadow: 0 1px 0 var(--border); background: url(#ink-wobble); }`;
+  assert.equal(problems("styles/custom.css", badCss).length, 4);
+
+  const okTsx = `<div className="font-semibold transition-colors"><span className="icon-[lucide--git-branch]" /></div>`;
+  assert.deepEqual(problems("components/ok.tsx", okTsx), []);
+
+  const badA11yBtn = `<button type="button" onClick={f}><span className="max-sm:hidden">Filter</span></button>`;
+  assert.match(problems("components/bad.tsx", badA11yBtn)[0], /无障碍名称/);
+
+  const okA11yBtn = `<button type="button" aria-label="Filter" onClick={f}><span className="max-sm:hidden">Filter</span></button>`;
+  assert.deepEqual(problems("components/ok.tsx", okA11yBtn), []);
+});

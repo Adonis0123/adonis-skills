@@ -1,18 +1,26 @@
 import { Trans } from "@lingui/react/macro";
+import { LocaleSwitcherGroupItem } from "@/components/layout/locale-switcher";
 import { HeaderNav } from "@/components/layout/header-nav";
 import { HeaderScrollShadowObserver } from "@/components/layout/header-scroll-shadow-observer";
 import { HeaderSearch } from "@/components/layout/header-search";
-import { LocaleSwitcher } from "@/components/layout/locale-switcher";
+import { HeaderStackPill } from "@/components/layout/header-stack-pill";
 import { MobileHeaderMenu } from "@/components/layout/mobile-header-menu";
 import { SiteBrand } from "@/components/layout/site-brand";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { ThemeToggleGroupItem } from "@/components/layout/theme-toggle";
+import {
+  GlassButtonGroup,
+  GlassButtonGroupSeparator,
+} from "@/components/ui/glass-button-group";
 import { siteLayoutConfig } from "@/config/site-layout";
 
 export function SiteHeader() {
   const { brand } = siteLayoutConfig;
 
   return (
-    <header data-site-header className="safe-area-top-edge sticky top-0 z-40">
+    <header
+      data-site-header
+      className="v6-header-mask safe-area-top-edge sticky top-0 z-40 pt-2 pb-1"
+    >
       <a
         href="#main-content"
         data-no-smooth-scroll
@@ -21,20 +29,25 @@ export function SiteHeader() {
         <Trans id="siteHeader.skipToContent">Skip to content</Trans>
       </a>
       <HeaderScrollShadowObserver />
-      <div className="site-header-surface">
-        <div className="site-header-inner flex h-14 items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-6">
+      <div className="site-frame">
+        <div className="v6-header-capsule flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-4">
             <SiteBrand variant="header" brand={brand} priority />
             <HeaderNav />
           </div>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden shrink-0 items-center gap-2 min-[860px]:flex">
+            <HeaderStackPill />
             <HeaderSearch />
-            <LocaleSwitcher />
-            <ThemeToggle />
+            <GlassButtonGroup size="sm">
+              <LocaleSwitcherGroupItem />
+              <GlassButtonGroupSeparator />
+              <ThemeToggleGroupItem />
+            </GlassButtonGroup>
           </div>
 
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex shrink-0 items-center gap-1.5 min-[860px]:hidden">
+            <HeaderStackPill />
             <HeaderSearch compact />
             <MobileHeaderMenu />
           </div>

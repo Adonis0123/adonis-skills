@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Trans } from "@lingui/react/macro";
 import { notFound } from "next/navigation";
 import { PluginInstallPanel } from "@/components/plugin-install-panel";
+import { ReadingProgressBar } from "@/components/skill-detail-actions";
 import {
   PLUGIN_CATEGORY_LABELS,
   PLUGIN_HOST_LABELS,
@@ -169,9 +170,10 @@ export default async function PluginDetailPage({ params }: PluginPageProps) {
       id="main-content"
       className="site-page-shell site-frame site-frame--detail w-full"
     >
+      <ReadingProgressBar />
       <LocaleLink
         href="/plugins"
-        className="clay-focus-ring mb-4 inline-flex items-center gap-1 rounded-[4px] px-1 py-0.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+        className="clay-focus-ring mb-2.5 inline-flex items-center gap-1 rounded-[4px] px-1 py-0.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <span className="icon-[lucide--arrow-left] size-3.5" aria-hidden />
         <Trans id="pluginDetail.back">All plugins</Trans>
@@ -181,8 +183,8 @@ export default async function PluginDetailPage({ params }: PluginPageProps) {
         Desktop: 65-75ch Markdown reading column on left, 320px sticky install box on right.
         No outer cards wrapping Markdown or inner code blocks (zero box-in-box).
       */}
-      <div className="grid min-w-0 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-8 xl:gap-x-10">
-        <header className="min-w-0 lg:col-start-1 lg:row-start-1">
+      <div className="grid min-w-0 gap-y-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-8 xl:gap-x-10">
+        <header className="detail-enter min-w-0 lg:col-start-1 lg:row-start-1">
           <h1 className="type-display font-mono [overflow-wrap:anywhere]">
             {plugin.name}
           </h1>
@@ -224,10 +226,10 @@ export default async function PluginDetailPage({ params }: PluginPageProps) {
 
         <aside
           aria-labelledby="install"
-          className="detail-enter min-w-0 [--detail-enter-delay:40ms] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-stretch"
+          className="detail-enter min-w-0 [--detail-enter-delay:40ms] lg:sticky lg:top-[72px] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-start"
         >
-          <div className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:[scrollbar-width:thin]">
-            <section className="detail-install grid gap-4 rounded-[10px] border border-border bg-card p-4">
+          <div className="lg:max-h-[calc(100dvh-88px)] lg:overflow-y-auto lg:[scrollbar-width:thin]">
+            <section className="detail-install grid gap-4 rounded-[20px] border border-border bg-card p-5">
               <h2 id="install" className="type-h3 scroll-mt-20">
                 <Trans id="pluginDetail.install.manageHeading">
                   Install and turn off

@@ -14,53 +14,6 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../../src/components/layout/mobile-header-menu.tsx:85
-#~ msgid "siteHeader.menu.open"
-#~ msgstr "Open menu"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/mobile-header-menu.tsx:79
-#: ../../src/components/layout/mobile-header-menu.tsx:95
-#: ../../src/components/layout/mobile-header-menu.tsx:138
-#~ msgid "siteHeader.menu.close"
-#~ msgstr "Close menu"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/mobile-header-menu.tsx:129
-#~ msgid "siteHeader.menu.aria"
-#~ msgstr "Site menu"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/site-header.tsx:116
-#~ msgid "siteHeader.locale.title"
-#~ msgstr "Language"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/site-header.tsx:112
-#~ msgid "siteHeader.locale.aria"
-#~ msgstr "Switch site language"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/site-header.tsx:27
-#~ msgid "siteHeader.nav.github.label"
-#~ msgstr "GitHub"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/site-header.tsx:59
-#~ msgid "siteHeader.brand.subtitle"
-#~ msgstr "skill library"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/site-header.tsx:38
-#~ msgid "siteHeader.nav.aria"
-#~ msgstr "Main navigation"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/site-header.tsx:51
-#~ msgid "siteHeader.nav.github.aria"
-#~ msgstr "Open the adonis-skills repository on GitHub"
-
-#. js-lingui-explicit-id
-#: ../../src/components/layout/site-header.tsx:21
+#: ../../src/components/layout/site-header.tsx:29
 msgid "siteHeader.skipToContent"
 msgstr "Skip to content"

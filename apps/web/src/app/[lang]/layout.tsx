@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import { PointerEffects } from "@/components/motion/pointer-effects";
 import { SiteShell } from "@/components/layout/site-shell";
 import { CatalogWorkbenchProvider } from "@/components/providers/catalog-workbench-provider";
+import { MotionProvider } from "@/components/providers/motion-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { getAllMessages } from "@/i18n/appRouterI18n";
 import { type AppLocale, SUPPORTED_LOCALES } from "@/i18n/config";
@@ -47,7 +48,7 @@ export async function generateMetadata({
   const description = i18n._({
     id: "layout.meta.description",
     message:
-      "Battle-tested coding agent skills for delegating tasks, running independent code reviews, shipping clean Git history, and wiring up MCP tools in Claude Code, Codex, Cursor, and Hermes Agent.",
+      "Skills and hook plugins I use with Claude Code, Codex, Cursor, Antigravity, and Hermes Agent—for task dispatch, code review, Git, and MCP.",
   });
 
   return {
@@ -55,18 +56,18 @@ export async function generateMetadata({
     title: {
       default: i18n._({
         id: "layout.meta.title.default",
-        message: "Nika Skills",
+        message: "adonis-skills",
       }),
       template: i18n._({
         id: "layout.meta.title.template",
-        message: "%s | Nika Skills",
+        message: "%s | adonis-skills",
       }),
     },
     description,
     alternates: localeAlternates("/", locale),
     openGraph: {
       type: "website",
-      siteName: "Nika Skills",
+      siteName: "adonis-skills",
       locale: locale === "zh" ? "zh_CN" : "en_US",
       description,
     },
@@ -100,21 +101,23 @@ export default async function LangLayout({
   return (
     <html lang={locale} suppressHydrationWarning>
       <body className="antialiased">
-        <PointerEffects />
-        <ThemeProvider>
-          <LinguiClientProvider
-            initialLocale={locale}
-            initialMessages={messages}
-          >
-            <CatalogWorkbenchProvider
-              skills={skills}
-              layout={layout}
-              plugins={plugins}
+        <MotionProvider>
+          <PointerEffects />
+          <ThemeProvider>
+            <LinguiClientProvider
+              initialLocale={locale}
+              initialMessages={messages}
             >
-              <SiteShell>{children}</SiteShell>
-            </CatalogWorkbenchProvider>
-          </LinguiClientProvider>
-        </ThemeProvider>
+              <CatalogWorkbenchProvider
+                skills={skills}
+                layout={layout}
+                plugins={plugins}
+              >
+                <SiteShell>{children}</SiteShell>
+              </CatalogWorkbenchProvider>
+            </LinguiClientProvider>
+          </ThemeProvider>
+        </MotionProvider>
       </body>
     </html>
   );

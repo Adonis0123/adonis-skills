@@ -69,6 +69,44 @@ export function skillInstallCommands(
   ];
 }
 
+export type WorkbenchAgentId = "claude" | "codex" | "cursor" | "antigravity";
+
+export interface WorkbenchAgentOption {
+  id: WorkbenchAgentId;
+  label: string;
+  targetFlag?: string;
+}
+
+export const WORKBENCH_AGENTS: readonly WorkbenchAgentOption[] = [
+  { id: "claude", label: "Claude Code" },
+  { id: "codex", label: "Codex", targetFlag: "codex" },
+  { id: "cursor", label: "Cursor", targetFlag: "cursor" },
+  { id: "antigravity", label: "Antigravity", targetFlag: "antigravity" },
+];
+
+export const DEFAULT_WORKBENCH_AGENT: WorkbenchAgentId = "claude";
+
+export function isWorkbenchAgentId(value: unknown): value is WorkbenchAgentId {
+  return WORKBENCH_AGENTS.some((item) => item.id === value);
+}
+
+/** Single-line install command used across the v6 interactive workbench for the 4 flagship agents. */
+export function workbenchInstallCommand(
+  slugs: readonly string[],
+  agent: WorkbenchAgentId,
+  options: { global?: boolean; safetyHooks?: boolean } = {},
+): string {
+  const unique = cleanSlugs(slugs);
+  if (options.safetyHooks && agent === "claude") {
+    return `claude plugin install delete-guard worktree-guard completion-claim-check --marketplace ${ownerDisplay}/${repoName}`;
+  }
+  const target = WORKBENCH_AGENTS.find((item) => item.id === agent)?.targetFlag;
+  const agentFlag = target ? ` -a ${target}` : "";
+  const skillFlag = unique.length > 0 ? ` --skill ${unique.join(" ")}` : "";
+  const globalFlag = options.global ? " -g" : "";
+  return `npx skills add ${skillsRepo}${agentFlag}${skillFlag}${globalFlag}`;
+}
+
 /** Single-line copy string for row/card buttons and compact trays. */
 export function skillInstallCommandLine(
   slugs: readonly string[],
@@ -94,7 +132,7 @@ export function buildSkillInstallPrompt(
   if (locale === "zh") {
     const scope =
       unique.length === 0
-        ? `安装 ${skillsRepo} 的全部 Nika Skills`
+        ? `安装 ${skillsRepo} 的全部技能`
         : unique.length === 1
           ? `安装 ${skillsRepo} 的 \`${unique[0]}\` 技能`
           : `安装 ${skillsRepo} 的 ${unique.length} 个技能（${unique.join("、")}）`;
@@ -110,7 +148,7 @@ export function buildSkillInstallPrompt(
 
   const scope =
     unique.length === 0
-      ? `Install all Nika Skills from ${skillsRepo}`
+      ? `Install all skills from ${skillsRepo}`
       : unique.length === 1
         ? `Install the \`${unique[0]}\` skill from ${skillsRepo}`
         : `Install ${unique.length} skills from ${skillsRepo} (${unique.join(", ")})`;

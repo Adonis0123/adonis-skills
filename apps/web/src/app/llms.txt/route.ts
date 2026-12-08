@@ -10,9 +10,9 @@ export function GET() {
   const skills = getAllSkills();
   const plugins = getAllPlugins();
   const lines = [
-    "# Nika Skills",
+    "# adonis-skills",
     "",
-    `> ${skills.length} battle-tested coding agent skills by Nika for delegating tasks, running independent code reviews, shipping clean Git history, and wiring up MCP tools in Claude Code, Codex, Cursor, and Hermes Agent. Each link is the raw SKILL.md.`,
+    `> ${skills.length} coding agent skills and ${plugins.length} hook plugins I use with Claude Code, Codex, Cursor, Antigravity, and Hermes Agent—for task dispatch, code review, Git, and MCP. Each skill link points to its raw SKILL.md.`,
     "",
     "## Install",
     "",

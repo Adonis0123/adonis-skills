@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  AnimatePresence,
-  LayoutGroup,
-  MotionConfig,
-  motion,
-  type Transition,
-} from "motion/react";
+import { AnimatePresence, LayoutGroup, m, type Transition } from "motion/react";
 import type { ReactNode, Ref } from "react";
 import {
   entranceHidden,
@@ -53,11 +47,7 @@ export function FilterTransitionGroup({
   children: ReactNode;
   id?: string;
 }) {
-  return (
-    <MotionConfig reducedMotion="user">
-      <LayoutGroup id={id}>{children}</LayoutGroup>
-    </MotionConfig>
-  );
+  return <LayoutGroup id={id}>{children}</LayoutGroup>;
 }
 
 /** Pass-through `data-*` attributes (e.g. `data-skill-results`, `data-slug`). */
@@ -98,9 +88,9 @@ export function FilterTransitionList({
 }
 
 const items = {
-  div: motion.div,
-  li: motion.li,
-  article: motion.article,
+  div: m.div,
+  li: m.li,
+  article: m.article,
 } as const;
 
 export interface FilterTransitionItemProps extends DataAttributes {
@@ -121,7 +111,7 @@ export function FilterTransitionItem({
   ref,
   ...data
 }: FilterTransitionItemProps) {
-  const Component = items[as] as typeof motion.div;
+  const Component = items[as] as typeof m.div;
   const delay = useEntranceDelay(index);
   return (
     <Component
@@ -159,7 +149,7 @@ export function FilterTransitionBlock({
   as = "div",
   ...rest
 }: FilterTransitionBlockProps) {
-  const Component = as === "section" ? motion.section : motion.div;
+  const Component = as === "section" ? m.section : m.div;
   return (
     <Component
       className={className}

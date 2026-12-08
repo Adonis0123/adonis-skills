@@ -4,15 +4,21 @@ import {
   type KeyboardEvent,
   type ReactNode,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+import { AnimatePresence, m } from "motion/react";
 import { useLocalStorageState } from "ahooks";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CommandBlock, CopyTextBlock } from "@/components/command-block";
+import { GlassLens } from "@/components/liquid-glass";
+import { AutoHeight } from "@/components/motion/auto-height";
+import { IconSwap } from "@/components/motion/press-scale";
+import { easings } from "@/components/motion/tokens";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
+import { useThemeRevision } from "@/components/providers/theme-provider";
+import { GlassButton } from "@/components/ui/glass-button";
 import { cx } from "@/components/ui/utils";
 import { DEFAULT_HOST_ID, HOST_INSTALLS, type HostId } from "@/config/hosts";
 import { resolveLocaleValue } from "@/i18n/config";
@@ -100,6 +106,7 @@ export function InstallTabs<Id extends string>({
   className,
 }: InstallTabsProps<Id>) {
   const baseId = useId();
+  const themeRev = useThemeRevision();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [storedId, setStoredId] = useLocalStorageState<Id>(storageKey, {
     defaultValue: defaultId,
@@ -125,51 +132,6 @@ export function InstallTabs<Id extends string>({
     tabs.findIndex((tab) => tab.id === activeId),
   );
   const active = tabs[activeIndex];
-  const tablistRef = useRef<HTMLDivElement>(null);
-  // Measured position of the selected tab; null until the first client measure.
-  const [indicator, setIndicator] = useState<{
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-  } | null>(null);
-  // Enable the slide transition only after the first paint, so the pill never animates in.
-  const [animate, setAnimate] = useState(false);
-
-  useLayoutEffect(() => {
-    const list = tablistRef.current;
-    if (!list) return;
-    const measure = () => {
-      const tab = tabRefs.current[activeIndex];
-      if (!tab) return;
-      const next = {
-        left: tab.offsetLeft,
-        top: tab.offsetTop,
-        width: tab.offsetWidth,
-        height: tab.offsetHeight,
-      };
-      setIndicator((prev) =>
-        prev &&
-        prev.left === next.left &&
-        prev.top === next.top &&
-        prev.width === next.width &&
-        prev.height === next.height
-          ? prev
-          : next,
-      );
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(list);
-    return () => observer.disconnect();
-  }, [activeIndex]);
-
-  useLayoutEffect(() => {
-    if (!hydrated || !indicator || animate) return;
-    const frame = requestAnimationFrame(() => setAnimate(true));
-    return () => cancelAnimationFrame(frame);
-  }, [hydrated, indicator, animate]);
-
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const last = tabs.length - 1;
     const next = {
@@ -187,32 +149,18 @@ export function InstallTabs<Id extends string>({
   return (
     <div className={cx("@container", className)}>
       <div
-        ref={tablistRef}
         role="tablist"
         aria-label={ariaLabel}
+        data-glass-host=""
         // Four or more tabs wrap to two rows when the container (not the viewport) is narrow,
         // so a sidebar install card never truncates product names.
         className={cx(
-          "relative grid gap-1 rounded-[8px] border border-border bg-muted p-1",
+          "relative isolate grid gap-1 rounded-[14px] border border-border bg-muted dark:bg-muted p-1",
           tabs.length > 3 ? "grid-cols-2 @lg:grid-cols-4" : "grid-cols-3",
         )}
         onKeyDown={onKeyDown}
       >
-        {indicator && (
-          <span
-            aria-hidden
-            className={cx(
-              "absolute top-0 left-0 rounded-[6px] border border-border bg-card motion-reduce:transition-none",
-              animate &&
-                "transition-[transform,width,height] duration-150 ease-out",
-            )}
-            style={{
-              transform: `translate(${indicator.left}px, ${indicator.top}px)`,
-              width: indicator.width,
-              height: indicator.height,
-            }}
-          />
-        )}
+        <GlassLens key={`install-lens-${themeRev}`} value={activeId} />
         {tabs.map((tab, index) => {
           const selected = tab.id === activeId;
           return (
@@ -229,20 +177,27 @@ export function InstallTabs<Id extends string>({
               tabIndex={selected ? 0 : -1}
               onClick={() => selectTab(tab.id)}
               className={cx(
-                "clay-focus-ring relative flex min-h-9 min-w-0 flex-col items-center justify-center rounded-[6px] px-1.5 py-1 text-center transition-colors duration-150 sm:px-2.5",
+                "clay-focus-ring relative flex min-h-9 min-w-0 flex-col items-center justify-center rounded-[10px] px-2 py-1 text-center transition-colors duration-150 [[data-glass-moving]_&]:transition-none sm:px-2.5",
                 selected
-                  ? cx(
-                      "text-foreground",
-                      !indicator && "border border-border bg-card",
-                    )
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "font-semibold text-foreground [[data-glass-traveling]_&]:text-muted-foreground"
+                  : "font-medium text-muted-foreground hover:text-foreground",
               )}
             >
-              <span className="max-w-full truncate text-[13px] font-semibold">
+              {selected && (
+                <span
+                  aria-hidden
+                  data-glass-highlight=""
+                  className="absolute inset-0 rounded-[10px] border border-border bg-card dark:bg-active [box-shadow:var(--glass-active-shadow)] [[data-glass-moving]_&]:opacity-0"
+                />
+              )}
+              <span className="relative z-20 max-w-full truncate text-[13px]">
                 {tab.label}
               </span>
               {tab.subtitle && (
-                <span className="hidden max-w-full truncate text-[11px] leading-4 text-muted-foreground sm:block">
+                <span
+                  data-tab-subtitle=""
+                  className="relative z-20 hidden max-w-full truncate text-[11px] leading-4 text-muted-foreground sm:block"
+                >
                   {tab.subtitle}
                 </span>
               )}
@@ -257,7 +212,26 @@ export function InstallTabs<Id extends string>({
         aria-labelledby={`${baseId}-tab-${active.id}`}
         className="mt-3"
       >
-        {children(active.id)}
+        <AutoHeight duration={0.22}>
+          <AnimatePresence mode="wait" initial={false}>
+            <m.div
+              key={active.id}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.16, ease: easings.softOut },
+              }}
+              exit={{
+                opacity: 0,
+                y: -2,
+                transition: { duration: 0.1, ease: easings.exit },
+              }}
+            >
+              {children(active.id)}
+            </m.div>
+          </AnimatePresence>
+        </AutoHeight>
       </div>
     </div>
   );
@@ -365,31 +339,35 @@ export function HostInstallTabs({
                 <HostHint id={activeId} />
               </p>
               {hostId === "skills-cli" && (
-                <button
+                <GlassButton
                   type="button"
+                  size="sm"
+                  variant={globalInstall ? "accent" : "default"}
                   aria-pressed={globalInstall}
                   onClick={() => setGlobalInstall(!globalInstall)}
-                  className={cx(
-                    "clay-focus-ring inline-flex h-6 shrink-0 items-center gap-1 rounded-[6px] border px-2 font-mono text-[11.5px] transition-colors",
-                    globalInstall
-                      ? "border-tint-border bg-accent font-semibold text-accent-foreground"
-                      : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
-                  )}
+                  className="shrink-0 px-3 font-mono text-[12px]"
                 >
-                  <span
-                    className={cx(
-                      globalInstall
-                        ? "icon-[lucide--check]"
-                        : "icon-[lucide--globe]",
-                      "size-3",
-                    )}
-                    aria-hidden
-                  />
-                  <span>-g</span>
-                  <span className="font-sans">
-                    {t({ id: "install.globalToggle", message: "Global" })}
+                  <span className="inline-flex items-center gap-1.5">
+                    <IconSwap
+                      swapKey={globalInstall ? "global" : "local"}
+                      className="size-3"
+                    >
+                      <span
+                        className={cx(
+                          globalInstall
+                            ? "icon-[lucide--check]"
+                            : "icon-[lucide--globe]",
+                          "size-3",
+                        )}
+                        aria-hidden
+                      />
+                    </IconSwap>
+                    <span>-g</span>
+                    <span className="font-sans">
+                      {t({ id: "install.globalToggle", message: "Global" })}
+                    </span>
                   </span>
-                </button>
+                </GlassButton>
               )}
             </div>
             {wrap ? (

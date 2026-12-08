@@ -1,88 +1,47 @@
+// code-inspector-disable
 "use client";
 
 import * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { cx } from "./utils";
 
-export const DropdownMenu = DropdownMenuPrimitive.Root;
-export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
-export const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
-export const DropdownMenuItemIndicator = DropdownMenuPrimitive.ItemIndicator;
+export const GlassDropdownMenu = DropdownMenuPrimitive.Root;
+export const GlassDropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 
-export const DropdownMenuContent = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.Content>,
+export const GlassDropdownMenuContent = React.forwardRef<
+  React.ComponentRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 8, align = "end", ...props }, ref) => (
-  <DropdownMenuPrimitive.Portal>
-    <DropdownMenuPrimitive.Content
+>(function GlassDropdownMenuContent(
+  { className, sideOffset = 8, ...props },
+  ref,
+) {
+  return (
+    <DropdownMenuPrimitive.Portal>
+      <DropdownMenuPrimitive.Content
+        ref={ref}
+        sideOffset={sideOffset}
+        className={cx(
+          "v6-dropdown-pop z-50 min-w-[10.5rem] origin-[var(--radix-dropdown-menu-content-transform-origin)] overflow-hidden rounded-[18px] border border-[var(--glass-line-hover)] bg-transparent p-1.5 text-popover-foreground [background-image:var(--glass-drawer-bg)] [box-shadow:var(--glass-floating-shadow)] backdrop-blur-[24px] backdrop-saturate-[180%] outline-none",
+          className,
+        )}
+        {...props}
+      />
+    </DropdownMenuPrimitive.Portal>
+  );
+});
+
+export const GlassDropdownMenuItem = React.forwardRef<
+  React.ComponentRef<typeof DropdownMenuPrimitive.Item>,
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item>
+>(function GlassDropdownMenuItem({ className, ...props }, ref) {
+  return (
+    <DropdownMenuPrimitive.Item
       ref={ref}
-      sideOffset={sideOffset}
-      align={align}
       className={cx(
-        "z-50 overflow-hidden rounded-[10px] border border-border-strong bg-popover p-1 text-popover-foreground shadow-clay-floating outline-none",
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-        "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
-        "data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1",
-        "data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1",
+        "clay-focus-ring relative flex cursor-pointer items-center gap-2 rounded-[12px] px-3 py-2 text-[13px] font-medium text-foreground outline-none select-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-45",
         className,
       )}
       {...props}
     />
-  </DropdownMenuPrimitive.Portal>
-));
-DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
-
-export const DropdownMenuLabel = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.Label>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Label>
->(({ className, ...props }, ref) => (
-  <DropdownMenuPrimitive.Label
-    ref={ref}
-    className={cx(
-      "px-2 py-1.5 text-xs font-semibold text-muted-foreground",
-      className,
-    )}
-    {...props}
-  />
-));
-DropdownMenuLabel.displayName = DropdownMenuPrimitive.Label.displayName;
-
-export const DropdownMenuSeparator = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.Separator>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Separator>
->(({ className, ...props }, ref) => (
-  <DropdownMenuPrimitive.Separator
-    ref={ref}
-    className={cx("-mx-1 my-1 h-px bg-border", className)}
-    {...props}
-  />
-));
-DropdownMenuSeparator.displayName = DropdownMenuPrimitive.Separator.displayName;
-
-export const DropdownMenuRadioItem = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.RadioItem>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.RadioItem>
->(({ className, children, ...props }, ref) => (
-  <DropdownMenuPrimitive.RadioItem
-    ref={ref}
-    className={cx(
-      "relative flex min-h-9 w-full select-none items-center rounded-[6px] py-1.5 pl-8 pr-2 text-sm text-muted-foreground outline-none transition-colors",
-      "cursor-pointer hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
-      "data-[state=checked]:text-foreground",
-      "data-[disabled]:pointer-events-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
-      className,
-    )}
-    {...props}
-  >
-    <span className="pointer-events-none absolute left-2.5 inline-flex size-4 items-center justify-center">
-      <DropdownMenuPrimitive.ItemIndicator>
-        <span
-          className="icon-[lucide--check] size-3.5 text-foreground"
-          aria-hidden
-        />
-      </DropdownMenuPrimitive.ItemIndicator>
-    </span>
-    {children}
-  </DropdownMenuPrimitive.RadioItem>
-));
-DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName;
+  );
+});

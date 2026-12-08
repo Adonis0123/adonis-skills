@@ -1,7 +1,7 @@
 "use client";
 
-import * as Dialog from "@radix-ui/react-dialog";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, m } from "motion/react";
 import {
   type KeyboardEvent,
   useCallback,
@@ -12,10 +12,21 @@ import {
 } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCopyToClipboard } from "@/components/copy-install-command";
+import { easings } from "@/components/motion/tokens";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogTitle,
+} from "@/components/ui/dialog";
+import { GlassButton } from "@/components/ui/glass-button";
+import { GlassTabs } from "@/components/liquid-glass";
+import { useThemeRevision } from "@/components/providers/theme-provider";
+import { toast } from "@/components/ui/toast";
 import { cx } from "@/components/ui/utils";
 import { getScenarioGroupIcon } from "@/config/group-icons";
-import { HOST_INSTALLS } from "@/config/hosts";
 import { PLUGIN_CATEGORY_LABELS } from "@/config/plugins";
 import { SKILL_TAG_SEARCH_LABELS } from "@/config/skill-tags";
 import { resolveLocaleValue } from "@/i18n/config";
@@ -25,7 +36,7 @@ import {
   codexInstallCommand,
 } from "@/lib/plugin-install";
 import { pluginMarketplace } from "@/lib/plugins-meta";
-import { skillInstallCommandLine } from "@/lib/skill-install";
+import { WORKBENCH_AGENTS, workbenchInstallCommand } from "@/lib/skill-install";
 import { searchSkills } from "@/lib/skill-search";
 
 type PaletteScope = "all" | "skills" | "plugins";
@@ -64,13 +75,14 @@ type PaletteEntry =
 export function CommandPalette() {
   const { t, i18n } = useLingui();
   const locale = resolveLocaleValue(i18n.locale);
+  const themeRev = useThemeRevision();
   const router = useRouter();
   const {
     skills,
     layout,
     plugins,
-    host,
-    setHost,
+    agent,
+    setAgent,
     globalInstall,
     setGlobalInstall,
     isSelected,
@@ -84,10 +96,21 @@ export function CommandPalette() {
   const [scope, setScope] = useState<PaletteScope>("all");
   const [activeIndex, setActiveIndex] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [prevOpen, setPrevOpen] = useState(paletteOpen);
   const { copy } = useCopyToClipboard(1500);
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
   const copiedTimerRef = useRef<number | null>(null);
+
+  // Reset search state on next open so the 150ms closing animation never flashes cleared results.
+  if (paletteOpen !== prevOpen) {
+    setPrevOpen(paletteOpen);
+    if (paletteOpen) {
+      setQuery("");
+      setScope("all");
+      setActiveIndex(0);
+    }
+  }
 
   useEffect(() => {
     return () => {
@@ -99,9 +122,6 @@ export function CommandPalette() {
 
   const resetAndClose = useCallback(() => {
     setPaletteOpen(false);
-    setQuery("");
-    setScope("all");
-    setActiveIndex(0);
   }, [setPaletteOpen]);
 
   const featuredBadgeBySlug = useMemo(
@@ -125,7 +145,7 @@ export function CommandPalette() {
 
   const pluginCommandFor = useCallback(
     (plugin: (typeof plugins)[number]) => {
-      if (host === "claude-code") {
+      if (agent === "claude") {
         return (
           claudeInstallCommand([plugin], pluginMarketplace) ??
           `claude plugin install ${plugin.name} --marketplace ${pluginMarketplace.source}`
@@ -137,7 +157,7 @@ export function CommandPalette() {
         ""
       );
     },
-    [host],
+    [agent],
   );
 
   const entries = useMemo<PaletteEntry[]>(() => {
@@ -159,7 +179,7 @@ export function CommandPalette() {
                 ? skill.catalog.summary_zh
                 : skill.catalog.summary,
             href: withLocalePath(`/skills/${skill.slug}`, locale),
-            command: skillInstallCommandLine([skill.slug], host, {
+            command: workbenchInstallCommand([skill.slug], agent, {
               global: globalInstall,
             }),
             badge: entry.badge[locale],
@@ -210,7 +230,7 @@ export function CommandPalette() {
                 ? skill.catalog.summary_zh
                 : skill.catalog.summary,
             href: withLocalePath(`/skills/${skill.slug}`, locale),
-            command: skillInstallCommandLine([skill.slug], host, {
+            command: workbenchInstallCommand([skill.slug], agent, {
               global: globalInstall,
             }),
           });
@@ -237,7 +257,7 @@ export function CommandPalette() {
           subtitle:
             locale === "zh" ? skill.catalog.summary_zh : skill.catalog.summary,
           href: withLocalePath(`/skills/${skill.slug}`, locale),
-          command: skillInstallCommandLine([skill.slug], host, {
+          command: workbenchInstallCommand([skill.slug], agent, {
             global: globalInstall,
           }),
           badge: featuredBadgeBySlug.get(skill.slug),
@@ -304,7 +324,7 @@ export function CommandPalette() {
   }, [
     featuredBadgeBySlug,
     globalInstall,
-    host,
+    agent,
     layout.featured,
     layout.groups,
     locale,
@@ -356,13 +376,19 @@ export function CommandPalette() {
           window.clearTimeout(copiedTimerRef.current);
         }
         setCopiedId(entry.id);
+        toast.success(
+          t({
+            id: "toast.commandCopied",
+            message: "Install command copied",
+          }),
+        );
         copiedTimerRef.current = window.setTimeout(() => {
           copiedTimerRef.current = null;
           setCopiedId((prev) => (prev === entry.id ? null : prev));
         }, 1400);
       }
     },
-    [copy],
+    [copy, t],
   );
 
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -384,9 +410,44 @@ export function CommandPalette() {
         peekEntry(target.slug);
         return;
       }
+      if (target.kind === "skill" && !event.metaKey && !event.ctrlKey) {
+        const wasPicked = isSelected(target.slug);
+        toggleSkill(target.slug);
+        toast.success(
+          locale === "zh"
+            ? wasPicked
+              ? `已移出清单：${target.title}`
+              : `已加入清单：${target.title}`
+            : wasPicked
+              ? `Removed ${target.title}`
+              : `Added ${target.title}`,
+        );
+        return;
+      }
       navigateEntry(target);
     }
   };
+
+  useEffect(() => {
+    if (!paletteOpen || safeActiveIndex < 0) return;
+    const onGlobalKey = (event: globalThis.KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() === "c" &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        document.activeElement !== inputRef.current
+      ) {
+        const target = entries[safeActiveIndex];
+        if (target && (target.kind === "skill" || target.kind === "plugin")) {
+          event.preventDefault();
+          void copyEntryCommand(target);
+        }
+      }
+    };
+    window.addEventListener("keydown", onGlobalKey);
+    return () => window.removeEventListener("keydown", onGlobalKey);
+  }, [copyEntryCommand, entries, paletteOpen, safeActiveIndex]);
 
   const scopeOptions: Array<{ id: PaletteScope; label: string }> = [
     { id: "all", label: t({ id: "palette.scope.all", message: "All" }) },
@@ -404,6 +465,13 @@ export function CommandPalette() {
     (entry): entry is Extract<PaletteEntry, { kind: "skill" }> =>
       entry.kind === "skill",
   );
+  const splitSkillsSections = !query.trim() && scope === "skills";
+  const featuredSkillEntries = splitSkillsSections
+    ? skillEntries.filter((entry) => featuredBadgeBySlug.has(entry.slug))
+    : skillEntries;
+  const otherSkillEntries = splitSkillsSections
+    ? skillEntries.filter((entry) => !featuredBadgeBySlug.has(entry.slug))
+    : [];
   const pluginEntries = entries.filter(
     (entry): entry is Extract<PaletteEntry, { kind: "plugin" }> =>
       entry.kind === "plugin",
@@ -412,6 +480,10 @@ export function CommandPalette() {
     (entry): entry is Extract<PaletteEntry, { kind: "group" }> =>
       entry.kind === "group",
   );
+  const activeEntry = safeActiveIndex >= 0 ? entries[safeActiveIndex] : null;
+  const activeIsSkill =
+    scope === "skills" ||
+    (scope === "all" && (!activeEntry || activeEntry.kind === "skill"));
 
   const flatIndexById = useMemo(() => {
     const map = new Map<string, number>();
@@ -428,6 +500,8 @@ export function CommandPalette() {
     return (
       <div
         key={entry.id}
+        role="option"
+        aria-selected={isActive}
         ref={(node) => {
           if (index >= 0) itemRefs.current[index] = node;
         }}
@@ -436,49 +510,19 @@ export function CommandPalette() {
           if (index >= 0) setActiveIndex(index);
         }}
         className={cx(
-          "group relative flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 transition-colors",
+          "group relative flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 transition-colors",
           isActive ? "bg-selected text-foreground" : "hover:bg-muted",
         )}
       >
         {entry.kind === "group" ? (
-          <span className="grid size-7 shrink-0 place-items-center rounded-[6px] border border-border bg-muted text-link">
-            <span
-              className={cx(getScenarioGroupIcon(entry.groupId), "size-4")}
-              aria-hidden
-            />
-          </span>
-        ) : entry.kind === "plugin" ? (
-          <span className="grid size-7 shrink-0 place-items-center rounded-[6px] border border-border bg-muted text-link">
-            <span className="icon-[lucide--blocks] size-4" aria-hidden />
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              toggleSkill(entry.slug);
-            }}
-            aria-pressed={picked}
-            aria-label={t({
-              id: "palette.pickSkill.aria",
-              message: `Toggle ${entry.title} in batch install`,
-            })}
+          <span
             className={cx(
-              "clay-focus-ring relative z-[2] grid size-5 shrink-0 place-items-center rounded-[4px] border transition-colors",
-              picked
-                ? "border-primary-hover bg-primary-hover text-primary-foreground"
-                : "border-border-strong bg-card text-transparent hover:border-primary hover:text-link",
+              getScenarioGroupIcon(entry.groupId),
+              "size-4 shrink-0 text-link",
             )}
-          >
-            <span
-              className={cx(
-                picked ? "icon-[lucide--check]" : "icon-[lucide--plus]",
-                "size-3.5",
-              )}
-              aria-hidden
-            />
-          </button>
-        )}
+            aria-hidden
+          />
+        ) : null}
 
         <button
           type="button"
@@ -507,13 +551,41 @@ export function CommandPalette() {
           <div className="relative z-[2] flex shrink-0 items-center gap-1">
             <button
               type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                toggleSkill(entry.slug);
+              }}
+              aria-pressed={picked}
+              aria-label={t({
+                id: "palette.pickSkill.aria",
+                message: `Toggle ${entry.title} in batch install`,
+              })}
+              className={cx(
+                "clay-focus-ring grid size-7 place-items-center rounded-full border transition-[background-color,border-color,color,transform] duration-150 active:scale-95 motion-reduce:transform-none",
+                picked
+                  ? "border-primary bg-accent text-accent-foreground"
+                  : "border-border bg-card text-muted-foreground hover:border-border-strong hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <span
+                className={cx(
+                  picked
+                    ? "icon-[lucide--check] prism-check-pop"
+                    : "icon-[lucide--plus]",
+                  "size-3.5",
+                )}
+                aria-hidden
+              />
+            </button>
+            <button
+              type="button"
               onClick={() => peekEntry(entry.slug)}
               title={t({ id: "palette.quickPeek", message: "Quick peek" })}
               aria-label={t({
                 id: "palette.quickPeek.aria",
                 message: `Quick peek ${entry.title}`,
               })}
-              className="clay-focus-ring grid size-7 place-items-center rounded-[7px] text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+              className="clay-focus-ring grid size-7 place-items-center rounded-full text-muted-foreground transition-[background-color,border-color,color,transform] duration-150 hover:bg-card hover:text-foreground active:scale-95 motion-reduce:transform-none"
             >
               <span className="icon-[lucide--eye] size-3.5" aria-hidden />
             </button>
@@ -526,7 +598,7 @@ export function CommandPalette() {
                 message: `Copy install command for ${entry.title}`,
               })}
               className={cx(
-                "clay-focus-ring inline-flex h-7 items-center gap-1 rounded-[7px] border px-2 text-[12px] font-medium transition-colors",
+                "clay-focus-ring inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[12px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-95 motion-reduce:transform-none",
                 isCopied
                   ? "border-primary bg-accent text-accent-foreground"
                   : "border-border bg-card text-foreground hover:border-primary hover:text-link",
@@ -558,7 +630,7 @@ export function CommandPalette() {
               message: `Copy install command for ${entry.title}`,
             })}
             className={cx(
-              "clay-focus-ring relative z-[2] inline-flex h-7 shrink-0 items-center gap-1 rounded-[7px] border px-2 text-[12px] font-medium transition-colors",
+              "clay-focus-ring relative z-[2] inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[12px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-95 motion-reduce:transform-none",
               isCopied
                 ? "border-primary bg-accent text-accent-foreground"
                 : "border-border bg-card text-foreground hover:border-primary hover:text-link",
@@ -590,170 +662,153 @@ export function CommandPalette() {
   };
 
   return (
-    <Dialog.Root
+    <GlassDialog
       open={paletteOpen}
       onOpenChange={(open) => {
         if (!open) resetAndClose();
         else setPaletteOpen(true);
       }}
     >
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[2px]" />
-        <Dialog.Content
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            inputRef.current?.focus();
-          }}
-          className="fixed top-[10vh] left-1/2 z-50 w-[min(94vw,42rem)] -translate-x-1/2 outline-none"
-        >
-          <Dialog.Title className="sr-only">
-            <Trans id="palette.dialog.title">Quick search and install</Trans>
-          </Dialog.Title>
-          <Dialog.Description className="sr-only">
-            <Trans id="palette.dialog.desc">
-              Search skills, plugins, and scenarios in English or Chinese,
-              switch target host, or copy install commands directly.
-            </Trans>
-          </Dialog.Description>
+      <GlassDialogContent
+        placement="top"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          inputRef.current?.focus();
+        }}
+        className="flex max-h-[82vh] w-[min(94vw,42rem)] flex-col gap-0 rounded-[24px] p-0"
+      >
+        <GlassDialogTitle className="sr-only">
+          <Trans id="palette.dialog.title">Quick search and install</Trans>
+        </GlassDialogTitle>
+        <GlassDialogDescription className="sr-only">
+          <Trans id="palette.dialog.desc">
+            Search skills, plugins, and scenarios in English or Chinese, switch
+            target host, or copy install commands directly.
+          </Trans>
+        </GlassDialogDescription>
 
-          <div className="overflow-hidden rounded-[10px] border border-border-strong bg-popover shadow-clay-floating">
-            <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
-              <span
-                className="icon-[lucide--search] size-5 shrink-0 text-muted-foreground"
-                aria-hidden
-              />
-              <input
-                ref={inputRef}
-                type="search"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
+        <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
+          <div className="flex items-center gap-2 border-b border-border px-3 py-3 sm:gap-2.5 sm:px-4">
+            <span
+              className="icon-[lucide--search] size-4 shrink-0 text-muted-foreground sm:size-5"
+              aria-hidden
+            />
+            <input
+              ref={inputRef}
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActiveIndex(0);
+              }}
+              onKeyDown={onInputKeyDown}
+              aria-label={t({
+                id: "palette.input.aria",
+                message: "Search skills, plugins, or scenarios",
+              })}
+              placeholder={t({
+                id: "palette.input.placeholder",
+                message: "Search tasks, skills, or plugins…",
+              })}
+              className="min-w-0 flex-1 appearance-none bg-transparent pr-2 text-[14px] text-foreground outline-none placeholder:text-muted-foreground sm:text-base [&::-webkit-search-cancel-button]:hidden"
+            />
+            {query && (
+              <GlassButton
+                type="button"
+                size="icon"
+                onClick={() => {
+                  setQuery("");
                   setActiveIndex(0);
+                  inputRef.current?.focus();
                 }}
-                onKeyDown={onInputKeyDown}
                 aria-label={t({
-                  id: "palette.input.aria",
-                  message: "Search skills, plugins, or scenarios",
+                  id: "palette.clearQuery",
+                  message: "Clear search",
                 })}
-                placeholder={t({
-                  id: "palette.input.placeholder",
-                  message: "Search by task, skill, or plugin in EN / 中文…",
-                })}
-                className="min-w-0 flex-1 appearance-none bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery("");
-                    setActiveIndex(0);
-                    inputRef.current?.focus();
-                  }}
-                  aria-label={t({
-                    id: "palette.clearQuery",
-                    message: "Clear search",
-                  })}
-                  className="clay-focus-ring grid size-7 place-items-center rounded-[6px] text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <span className="icon-[lucide--x] size-4" aria-hidden />
-                </button>
-              )}
-              <Dialog.Close asChild>
-                <button
-                  type="button"
-                  aria-label={t({
-                    id: "palette.close",
-                    message: "Close search",
-                  })}
-                  className="clay-focus-ring rounded-[6px] border border-border bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground hover:text-foreground"
-                >
-                  Esc
-                </button>
-              </Dialog.Close>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-2">
-              <div
-                role="tablist"
-                aria-label={t({
-                  id: "palette.scope.aria",
-                  message: "Filter result type",
-                })}
-                className="inline-flex items-center gap-1"
+                className="shrink-0 text-muted-foreground hover:text-foreground"
               >
-                {scopeOptions.map((option) => {
-                  const active = scope === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => {
-                        setScope(option.id);
-                        setActiveIndex(0);
-                      }}
-                      className={cx(
-                        "clay-focus-ring rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors",
-                        active
-                          ? "bg-accent text-accent-foreground"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                      )}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
+                <span className="icon-[lucide--x] size-4" aria-hidden />
+              </GlassButton>
+            )}
+            <GlassDialogClose
+              aria-label={t({
+                id: "palette.close",
+                message: "Close search",
+              })}
+              className="shrink-0 font-mono text-[11px]"
+            >
+              Esc
+            </GlassDialogClose>
+          </div>
 
-              <div
-                role="group"
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
+            <GlassTabs
+              key={`palette-scope-${themeRev}`}
+              size="sm"
+              aria-label={t({
+                id: "palette.scope.aria",
+                message: "Filter result type",
+              })}
+              value={scope}
+              onValueChange={(next) => {
+                setScope(next);
+                setActiveIndex(0);
+              }}
+              className="border border-border bg-muted dark:bg-muted"
+              highlightClassName="border border-border bg-card dark:bg-active [box-shadow:var(--glass-active-shadow)]"
+              options={scopeOptions.map((option) => ({
+                value: option.id,
+                label: option.label,
+              }))}
+            />
+
+            <div className="flex flex-wrap items-center gap-2">
+              <GlassTabs
+                key={`palette-host-${themeRev}`}
+                size="sm"
                 aria-label={t({
                   id: "palette.host.aria",
                   message: "Target agent for copy",
                 })}
-                className="flex flex-wrap items-center gap-1"
+                value={agent}
+                onValueChange={setAgent}
+                className="border border-border bg-muted dark:bg-muted"
+                highlightClassName="border border-border bg-card dark:bg-active [box-shadow:var(--glass-active-shadow)]"
+                options={WORKBENCH_AGENTS.map((item) => ({
+                  value: item.id,
+                  label: item.label,
+                }))}
+              />
+              <GlassButton
+                type="button"
+                size="sm"
+                variant={globalInstall ? "accent" : "default"}
+                aria-pressed={globalInstall}
+                onClick={() => setGlobalInstall(!globalInstall)}
+                className="px-3 font-mono text-[11.5px]"
               >
-                {HOST_INSTALLS.map((item) => {
-                  const active = host === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setHost(item.id)}
-                      className={cx(
-                        "clay-focus-ring rounded-[6px] px-2 py-0.5 text-xs font-medium transition-colors",
-                        active
-                          ? "bg-primary-hover text-primary-foreground"
-                          : "border border-border bg-card text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-                {host === "skills-cli" && (
-                  <button
-                    type="button"
-                    aria-pressed={globalInstall}
-                    onClick={() => setGlobalInstall(!globalInstall)}
-                    className={cx(
-                      "clay-focus-ring rounded-[6px] border px-2 py-0.5 font-mono text-[11px] transition-colors",
-                      globalInstall
-                        ? "border-tint-border bg-tint font-semibold text-link"
-                        : "border-border bg-card text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    -g
-                  </button>
-                )}
-              </div>
+                -g
+              </GlassButton>
             </div>
+          </div>
 
-            <div className="max-h-[54vh] overflow-y-auto p-2 [scrollbar-width:thin]">
+          <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-2 [scrollbar-width:thin]">
+            <AnimatePresence mode="wait" initial={false}>
               {entries.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 py-10 text-center">
+                <m.div
+                  key={`empty:${scope}`}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    transition: { duration: 0.14, ease: easings.softOut },
+                  }}
+                  exit={{
+                    opacity: 0,
+                    transition: { duration: 0.1, ease: easings.exit },
+                  }}
+                  className="flex flex-col items-center gap-2 py-10 text-center"
+                >
                   <p className="text-sm font-semibold text-foreground">
                     <Trans id="palette.empty.title">
                       Nothing matched &quot;{query}&quot;
@@ -765,11 +820,29 @@ export function CommandPalette() {
                       to All.
                     </Trans>
                   </p>
-                </div>
+                </m.div>
               ) : (
-                <div className="grid gap-3 p-1">
-                  {skillEntries.length > 0 && (
-                    <section aria-label="Skills">
+                <m.div
+                  key={`list:${scope}`}
+                  role="listbox"
+                  aria-label={t({
+                    id: "palette.results.aria",
+                    message: "Search results",
+                  })}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    transition: { duration: 0.14, ease: easings.softOut },
+                  }}
+                  exit={{
+                    opacity: 0,
+                    transition: { duration: 0.1, ease: easings.exit },
+                  }}
+                  className="flex min-w-0 flex-col gap-3 p-1"
+                >
+                  {featuredSkillEntries.length > 0 && (
+                    <section aria-label="Skills" className="min-w-0">
                       <p className="mb-1 px-2 text-xs font-semibold text-muted-foreground">
                         {query.trim() ? (
                           <Trans id="palette.section.skills">Skills</Trans>
@@ -779,67 +852,86 @@ export function CommandPalette() {
                           </Trans>
                         )}
                       </p>
-                      <div className="grid gap-0.5">
-                        {skillEntries.map(renderEntry)}
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        {featuredSkillEntries.map(renderEntry)}
+                      </div>
+                    </section>
+                  )}
+
+                  {otherSkillEntries.length > 0 && (
+                    <section aria-label="All skills" className="min-w-0">
+                      <p className="mb-1 px-2 text-xs font-semibold text-muted-foreground">
+                        <Trans id="palette.section.allSkills">All skills</Trans>
+                      </p>
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        {otherSkillEntries.map(renderEntry)}
                       </div>
                     </section>
                   )}
 
                   {pluginEntries.length > 0 && (
-                    <section aria-label="Plugins">
+                    <section aria-label="Plugins" className="min-w-0">
                       <p className="mb-1 px-2 text-xs font-semibold text-muted-foreground">
                         <Trans id="palette.section.plugins">Plugins</Trans>
                       </p>
-                      <div className="grid gap-0.5">
+                      <div className="flex min-w-0 flex-col gap-0.5">
                         {pluginEntries.map(renderEntry)}
                       </div>
                     </section>
                   )}
 
                   {groupEntries.length > 0 && (
-                    <section aria-label="Scenarios">
+                    <section aria-label="Scenarios" className="min-w-0">
                       <p className="mb-1 px-2 text-xs font-semibold text-muted-foreground">
                         <Trans id="palette.section.scenarios">Scenarios</Trans>
                       </p>
-                      <div className="grid gap-0.5">
+                      <div className="flex min-w-0 flex-col gap-0.5">
                         {groupEntries.map(renderEntry)}
                       </div>
                     </section>
                   )}
-                </div>
+                </m.div>
               )}
-            </div>
+            </AnimatePresence>
+          </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background px-4 py-2 text-[11.5px] text-muted-foreground">
-              <div className="flex flex-wrap items-center gap-3">
+          <div className="hidden flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-[11.5px] text-muted-foreground sm:flex">
+            <div className="flex flex-wrap items-center gap-3">
+              <span>
+                <kbd className="rounded border border-border bg-card px-1 font-mono text-[10.5px]">
+                  ↑↓
+                </kbd>{" "}
+                <Trans id="palette.hint.navigate">Navigate</Trans>
+              </span>
+              <span>
+                <kbd className="rounded border border-border bg-card px-1 font-mono text-[10.5px]">
+                  Enter
+                </kbd>{" "}
+                {activeIsSkill
+                  ? locale === "zh"
+                    ? "加入清单"
+                    : "Add to batch"
+                  : locale === "zh"
+                    ? "打开详情"
+                    : "Open details"}
+              </span>
+              {scope !== "plugins" && activeIsSkill && (
                 <span>
-                  <kbd className="rounded border border-border bg-card px-1 font-mono text-[10.5px]">
-                    ↑↓
-                  </kbd>{" "}
-                  <Trans id="palette.hint.navigate">Navigate</Trans>
-                </span>
-                <span>
-                  <kbd className="rounded border border-border bg-card px-1 font-mono text-[10.5px]">
-                    Enter
-                  </kbd>{" "}
-                  <Trans id="palette.hint.open">Open</Trans>
-                </span>
-                <span className="max-sm:hidden">
                   <kbd className="rounded border border-border bg-card px-1 font-mono text-[10.5px]">
                     Shift+Enter
                   </kbd>{" "}
                   <Trans id="palette.hint.peek">Quick peek</Trans>
                 </span>
-              </div>
-              <span>
-                <Trans id="palette.hint.hostSync">
-                  Copy uses the active host above
-                </Trans>
-              </span>
+              )}
             </div>
+            <span>
+              <Trans id="palette.hint.hostSync">
+                Copy uses the active host above
+              </Trans>
+            </span>
           </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </div>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

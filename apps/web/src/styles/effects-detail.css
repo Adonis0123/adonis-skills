@@ -27,7 +27,7 @@
     padding-inline: 4px;
   }
 
-  .detail-install [role="tab"] > span + span {
+  .detail-install [role="tab"] [data-tab-subtitle] {
     display: none;
   }
 }

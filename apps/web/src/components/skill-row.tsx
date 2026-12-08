@@ -3,19 +3,15 @@
 import { useLingui } from "@lingui/react/macro";
 import { useRef } from "react";
 import { CopyInstallCommandButton } from "@/components/copy-install-command";
-import {
-  FilterTransitionItem,
-  FilterTransitionList,
-} from "@/components/motion/filter-transition";
+import { IconSwap } from "@/components/motion/press-scale";
 import { RowHighlight } from "@/components/motion/row-highlight";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
 import { cx } from "@/components/ui/utils";
 import { getScenarioGroupIcon } from "@/config/group-icons";
-import { SKILL_TAG_LABELS } from "@/config/skill-tags";
 import { resolveLocaleValue } from "@/i18n/config";
 import { LocaleLink } from "@/i18n/locale-link";
 import type { SkillGroupView } from "@/lib/skill-groups";
-import { skillInstallCommandLine } from "@/lib/skill-install";
+import { workbenchInstallCommand } from "@/lib/skill-install";
 import { type SkillListItem } from "@/lib/skills";
 
 export interface SkillRowProps {
@@ -27,121 +23,63 @@ export interface SkillRowProps {
 }
 
 /**
- * Dense catalog row:
- * 4px checkbox · index · Display Name, mono slug and summary · tags/command + quick peek · arrow.
- * Fixed 48px height from `md`; hover reveals copy command in place without height shift.
+ * Breathing two-line catalog row inside a plain 20px-radius container:
+ * Line 1: Title + mono slug | Right: quiet group name + peek + pill copy button.
+ * Line 2: Full-width concise summary without awkward Chinese orphan wraps. Zero hover shift.
  */
-export function SkillRow({ skill, index, listSlugs }: SkillRowProps) {
+export function SkillRow({ skill, listSlugs }: SkillRowProps) {
   const { t, i18n } = useLingui();
   const locale = resolveLocaleValue(i18n.locale);
-  const { host, globalInstall, isSelected, toggleSkill, openPeek } =
+  const { agent, globalInstall, layout, isSelected, toggleSkill, openPeek } =
     useCatalogWorkbench();
   const { catalog } = skill;
   const summary = locale === "zh" ? catalog.summary_zh : catalog.summary;
   const displayName = catalog.displayName[locale];
-  const command = skillInstallCommandLine([skill.slug], host, {
+  const groupTitle =
+    layout.groups.find((group) => group.id === catalog.group)?.title[locale] ??
+    "";
+  const command = workbenchInstallCommand([skill.slug], agent, {
     global: globalInstall,
   });
   const picked = isSelected(skill.slug);
 
   return (
     <div
-      className="list-row skill-row clay-focus-link-ring"
+      className="list-row skill-row prism-skill-row group/row clay-focus-link-ring flex flex-col items-start gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-5"
       data-selected={picked || undefined}
     >
+      <span aria-hidden="true" className="prism-row-beam" />
       <span aria-hidden className="row-indicator" />
-      <button
-        type="button"
-        aria-pressed={picked}
-        onClick={() => toggleSkill(skill.slug)}
-        aria-label={t({
-          id: "skillRow.pick.aria",
-          message: `Include ${displayName} in batch install`,
-        })}
-        title={t({
-          id: "skillRow.pick.title",
-          message: "Select for batch install",
-        })}
-        className={cx(
-          "clay-focus-ring relative z-[2] grid size-4 shrink-0 place-items-center rounded-[4px] border transition-colors",
-          'after:absolute after:-inset-2 after:content-[""]',
-          picked
-            ? "border-primary-hover bg-primary-hover text-primary-foreground"
-            : "border-border-strong bg-card text-transparent hover:border-primary hover:text-link",
-        )}
-      >
-        <span
-          className={cx(
-            picked ? "icon-[lucide--check]" : "icon-[lucide--plus]",
-            "size-3",
-          )}
-          aria-hidden
-        />
-      </button>
 
-      <span aria-hidden className="row-index type-mono hidden md:inline">
-        {String(index + 1).padStart(2, "0")}
-      </span>
-
-      <div className="skill-row-main">
-        <h3 className="skill-row-title type-card-title">
-          <LocaleLink
-            href={`/skills/${skill.slug}`}
-            className="outline-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit] after:content-['']"
-          >
-            {displayName}
-          </LocaleLink>
-        </h3>
-        <span className="skill-row-slug type-mono">{skill.slug}</span>
-        <p className="skill-row-summary" title={summary}>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h3 className="text-[14.5px] leading-[1.35] font-semibold text-foreground">
+            <LocaleLink
+              href={`/skills/${skill.slug}`}
+              className="outline-none after:absolute after:inset-0 after:z-[1] after:content-['']"
+            >
+              <span className="prism-row-title">{displayName}</span>
+            </LocaleLink>
+          </h3>
+          <span className="type-mono text-[12px] text-muted-foreground">
+            {skill.slug}
+          </span>
+        </div>
+        <p
+          className="mt-1 line-clamp-2 text-[13px] leading-[1.5] text-muted-foreground [text-wrap:pretty]"
+          title={summary}
+        >
           {summary}
         </p>
       </div>
 
-      <div className="skill-row-mobile-actions">
-        <button
-          type="button"
-          onClick={() => openPeek(skill.slug, listSlugs)}
-          aria-label={t({
-            id: "skillRow.peek.aria",
-            message: `Quick preview ${displayName}`,
-          })}
-          className="clay-focus-ring relative grid size-7 place-items-center rounded-[6px] border border-border bg-card text-muted-foreground hover:border-border-strong hover:text-link after:absolute after:-inset-1.5 after:content-['']"
-        >
-          <span className="icon-[lucide--eye] size-3.5" aria-hidden />
-        </button>
-        <CopyInstallCommandButton
-          variant="outline"
-          iconOnlyOnMobile
-          command={command}
-          label={t({
-            id: "skillCard.copy.ariaLabel",
-            message: `Copy install command for ${displayName}`,
-          })}
-        />
-      </div>
-
-      <div className="row-reveal">
-        <ul
-          className="row-meta"
-          aria-label={t({ id: "skillCard.tags.aria", message: "Tags" })}
-        >
-          {catalog.tags.slice(0, 2).map((tag, tagIndex) => (
-            <li
-              key={tag}
-              className={tagIndex === 0 ? "nk-tag" : "nk-tag nk-tag--neutral"}
-            >
-              {SKILL_TAG_LABELS[tag][locale]}
-            </li>
-          ))}
-        </ul>
-        <div className="row-cmd fx-surface">
-          <code className="row-cmd-text type-mono" title={command}>
-            <span className="text-link" aria-hidden>
-              ${" "}
-            </span>
-            {command}
-          </code>
+      <div className="relative z-[2] flex w-full shrink-0 items-center justify-between gap-2.5 sm:w-auto sm:justify-end">
+        {groupTitle && (
+          <span className="hidden text-[12px] text-muted-foreground md:inline">
+            {groupTitle}
+          </span>
+        )}
+        <div className="prism-row-actions flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => openPeek(skill.slug, listSlugs)}
@@ -150,9 +88,42 @@ export function SkillRow({ skill, index, listSlugs }: SkillRowProps) {
               id: "skillRow.peek.aria",
               message: `Quick preview ${displayName}`,
             })}
-            className="clay-focus-ring grid size-6 shrink-0 place-items-center rounded-[4px] border border-border bg-card text-muted-foreground transition-colors hover:border-border-strong hover:text-link"
+            className="prism-chip clay-focus-ring grid size-7 place-items-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground"
           >
             <span className="icon-[lucide--eye] size-3.5" aria-hidden />
+          </button>
+          <button
+            type="button"
+            aria-pressed={picked}
+            data-picked={picked || undefined}
+            onClick={() => toggleSkill(skill.slug)}
+            aria-label={t({
+              id: "skillRow.pick.aria",
+              message: `Include ${displayName} in batch install`,
+            })}
+            className="v6-act-btn prism-chip clay-focus-ring"
+          >
+            <IconSwap
+              swapKey={picked ? "picked" : "idle"}
+              className="size-3 shrink-0"
+            >
+              <span
+                className={cx(
+                  "size-3",
+                  picked ? "icon-[lucide--check]" : "icon-[lucide--plus]",
+                )}
+                aria-hidden="true"
+              />
+            </IconSwap>
+            <span>
+              {picked
+                ? locale === "zh"
+                  ? "已在清单"
+                  : "Added"
+                : locale === "zh"
+                  ? "加入清单"
+                  : "Add"}
+            </span>
           </button>
           <CopyInstallCommandButton
             variant="outline"
@@ -164,8 +135,6 @@ export function SkillRow({ skill, index, listSlugs }: SkillRowProps) {
           />
         </div>
       </div>
-
-      <span aria-hidden className="row-arrow icon-[lucide--arrow-right]" />
     </div>
   );
 }
@@ -187,34 +156,27 @@ export function SkillList({
   return (
     <div
       className={cx(
-        "skill-list overflow-hidden rounded-[10px] border border-border bg-card",
+        "skill-list overflow-hidden rounded-[14px] border border-border bg-card",
         className,
       )}
     >
       <div className="relative">
         <RowHighlight listRef={listRef} />
-        <FilterTransitionList
-          as="ul"
-          ref={listRef}
+        <ul
+          ref={listRef as never}
           data-skill-results
           className="divide-y divide-border"
         >
           {skills.map((skill, index) => (
-            <FilterTransitionItem
-              as="li"
-              key={skill.slug}
-              index={index}
-              data-slug={skill.slug}
-              className="min-w-0"
-            >
+            <li key={skill.slug} data-slug={skill.slug} className="min-w-0">
               <SkillRow
                 skill={skill}
                 index={startIndex + index}
                 listSlugs={slugs}
               />
-            </FilterTransitionItem>
+            </li>
           ))}
-        </FilterTransitionList>
+        </ul>
       </div>
     </div>
   );
@@ -308,7 +270,7 @@ export function GroupedSkillList({
   return (
     <div
       className={cx(
-        "skill-list overflow-hidden rounded-[10px] border border-border bg-card",
+        "skill-list overflow-hidden rounded-[14px] border border-border bg-card",
         className,
       )}
     >

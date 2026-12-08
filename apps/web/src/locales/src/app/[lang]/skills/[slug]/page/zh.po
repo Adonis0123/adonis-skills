@@ -14,65 +14,55 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:260
-#~ msgid "skillDetail.install.heading"
-#~ msgstr "装进你的 agent"
-
-#. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:257
-#~ msgid "skillDetail.install.kicker"
-#~ msgstr "安装"
-
-#. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:143
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:139
 msgid "skillDetail.cta.back"
 msgstr "全部技能"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:258
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:261
 msgid "skillDetail.toc.backToTop"
 msgstr "回到顶部"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:249
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:252
 msgid "skillDetail.install.title"
 msgstr "安装"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:256
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:269
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:259
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:273
 msgid "skillDetail.toc.title"
 msgstr "本页目录"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:304
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:308
 msgid "skillDetail.docs.title"
 msgstr "技能说明"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:50
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:49
 msgid "skillDetail.meta.notFoundTitle"
 msgstr "没找到这个技能"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: formatUpdatedAt(skill.updatedAt, lang)
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:222
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:216
 msgid "skillDetail.updatedAt"
 msgstr "更新于 <0>{0}</0>"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: skill.metadata.version
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:211
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:204
 msgid "skillDetail.version"
 msgstr "版本 {0}"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:237
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:235
 msgid "skillDetail.source"
 msgstr "在 GitHub 查看源码"
 
 #. js-lingui-explicit-id
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:100
-#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:279
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:99
+#: ../../../../src/app/%5Blang%5D/skills/%5Bslug%5D/page.tsx:283
 msgid "skillDetail.useCases.title"
 msgstr "什么时候用它"

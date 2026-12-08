@@ -2,7 +2,7 @@ import { OG_SIZE, renderOgCard } from "@/lib/og-card";
 import { getAllSkills, getSkillBySlug } from "@/lib/skills";
 import { SUPPORTED_LOCALES } from "@/i18n/config";
 
-export const alt = "Nika Skills skill card";
+export const alt = "adonis-skills skill card";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
@@ -20,9 +20,8 @@ export default async function Image({
   const { slug } = await params;
   const skill = getSkillBySlug(slug);
   return renderOgCard({
-    title: skill?.name ?? "Nika Skills",
+    title: skill?.name ?? "adonis-skills",
     description:
-      skill?.catalog.summary ??
-      "Teach your coding agent how to finish the job.",
+      skill?.catalog.summary ?? "Reusable SKILL.md workflow for coding agents.",
   });
 }

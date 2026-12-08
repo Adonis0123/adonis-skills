@@ -1,15 +1,21 @@
 "use client";
 
-import { type FormEvent, useMemo, useRef } from "react";
+import { type FormEvent, useMemo } from "react";
+import { AnimatePresence, m } from "motion/react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { GlassTabs } from "@/components/liquid-glass";
 import { PRIMARY_SEARCH_ATTR } from "@/components/layout/header-search";
+import { easings } from "@/components/motion/tokens";
 import {
-  FilterTransitionBlock,
-  FilterTransitionGroup,
-  FilterTransitionItem,
-  FilterTransitionList,
-} from "@/components/motion/filter-transition";
+  GlassButton,
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuTrigger,
+  GlassInput,
+} from "@/components/ui";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
+import { useThemeRevision } from "@/components/providers/theme-provider";
 import { SkillCard } from "@/components/skill-card";
 import { SkillList } from "@/components/skill-row";
 import {
@@ -20,7 +26,7 @@ import {
 import { ClayButton } from "@/components/ui";
 import { cx } from "@/components/ui/utils";
 import { getScenarioGroupIcon } from "@/config/group-icons";
-import { HOST_INSTALLS } from "@/config/hosts";
+import { WORKBENCH_AGENTS } from "@/lib/skill-install";
 import { SKILL_TAG_LABELS, SKILL_TAG_SEARCH_LABELS } from "@/config/skill-tags";
 import { resolveLocaleValue } from "@/i18n/config";
 import {
@@ -31,7 +37,6 @@ import {
   isCatalogQueryActive,
 } from "@/lib/catalog-query";
 import { countByGroup, groupSkills } from "@/lib/skill-groups";
-import { SKILL_TAGS } from "@/lib/skill-schema";
 import { type CatalogLayout, type SkillListItem } from "@/lib/skills";
 
 interface SkillsBrowserProps {
@@ -42,9 +47,9 @@ interface SkillsBrowserProps {
 
 const sidebarItemClass = (selected: boolean) =>
   cx(
-    "scenario-chip clay-focus-ring lg:h-9 lg:w-full lg:gap-2 lg:rounded-[6px] lg:border-transparent lg:px-2.5 lg:text-left",
+    "scenario-chip clay-focus-ring relative lg:h-9 lg:w-full lg:gap-2 lg:rounded-xl lg:border-transparent lg:px-2.5 lg:text-left",
     selected
-      ? "scenario-chip--selected lg:bg-accent lg:text-accent-foreground"
+      ? "border-tint-border !bg-transparent font-semibold text-accent-foreground hover:!bg-transparent lg:text-accent-foreground"
       : "lg:bg-transparent lg:text-muted-foreground lg:hover:bg-nav-hover lg:hover:text-foreground",
   );
 
@@ -57,27 +62,20 @@ function ResultsGrid({
 }) {
   const slugs = skills.map((skill) => skill.slug);
   return (
-    <FilterTransitionList
-      as="ul"
+    <ul
       data-skill-results
       className="grid content-start gap-3 sm:grid-cols-2 xl:grid-cols-3"
     >
-      {skills.map((skill, index) => (
-        <FilterTransitionItem
-          as="li"
-          key={skill.slug}
-          index={index}
-          data-slug={skill.slug}
-          className="min-w-0"
-        >
+      {skills.map((skill) => (
+        <li key={skill.slug} data-slug={skill.slug} className="min-w-0">
           <SkillCard
             skill={skill}
             featured={featuredSlugs.has(skill.slug)}
             listSlugs={slugs}
           />
-        </FilterTransitionItem>
+        </li>
       ))}
-    </FilterTransitionList>
+    </ul>
   );
 }
 
@@ -105,8 +103,8 @@ export function SkillsBrowser({
 }: SkillsBrowserProps) {
   const { t, i18n } = useLingui();
   const locale = resolveLocaleValue(i18n.locale);
-  const { host, setHost } = useCatalogWorkbench();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const { agent, setAgent } = useCatalogWorkbench();
+  const themeRev = useThemeRevision();
   const groupIds = useMemo(
     () => layout.groups.map((group) => group.id),
     [layout.groups],
@@ -125,23 +123,6 @@ export function SkillsBrowser({
     [skills, deferredQuery],
   );
   const groupCounts = useMemo(() => countByGroup(matched), [matched]);
-
-  const tagCounts = useMemo(() => {
-    const base = filterByQueryAndTags(
-      skills,
-      { q: deferredQuery.q, tags: [] },
-      SKILL_TAG_SEARCH_LABELS,
-    ).filter((skill) =>
-      query.group ? skill.catalog.group === query.group : true,
-    );
-    const counts = new Map<string, number>();
-    for (const skill of base) {
-      for (const tag of skill.catalog.tags) {
-        counts.set(tag, (counts.get(tag) ?? 0) + 1);
-      }
-    }
-    return counts;
-  }, [skills, deferredQuery.q, query.group]);
 
   const results = useMemo(
     () =>
@@ -164,23 +145,63 @@ export function SkillsBrowser({
   const totalCount = skills.length;
 
   const activeHostLabel =
-    HOST_INSTALLS.find((item) => item.id === host)?.label ?? "skills CLI";
+    WORKBENCH_AGENTS.find((item) => item.id === agent)?.label ?? "Claude Code";
 
   const cycleHost = () => {
-    const idx = HOST_INSTALLS.findIndex((item) => item.id === host);
-    setHost(HOST_INSTALLS[(idx + 1) % HOST_INSTALLS.length].id);
+    const idx = WORKBENCH_AGENTS.findIndex((item) => item.id === agent);
+    setAgent(WORKBENCH_AGENTS[(idx + 1) % WORKBENCH_AGENTS.length].id);
   };
 
-  const viewOptions: { id: CatalogView; icon: string; label: string }[] = [
+  const viewOptions: {
+    id: CatalogView;
+    label: string;
+    icon: React.ReactNode;
+  }[] = [
     {
       id: "list",
-      icon: "icon-[lucide--list]",
       label: t({ id: "skills.view.list", message: "List" }),
+      icon: (
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 5h.01" />
+          <path d="M3 12h.01" />
+          <path d="M3 19h.01" />
+          <path d="M8 5h13" />
+          <path d="M8 12h13" />
+          <path d="M8 19h13" />
+        </svg>
+      ),
     },
     {
       id: "grid",
-      icon: "icon-[lucide--layout-grid]",
       label: t({ id: "skills.view.grid", message: "Cards" }),
+      icon: (
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect width="7" height="7" x="3" y="3" rx="1" />
+          <rect width="7" height="7" x="14" y="3" rx="1" />
+          <rect width="7" height="7" x="14" y="14" rx="1" />
+          <rect width="7" height="7" x="3" y="14" rx="1" />
+        </svg>
+      ),
     },
   ];
 
@@ -192,93 +213,38 @@ export function SkillsBrowser({
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    inputRef.current?.blur();
+    (
+      event.currentTarget.querySelector("input") as HTMLInputElement | null
+    )?.blur();
   };
 
   return (
     <>
-      <header className="mb-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="type-display">
-            <Trans id="skills.title">All skills</Trans>
-          </h1>
-          <span className="type-mono text-[12px] text-muted-foreground">
-            <Plural
-              id="skills.header.count"
-              value={totalCount}
-              one="# skill"
-              other="# skills"
-            />
-          </span>
-        </div>
-        <p className="mt-1.5 max-w-2xl text-[14px] text-muted-foreground">
-          <Trans id="skills.intro">
-            {totalCount} skills for Claude Code, Codex, Cursor, Antigravity, and
-            Hermes Agent. Pick a scenario, narrow by tag, or just search.
-          </Trans>
-        </p>
-      </header>
-
-      <form
-        role="search"
-        onSubmit={onSubmit}
-        className="search-bar flex h-10 items-center gap-2.5 pr-2 pl-3"
-      >
-        <span
-          className="icon-[lucide--search] size-4 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
-        <input
-          ref={inputRef}
-          {...{ [PRIMARY_SEARCH_ATTR]: "" }}
-          type="search"
-          value={query.q}
-          onChange={(event) => setQ(event.target.value)}
-          aria-label={t({ id: "skills.search.aria", message: "Search skills" })}
-          placeholder={t({
-            id: "skills.search.placeholder",
-            message: "Search by task, name or tag, in English or 中文",
-          })}
-          className="h-full min-w-0 flex-1 appearance-none bg-transparent text-[14px] text-foreground outline-none [&::-webkit-search-cancel-button]:hidden"
-        />
-        {query.q && (
-          <button
-            type="button"
-            onClick={() => {
-              setQ("");
-              inputRef.current?.focus();
-            }}
-            className="clay-focus-ring relative flex size-7 shrink-0 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label={t({
-              id: "skills.search.clear",
-              message: "Clear search",
-            })}
-          >
-            <span className="icon-[lucide--x] size-4" aria-hidden />
-          </button>
-        )}
-        <span className="type-mono shrink-0 rounded-[4px] bg-muted px-2 py-1 text-[12px] text-muted-foreground">
-          {filtering ? (
-            <Trans id="skills.search.countFiltered">
-              {resultCount} / {totalCount}
+      <header className="mb-3.5 border-b border-border pb-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h1 className="type-display">
+              <Trans id="skills.title">All skills</Trans>
+            </h1>
+            <span className="type-mono text-[13px] text-muted-foreground">
+              {totalCount}
+            </span>
+          </div>
+          <p className="mt-1 max-w-2xl text-[13.5px] text-muted-foreground">
+            <Trans id="skills.intro">
+              {totalCount} skills for task dispatch, code review, Git, browser
+              tools, frontend, docs, and media.
             </Trans>
-          ) : (
-            <Plural
-              id="skills.search.count"
-              value={totalCount}
-              one="# skill"
-              other="# skills"
-            />
-          )}
-        </span>
-      </form>
+          </p>
+        </div>
+      </header>
       <p className="sr-only" aria-live="polite">
         <Trans id="skills.search.resultCount">
           {resultCount} of {totalCount} skills shown
         </Trans>
       </p>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-8">
+      <div className="grid gap-4 lg:grid-cols-[196px_minmax(0,1fr)] lg:gap-5">
         <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
           <p className="mb-2 hidden px-2.5 text-[12px] font-semibold text-muted-foreground lg:block">
             <Trans id="skills.sidebar.title">Scenarios</Trans>
@@ -298,16 +264,28 @@ export function SkillsBrowser({
                   onClick={() => setGroup(null)}
                   className={sidebarItemClass(!query.group)}
                 >
+                  {!query.group && (
+                    <m.span
+                      layoutId="skills-sidebar-active"
+                      aria-hidden="true"
+                      transition={{
+                        type: "spring",
+                        stiffness: 460,
+                        damping: 36,
+                      }}
+                      className="pointer-events-none absolute inset-0 rounded-[inherit] bg-accent"
+                    />
+                  )}
                   <span
-                    className="icon-[lucide--layout-grid] size-4 shrink-0"
+                    className="icon-[lucide--layout-grid] relative z-10 size-4 shrink-0"
                     aria-hidden
                   />
-                  <span className="truncate lg:flex-1 lg:text-left">
+                  <span className="relative z-10 truncate lg:flex-1 lg:text-left">
                     <Trans id="skills.sidebar.all">All</Trans>
                   </span>
                   <span
                     className={cx(
-                      "type-mono text-[11.5px]",
+                      "type-mono relative z-10 text-[11.5px]",
                       !query.group
                         ? "text-accent-foreground"
                         : "text-muted-foreground",
@@ -327,19 +305,31 @@ export function SkillsBrowser({
                       onClick={() => setGroup(selected ? null : group.id)}
                       className={sidebarItemClass(selected)}
                     >
+                      {selected && (
+                        <m.span
+                          layoutId="skills-sidebar-active"
+                          aria-hidden="true"
+                          transition={{
+                            type: "spring",
+                            stiffness: 460,
+                            damping: 36,
+                          }}
+                          className="pointer-events-none absolute inset-0 rounded-[inherit] bg-accent"
+                        />
+                      )}
                       <span
                         className={cx(
                           getScenarioGroupIcon(group.id),
-                          "size-4 shrink-0",
+                          "relative z-10 size-4 shrink-0",
                         )}
                         aria-hidden
                       />
-                      <span className="truncate lg:min-w-0 lg:flex-1 lg:text-left">
+                      <span className="relative z-10 truncate lg:min-w-0 lg:flex-1 lg:text-left">
                         {group.title[locale]}
                       </span>
                       <span
                         className={cx(
-                          "type-mono text-[11.5px]",
+                          "type-mono relative z-10 text-[11.5px]",
                           selected
                             ? "text-accent-foreground"
                             : "text-muted-foreground",
@@ -355,197 +345,319 @@ export function SkillsBrowser({
           </nav>
         </aside>
 
-        <FilterTransitionGroup id="skills-results">
-          <div className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
-              <div
-                role="group"
+        <div className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+            <form
+              role="search"
+              onSubmit={onSubmit}
+              className="w-full min-w-[280px] flex-1 lg:max-w-[420px]"
+            >
+              <GlassInput
+                size="md"
+                type="search"
+                value={query.q}
+                onValueChange={(next) => setQ(next)}
+                clearLabel={t({
+                  id: "skills.search.clear",
+                  message: "Clear search",
+                })}
                 aria-label={t({
-                  id: "skills.tags.aria",
-                  message: "Filter by tag",
+                  id: "skills.search.aria",
+                  message: "Search skills",
                 })}
-                className="flex flex-wrap gap-1.5"
-              >
-                {SKILL_TAGS.map((tag) => {
-                  const selected = query.tags.includes(tag);
-                  const count = tagCounts.get(tag) ?? 0;
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      aria-pressed={selected}
-                      disabled={count === 0 && !selected}
-                      onClick={() => toggleTag(tag)}
-                      className={cx(
-                        "clay-focus-ring inline-flex h-8 items-center gap-1.5 rounded-[6px] border px-2.5 text-[12.5px] font-medium transition-colors disabled:opacity-45",
-                        selected
-                          ? "border-tint-border bg-accent font-semibold text-accent-foreground"
-                          : "border-border bg-card text-foreground hover:border-border-strong hover:text-link",
-                      )}
-                    >
-                      {selected && (
-                        <span
-                          className="icon-[lucide--check] size-3.5"
-                          aria-hidden
-                        />
-                      )}
-                      <span>{SKILL_TAG_LABELS[tag][locale]}</span>
-                      <span
-                        className={cx(
-                          "type-mono text-[11.5px]",
-                          selected
-                            ? "text-accent-foreground"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {count}
-                      </span>
-                    </button>
-                  );
+                placeholder={t({
+                  id: "skills.search.placeholder",
+                  message: "Filter by task, skill name, or tag…",
                 })}
-              </div>
+                start={
+                  <span
+                    className="icon-[lucide--search] size-4 shrink-0 text-muted-foreground"
+                    aria-hidden
+                  />
+                }
+                end={
+                  <span className="type-mono shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                    {filtering ? (
+                      <Trans id="skills.search.countFiltered">
+                        {resultCount} / {totalCount}
+                      </Trans>
+                    ) : (
+                      <Plural
+                        id="skills.search.count"
+                        value={totalCount}
+                        one="# skill"
+                        other="# skills"
+                      />
+                    )}
+                  </span>
+                }
+                className="w-full"
+                {...{ [PRIMARY_SEARCH_ATTR]: "" }}
+              />
+            </form>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={cycleHost}
-                  title={t({
-                    id: "skills.cycleHost.title",
-                    message: "Switch copy command host",
-                  })}
-                  className="clay-focus-ring inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-border bg-card px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
-                >
+            <div className="flex flex-wrap items-center gap-2">
+              <GlassButton
+                type="button"
+                size="md"
+                onClick={cycleHost}
+                aria-label={t({
+                  id: "skills.cycleHost.aria",
+                  message: `Switch copy command host (current: ${activeHostLabel})`,
+                })}
+                title={t({
+                  id: "skills.cycleHost.title",
+                  message: "Switch copy command host",
+                })}
+              >
+                <span className="inline-flex items-center gap-1.5">
                   <span
                     className="icon-[lucide--terminal] size-4 text-link"
                     aria-hidden
                   />
                   <span>{activeHostLabel}</span>
-                </button>
+                </span>
+              </GlassButton>
 
-                <div
-                  role="group"
-                  aria-label={t({ id: "skills.view.aria", message: "Layout" })}
-                  className="flex h-9 items-center gap-0.5 rounded-[8px] border border-border bg-muted p-0.5"
-                >
-                  {viewOptions.map((option) => {
-                    const selected = view === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        aria-pressed={selected}
-                        aria-label={option.label}
-                        title={option.label}
-                        onClick={() => setView(option.id)}
-                        className={cx(
-                          "clay-focus-ring grid size-7 place-items-center rounded-[6px] transition-colors pointer-coarse:size-8",
-                          selected
-                            ? "bg-card text-foreground"
-                            : "text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        <span
-                          className={cx(option.icon, "size-4")}
-                          aria-hidden
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
+              <GlassTabs
+                key={`skills-view-${themeRev}`}
+                aria-label={t({ id: "skills.view.aria", message: "Layout" })}
+                size="md"
+                value={view}
+                onValueChange={(next) => setView(next as CatalogView)}
+                className="border border-border bg-muted dark:bg-muted"
+                highlightClassName="border border-border bg-card dark:bg-active [box-shadow:var(--glass-active-shadow)]"
+                options={viewOptions.map((option) => ({
+                  value: option.id,
+                  label: option.label,
+                  icon: option.icon,
+                }))}
+              />
 
-                <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                  <Trans id="skills.sort.label">Sort</Trans>
-                  <span className="relative">
-                    <select
-                      value={query.sort}
-                      onChange={(event) =>
-                        setSort(event.target.value as CatalogSort)
-                      }
-                      className="clay-focus-ring h-9 appearance-none rounded-[8px] border border-border bg-card pr-8 pl-2.5 text-[13px] font-medium text-foreground"
+              <GlassDropdownMenu>
+                <GlassDropdownMenuTrigger asChild>
+                  <GlassButton
+                    type="button"
+                    size="md"
+                    aria-label={t({
+                      id: "skills.sort.label",
+                      message: "Sort",
+                    })}
+                    className="group"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="icon-[lucide--arrow-up-down] size-3.5 text-muted-foreground"
+                        aria-hidden
+                      />
+                      <span>{sortLabels[query.sort]}</span>
+                      <span
+                        className="icon-[lucide--chevron-down] size-3.5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+                        aria-hidden
+                      />
+                    </span>
+                  </GlassButton>
+                </GlassDropdownMenuTrigger>
+                <GlassDropdownMenuContent align="end">
+                  {CATALOG_SORTS.map((sort) => (
+                    <GlassDropdownMenuItem
+                      key={sort}
+                      onSelect={() => setSort(sort)}
                     >
-                      {CATALOG_SORTS.map((sort) => (
-                        <option key={sort} value={sort}>
-                          {sortLabels[sort]}
-                        </option>
-                      ))}
-                    </select>
+                      <span
+                        className={cx(
+                          "icon-[lucide--check] size-3.5",
+                          query.sort === sort
+                            ? "opacity-100 text-link"
+                            : "opacity-0",
+                        )}
+                        aria-hidden
+                      />
+                      <span>{sortLabels[sort]}</span>
+                    </GlassDropdownMenuItem>
+                  ))}
+                </GlassDropdownMenuContent>
+              </GlassDropdownMenu>
+            </div>
+          </div>
+
+          <AnimatePresence initial={false}>
+            {filtering && (
+              <m.div
+                key="skills-active-filters"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{
+                  height: "auto",
+                  opacity: 1,
+                  transition: { duration: 0.2, ease: easings.softOut },
+                }}
+                exit={{
+                  height: 0,
+                  opacity: 0,
+                  transition: { duration: 0.16, ease: easings.exit },
+                }}
+                className="overflow-hidden"
+              >
+                <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
+                  <span className="font-medium">
+                    <Trans id="skills.activeFilters.label">Active:</Trans>
+                  </span>
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    {query.q.trim() && (
+                      <m.button
+                        key="filter-q"
+                        layout="position"
+                        type="button"
+                        initial={{ opacity: 0, scale: 0.88 }}
+                        animate={{
+                          opacity: 1,
+                          scale: 1,
+                          transition: {
+                            duration: 0.16,
+                            ease: easings.softOut,
+                          },
+                        }}
+                        exit={{
+                          opacity: 0,
+                          scale: 0.88,
+                          transition: {
+                            duration: 0.12,
+                            ease: easings.exit,
+                          },
+                        }}
+                        onClick={() => setQ("")}
+                        className="clay-focus-ring inline-flex h-6 items-center gap-1 rounded-full border border-border bg-card px-2.5 text-foreground transition-[border-color,background-color,transform] duration-150 hover:border-border-strong active:scale-95"
+                      >
+                        <span>&quot;{query.q.trim()}&quot;</span>
+                        <span className="icon-[lucide--x] size-3" aria-hidden />
+                      </m.button>
+                    )}
+                    {activeGroup && (
+                      <m.button
+                        key={`filter-group:${activeGroup.id}`}
+                        layout="position"
+                        type="button"
+                        initial={{ opacity: 0, scale: 0.88 }}
+                        animate={{
+                          opacity: 1,
+                          scale: 1,
+                          transition: {
+                            duration: 0.16,
+                            ease: easings.softOut,
+                          },
+                        }}
+                        exit={{
+                          opacity: 0,
+                          scale: 0.88,
+                          transition: {
+                            duration: 0.12,
+                            ease: easings.exit,
+                          },
+                        }}
+                        onClick={() => setGroup(null)}
+                        className="clay-focus-ring inline-flex h-6 items-center gap-1 rounded-full border border-border bg-card px-2.5 text-foreground transition-[border-color,background-color,transform] duration-150 hover:border-border-strong active:scale-95"
+                      >
+                        <span>{activeGroup.title[locale]}</span>
+                        <span className="icon-[lucide--x] size-3" aria-hidden />
+                      </m.button>
+                    )}
+                    {query.tags.map((tag) => (
+                      <m.button
+                        key={`filter-tag:${tag}`}
+                        layout="position"
+                        type="button"
+                        initial={{ opacity: 0, scale: 0.88 }}
+                        animate={{
+                          opacity: 1,
+                          scale: 1,
+                          transition: {
+                            duration: 0.16,
+                            ease: easings.softOut,
+                          },
+                        }}
+                        exit={{
+                          opacity: 0,
+                          scale: 0.88,
+                          transition: {
+                            duration: 0.12,
+                            ease: easings.exit,
+                          },
+                        }}
+                        onClick={() => toggleTag(tag)}
+                        className="clay-focus-ring inline-flex h-6 items-center gap-1 rounded-full border border-tint-border bg-accent px-2.5 text-accent-foreground transition-[border-color,background-color,transform] duration-150 active:scale-95"
+                      >
+                        <span>{SKILL_TAG_LABELS[tag][locale]}</span>
+                        <span className="icon-[lucide--x] size-3" aria-hidden />
+                      </m.button>
+                    ))}
+                  </AnimatePresence>
+                  <button
+                    type="button"
+                    onClick={clear}
+                    className="clay-focus-ring ml-1 font-medium text-link underline-offset-4 hover:underline"
+                  >
+                    <Trans id="skills.activeFilters.clearAll">Clear all</Trans>
+                  </button>
+                </div>
+              </m.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence initial={false}>
+            {activeGroup && resultCount > 0 && (
+              <m.div
+                key={`group-banner:${activeGroup.id}`}
+                initial={{ height: 0, opacity: 0 }}
+                animate={{
+                  height: "auto",
+                  opacity: 1,
+                  transition: { duration: 0.22, ease: easings.softOut },
+                }}
+                exit={{
+                  height: 0,
+                  opacity: 0,
+                  transition: { duration: 0.18, ease: easings.exit },
+                }}
+                className="overflow-hidden"
+              >
+                <div className="mb-4 flex items-start gap-3 rounded-[10px] border border-border bg-card p-4">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-[8px] border border-border bg-muted text-link">
                     <span
-                      className="icon-[lucide--chevron-down] pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2"
+                      className={cx(
+                        getScenarioGroupIcon(activeGroup.id),
+                        "size-4",
+                      )}
                       aria-hidden
                     />
                   </span>
-                </label>
-              </div>
-            </div>
-
-            {filtering && (
-              <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
-                <span className="font-medium">
-                  <Trans id="skills.activeFilters.label">Active:</Trans>
-                </span>
-                {query.q.trim() && (
-                  <button
-                    type="button"
-                    onClick={() => setQ("")}
-                    className="clay-focus-ring inline-flex h-6 items-center gap-1 rounded-[4px] border border-border bg-card px-2 text-foreground hover:border-border-strong"
-                  >
-                    <span>&quot;{query.q.trim()}&quot;</span>
-                    <span className="icon-[lucide--x] size-3" aria-hidden />
-                  </button>
-                )}
-                {activeGroup && (
-                  <button
-                    type="button"
-                    onClick={() => setGroup(null)}
-                    className="clay-focus-ring inline-flex h-6 items-center gap-1 rounded-[4px] border border-border bg-card px-2 text-foreground hover:border-border-strong"
-                  >
-                    <span>{activeGroup.title[locale]}</span>
-                    <span className="icon-[lucide--x] size-3" aria-hidden />
-                  </button>
-                )}
-                {query.tags.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => toggleTag(tag)}
-                    className="clay-focus-ring inline-flex h-6 items-center gap-1 rounded-[4px] border border-tint-border bg-accent px-2 text-accent-foreground"
-                  >
-                    <span>{SKILL_TAG_LABELS[tag][locale]}</span>
-                    <span className="icon-[lucide--x] size-3" aria-hidden />
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={clear}
-                  className="clay-focus-ring ml-1 font-medium text-link underline-offset-4 hover:underline"
-                >
-                  <Trans id="skills.activeFilters.clearAll">Clear all</Trans>
-                </button>
-              </div>
-            )}
-
-            {activeGroup && resultCount > 0 && (
-              <div className="mb-4 flex items-start gap-3 rounded-[10px] border border-border bg-card p-4">
-                <span className="grid size-8 shrink-0 place-items-center rounded-[8px] border border-border bg-muted text-link">
-                  <span
-                    className={cx(
-                      getScenarioGroupIcon(activeGroup.id),
-                      "size-4",
-                    )}
-                    aria-hidden
-                  />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="type-h3">{activeGroup.title[locale]}</h2>
-                  <p className="mt-1 text-[13.5px] leading-[1.55] text-muted-foreground">
-                    {activeGroup.summary[locale]}
-                  </p>
+                  <div className="min-w-0">
+                    <h2 className="type-h3">{activeGroup.title[locale]}</h2>
+                    <p className="mt-1 text-[13.5px] leading-[1.55] text-muted-foreground">
+                      {activeGroup.summary[locale]}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              </m.div>
             )}
+          </AnimatePresence>
 
+          <AnimatePresence mode="wait" initial={false}>
             {resultCount === 0 ? (
-              <div className="flex flex-col items-center rounded-[10px] border border-dashed border-border-strong bg-card px-4 py-10 text-center">
+              <m.div
+                key="skills-empty"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  transition: { duration: 0.16, ease: easings.softOut },
+                }}
+                exit={{
+                  opacity: 0,
+                  scale: 0.98,
+                  transition: { duration: 0.12, ease: easings.exit },
+                }}
+                className="flex flex-col items-center rounded-[10px] border border-dashed border-border-strong bg-card px-4 py-10 text-center"
+              >
                 <span className="mb-3 grid size-10 place-items-center rounded-[8px] border border-border bg-muted text-muted-foreground">
                   <span
                     className="icon-[lucide--search-x] size-5"
@@ -584,50 +696,66 @@ export function SkillsBrowser({
                     </a>
                   </ClayButton>
                 </div>
-              </div>
-            ) : sections ? (
-              <div className="grid gap-6">
-                {sections.map((section) => (
-                  <FilterTransitionBlock
-                    as="section"
-                    key={section.group.id}
-                    aria-labelledby={`skills-group-${section.group.id}`}
-                  >
-                    <div className="mb-2 flex items-center gap-2">
-                      <span
-                        className={cx(
-                          getScenarioGroupIcon(section.group.id),
-                          "size-4 shrink-0 text-muted-foreground",
-                        )}
-                        aria-hidden
-                      />
-                      <h2
-                        id={`skills-group-${section.group.id}`}
-                        className="text-[15px] leading-tight font-semibold text-foreground"
-                      >
-                        {section.group.title[locale]}
-                      </h2>
-                      <span className="type-mono text-[12px] text-muted-foreground">
-                        {section.skills.length}
-                      </span>
-                    </div>
-                    <ResultsView
-                      view={view}
-                      skills={section.skills}
-                      featuredSlugs={featuredSlugs}
-                    />
-                  </FilterTransitionBlock>
-                ))}
-              </div>
+              </m.div>
             ) : (
-              <ResultsView
-                view={view}
-                skills={results}
-                featuredSlugs={featuredSlugs}
-              />
+              <m.div
+                key={`skills-results:${view}:${query.group ?? "all"}:${query.sort}`}
+                initial={{ opacity: 0, y: 5 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  transition: { duration: 0.16, ease: easings.softOut },
+                }}
+                exit={{
+                  opacity: 0,
+                  y: -3,
+                  transition: { duration: 0.12, ease: easings.exit },
+                }}
+              >
+                {sections ? (
+                  <div className="grid gap-6">
+                    {sections.map((section) => (
+                      <section
+                        key={section.group.id}
+                        aria-labelledby={`skills-group-${section.group.id}`}
+                      >
+                        <div className="mb-2 flex items-center gap-2">
+                          <span
+                            className={cx(
+                              getScenarioGroupIcon(section.group.id),
+                              "size-4 shrink-0 text-muted-foreground",
+                            )}
+                            aria-hidden
+                          />
+                          <h2
+                            id={`skills-group-${section.group.id}`}
+                            className="text-[15px] leading-tight font-semibold text-foreground"
+                          >
+                            {section.group.title[locale]}
+                          </h2>
+                          <span className="type-mono text-[12px] text-muted-foreground">
+                            {section.skills.length}
+                          </span>
+                        </div>
+                        <ResultsView
+                          view={view}
+                          skills={section.skills}
+                          featuredSlugs={featuredSlugs}
+                        />
+                      </section>
+                    ))}
+                  </div>
+                ) : (
+                  <ResultsView
+                    view={view}
+                    skills={results}
+                    featuredSlugs={featuredSlugs}
+                  />
+                )}
+              </m.div>
             )}
-          </div>
-        </FilterTransitionGroup>
+          </AnimatePresence>
+        </div>
       </div>
     </>
   );

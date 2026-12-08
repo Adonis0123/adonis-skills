@@ -1,6 +1,6 @@
 "use client";
 
-import { MotionConfig, motion } from "motion/react";
+import { m } from "motion/react";
 import {
   createContext,
   useCallback,
@@ -55,11 +55,9 @@ export function StaggerScope({
     [delay],
   );
   return (
-    <MotionConfig reducedMotion="user">
-      <EntranceDelayContext.Provider value={getDelay}>
-        {children}
-      </EntranceDelayContext.Provider>
-    </MotionConfig>
+    <EntranceDelayContext.Provider value={getDelay}>
+      {children}
+    </EntranceDelayContext.Provider>
   );
 }
 
@@ -109,9 +107,11 @@ export function StaggerList({
 }
 
 const items = {
-  div: motion.div,
-  li: motion.li,
-  article: motion.article,
+  div: m.div,
+  li: m.li,
+  article: m.article,
+  section: m.section,
+  aside: m.aside,
 } as const;
 
 export interface StaggerItemProps {
@@ -130,7 +130,7 @@ export function StaggerItem({
   index,
   ref,
 }: StaggerItemProps) {
-  const Component = items[as] as typeof motion.div;
+  const Component = items[as] as typeof m.div;
   const delay = useEntranceDelay(index);
   return (
     <Component
@@ -140,6 +140,44 @@ export function StaggerItem({
       whileInView={entranceVisible}
       viewport={{ once: true, amount: 0.15 }}
       transition={entranceTransition(delay)}
+    >
+      {children}
+    </Component>
+  );
+}
+
+export interface RevealInViewProps {
+  children: ReactNode;
+  className?: string;
+  as?: keyof typeof items;
+  /** Delay in seconds. */
+  delay?: number;
+  /** Vertical rise offset in px (default 10). */
+  y?: number;
+  /** Viewport intersection threshold (default 0.15). */
+  amount?: number;
+  "aria-labelledby"?: string;
+}
+
+/** Standalone scroll-triggered reveal usable directly inside Server Components. */
+export function RevealInView({
+  children,
+  className,
+  as = "div",
+  delay = 0,
+  y = offsets.rise,
+  amount = 0.15,
+  ...rest
+}: RevealInViewProps) {
+  const Component = items[as] as typeof m.div;
+  return (
+    <Component
+      className={className}
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount }}
+      transition={{ duration: durations.base, ease: easings.softOut, delay }}
+      {...rest}
     >
       {children}
     </Component>

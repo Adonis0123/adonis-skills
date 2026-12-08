@@ -3,6 +3,10 @@
 import { useTransition } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useLingui } from "@lingui/react/macro";
+import { IconSwap } from "@/components/motion/press-scale";
+import { runViewTransition } from "@/components/motion/view-transition";
+import { GlassButtonGroupItem } from "@/components/ui/glass-button-group";
+import { GlassButton } from "@/components/ui/glass-button";
 import { cx } from "@/components/ui/utils";
 import {
   type AppLocale,
@@ -78,16 +82,19 @@ export function LocaleSwitcher({
     // Write before navigating, or the proxy would bounce `/` back to /zh for Chinese browsers.
     document.cookie = buildLocaleCookie(targetLocale);
 
-    startTransition(() => {
-      router.replace(targetHref);
+    runViewTransition(() => {
+      startTransition(() => {
+        router.replace(targetHref);
+      });
     });
   };
 
   if (triggerClassName) {
     return (
       <div className={cx("relative inline-flex items-center", className)}>
-        <button
+        <GlassButton
           type="button"
+          size="sm"
           disabled={isPending}
           onClick={() => switchTo(nextLocale)}
           aria-label={t({
@@ -95,28 +102,32 @@ export function LocaleSwitcher({
             message: `Switch language to ${nextLabel} (current: ${currentLabel})`,
           })}
           className={cx(
-            "clay-focus-ring clay-button clay-button--secondary clay-button--sm justify-between gap-2 px-3 text-left text-xs md:text-sm",
-            "disabled:cursor-not-allowed disabled:opacity-70",
+            "justify-between gap-2 px-3.5 text-left text-xs text-foreground md:text-sm",
             triggerClassName,
           )}
         >
-          <span className="inline-flex items-center gap-2">
-            <span
-              className="icon-[lucide--globe] size-3.5 shrink-0 text-muted-foreground"
-              aria-hidden
-            />
-            <span>{currentLabel}</span>
+          <span className="flex w-full items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2">
+              <span
+                className="icon-[lucide--globe] size-3.5 shrink-0 text-muted-foreground"
+                aria-hidden
+              />
+              <span>{currentLabel}</span>
+            </span>
+            <span className="type-mono text-[11px] text-link">
+              → {nextLabel}
+            </span>
           </span>
-          <span className="type-mono text-[11px] text-link">→ {nextLabel}</span>
-        </button>
+        </GlassButton>
       </div>
     );
   }
 
   return (
     <div className={cx("relative inline-flex items-center", className)}>
-      <button
+      <GlassButton
         type="button"
+        size="sm"
         disabled={isPending}
         onClick={() => switchTo(nextLocale)}
         aria-label={t({
@@ -127,10 +138,7 @@ export function LocaleSwitcher({
           id: "localeSwitcher.switchTo.title",
           message: `Switch to ${nextLabel}`,
         })}
-        className={cx(
-          "clay-focus-ring inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-border bg-card px-2 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground",
-          "disabled:cursor-not-allowed disabled:opacity-70",
-        )}
+        className="gap-1.5 px-3 text-xs text-muted-foreground hover:text-foreground"
       >
         <span
           className="icon-[lucide--globe] size-4 shrink-0 text-muted-foreground"
@@ -155,7 +163,68 @@ export function LocaleSwitcher({
             );
           })}
         </span>
-      </button>
+      </GlassButton>
     </div>
+  );
+}
+
+/** Header toolbar-group item for switching language inside a shared GlassButtonGroup. */
+export function LocaleSwitcherGroupItem() {
+  const { t } = useLingui();
+  const params = useParams();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const currentLocale = resolveLocaleValue(
+    params?.lang as string | string[] | undefined,
+  );
+  const nextLocale: AppLocale = currentLocale === "zh" ? "en" : "zh";
+  const currentLabel = localeLabelMap[currentLocale];
+  const nextLabel = localeLabelMap[nextLocale];
+
+  const switchTo = () => {
+    if (isPending) return;
+    const search = typeof window === "undefined" ? "" : window.location.search;
+    const hash = typeof window === "undefined" ? "" : window.location.hash;
+    const targetHref = buildLocaleSwitchHref(
+      pathname || "/",
+      search,
+      hash,
+      nextLocale,
+    );
+    document.cookie = buildLocaleCookie(nextLocale);
+    runViewTransition(() => {
+      startTransition(() => {
+        router.replace(targetHref);
+      });
+    });
+  };
+
+  return (
+    <GlassButtonGroupItem
+      disabled={isPending}
+      onClick={switchTo}
+      aria-label={t({
+        id: "localeSwitcher.switchTo.aria",
+        message: `Switch language to ${nextLabel} (current: ${currentLabel})`,
+      })}
+      title={t({
+        id: "localeSwitcher.switchTo.title",
+        message: `Switch to ${nextLabel}`,
+      })}
+      className="px-2.5 text-xs text-muted-foreground hover:text-foreground"
+    >
+      <span
+        className="icon-[lucide--globe] size-3.5 shrink-0 text-muted-foreground"
+        aria-hidden
+      />
+      <IconSwap
+        swapKey={currentLocale}
+        className="min-w-[1.2rem] font-mono text-[11.5px] font-semibold text-foreground"
+      >
+        <span>{shortLabelMap[currentLocale]}</span>
+      </IconSwap>
+    </GlassButtonGroupItem>
   );
 }

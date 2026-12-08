@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { RevealInView } from "@/components/motion/stagger";
 import type { AppLocale } from "@/i18n/config";
 import { LocaleLink } from "@/i18n/locale-link";
 import type { CatalogGroup, SkillListItem } from "@/lib/skills";
@@ -16,7 +17,7 @@ export function RelatedSkills({ group, skills, locale }: RelatedSkillsProps) {
   return (
     <section
       aria-labelledby="related-skills-title"
-      className="mt-8 border-t border-border pt-6"
+      className="mt-6 border-t border-border pt-5"
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="related-skills-title" className="type-h3">
@@ -34,12 +35,18 @@ export function RelatedSkills({ group, skills, locale }: RelatedSkillsProps) {
       </div>
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {skills.slice(0, 4).map((item) => {
+        {skills.slice(0, 4).map((item, index) => {
           const summary =
             locale === "zh" ? item.catalog.summary_zh : item.catalog.summary;
           return (
-            <li key={item.slug} className="group min-w-0">
-              <div className="home-plugin-card clay-focus-link-ring flex h-full min-w-0 flex-col gap-1 rounded-[10px] border border-border bg-card p-3.5">
+            <RevealInView
+              key={item.slug}
+              as="li"
+              delay={index * 0.04}
+              y={10}
+              className="group min-w-0"
+            >
+              <div className="home-plugin-card clay-focus-link-ring flex h-full min-w-0 flex-col gap-1 rounded-[10px] border border-border bg-card p-3.5 transition-[border-color,background-color,transform] duration-150 ease-out hover:-translate-y-[1.5px] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                 <LocaleLink
                   href={`/skills/${item.slug}`}
                   className="type-card-title truncate text-foreground outline-none after:absolute after:inset-0 after:z-[2] after:rounded-[inherit] after:content-[''] group-hover:text-link"
@@ -53,7 +60,7 @@ export function RelatedSkills({ group, skills, locale }: RelatedSkillsProps) {
                   {summary}
                 </p>
               </div>
-            </li>
+            </RevealInView>
           );
         })}
       </ul>

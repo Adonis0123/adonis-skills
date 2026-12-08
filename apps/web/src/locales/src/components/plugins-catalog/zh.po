@@ -14,72 +14,52 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:88
-#~ msgid "plugins.install.selected"
-#~ msgstr "已选 {selectedCount} / {totalCount} 个。命令和提示词跟着下方卡片的勾选变化。"
-
-#. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:106
-#~ msgid "plugins.install.clearAll"
-#~ msgstr "全部取消"
-
-#. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:107
-#~ msgid "plugins.install.selectAll"
-#~ msgstr "全选"
-
-#. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:83
-#~ msgid "plugins.install.heading"
-#~ msgstr "勾选插件，复制一条命令"
-
-#. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:333
+#: ../src/components/plugins-catalog.tsx:315
 msgid "plugins.install.count"
 msgstr "已选 {count} / {total} 个"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:234
+#: ../src/components/plugins-catalog.tsx:228
 msgid "plugins.filter.all"
 msgstr "全部"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:345
+#: ../src/components/plugins-catalog.tsx:340
 msgid "plugins.install.clear"
 msgstr "清空"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:222
+#: ../src/components/plugins-catalog.tsx:214
 msgid "plugins.filter.aria"
 msgstr "按分类筛选"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:323
+#: ../src/components/plugins-catalog.tsx:305
 msgid "plugins.install.title"
 msgstr "安装命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:331
+#: ../src/components/plugins-catalog.tsx:313
 msgid "plugins.install.none"
 msgstr "还没选插件"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:213
+#: ../src/components/plugins-catalog.tsx:205
 msgid "plugins.list.heading"
 msgstr "选要装的插件"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:109
+#: ../src/components/plugins-catalog.tsx:103
 msgid "plugins.selectAll"
 msgstr "全选"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: visibleNames.length
-#: ../src/components/plugins-catalog.tsx:370
+#: ../src/components/plugins-catalog.tsx:386
 msgid "plugins.install.selectAllQuick"
 msgstr "一键全选（{0} 个）"
 
 #. js-lingui-explicit-id
-#: ../src/components/plugins-catalog.tsx:91
+#: ../src/components/plugins-catalog.tsx:89
 msgid "plugins.selectAll.aria"
 msgstr "全选当前显示的 {count} 个"

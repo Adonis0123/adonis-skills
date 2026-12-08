@@ -3,6 +3,7 @@ import {
   buildSkillInstallPrompt,
   skillInstallCommandLine,
   skillInstallCommands,
+  workbenchInstallCommand,
 } from "./skill-install";
 
 describe("skillInstallCommands", () => {
@@ -79,5 +80,41 @@ describe("buildSkillInstallPrompt", () => {
     expect(en).toContain("2 skills");
     expect(en).toContain("--skill agent-dispatch grilling");
     expect(en).not.toContain("—");
+
+    const zhAll = buildSkillInstallPrompt([], "zh");
+    expect(zhAll).toContain("安装 adonis0123/adonis-skills 的全部技能");
+    expect(zhAll).not.toContain("Nika");
+
+    const enAll = buildSkillInstallPrompt([], "en");
+    expect(enAll).toContain("Install all skills from adonis0123/adonis-skills");
+    expect(enAll).not.toContain("Nika");
+  });
+});
+
+describe("workbenchInstallCommand", () => {
+  it("formats single-line commands across Claude, Codex, Cursor, and Antigravity", () => {
+    expect(workbenchInstallCommand([], "claude")).toBe(
+      "npx skills add adonis0123/adonis-skills",
+    );
+    expect(workbenchInstallCommand(["agent-dispatch"], "codex")).toBe(
+      "npx skills add adonis0123/adonis-skills -a codex --skill agent-dispatch",
+    );
+    expect(
+      workbenchInstallCommand(["worktree-flow", "commit-push"], "cursor", {
+        global: true,
+      }),
+    ).toBe(
+      "npx skills add adonis0123/adonis-skills -a cursor --skill worktree-flow commit-push -g",
+    );
+    expect(workbenchInstallCommand([], "antigravity")).toBe(
+      "npx skills add adonis0123/adonis-skills -a antigravity",
+    );
+    expect(
+      workbenchInstallCommand(["worktree-flow", "commit-push"], "claude", {
+        safetyHooks: true,
+      }),
+    ).toBe(
+      "claude plugin install delete-guard worktree-guard completion-claim-check --marketplace Adonis0123/adonis-skills",
+    );
   });
 });

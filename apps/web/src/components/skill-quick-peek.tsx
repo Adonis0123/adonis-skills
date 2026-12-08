@@ -1,24 +1,33 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, m } from "motion/react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { HostInstallTabs } from "@/components/host-install-tabs";
+import { useCopyToClipboard } from "@/components/copy-install-command";
+import { IconSwap } from "@/components/motion/press-scale";
+import { easings } from "@/components/motion/tokens";
 import { useCatalogWorkbench } from "@/components/providers/catalog-workbench-provider";
+import { ScrollableCode } from "@/components/scrollable-code";
+import type { SkillListItem } from "@/lib/skills";
 import {
-  ClayButton,
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetOverlay,
-  SheetPortal,
-  SheetTitle,
-} from "@/components/ui";
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogDescription,
+  GlassDialogTitle,
+  GlassDrawerContent,
+} from "@/components/ui/dialog";
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+} from "@/components/ui/glass-button-group";
+import { toast } from "@/components/ui/toast";
 import { cx } from "@/components/ui/utils";
 import { getScenarioGroupIcon } from "@/config/group-icons";
 import { SKILL_TAG_LABELS } from "@/config/skill-tags";
 import { resolveLocaleValue } from "@/i18n/config";
 import { LocaleLink } from "@/i18n/locale-link";
+import { WORKBENCH_AGENTS, workbenchInstallCommand } from "@/lib/skill-install";
 
 export function SkillQuickPeek() {
   const { t, i18n } = useLingui();
@@ -26,17 +35,50 @@ export function SkillQuickPeek() {
   const {
     skills,
     layout,
+    agent,
+    globalInstall,
     peekState,
     closePeek,
     stepPeek,
     isSelected,
     toggleSkill,
   } = useCatalogWorkbench();
+  const { copied, copy, reset } = useCopyToClipboard(1500);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const [cached, setCached] = useState<{
+    skill: SkillListItem;
+    list: readonly string[];
+  } | null>(null);
+  const [stepDir, setStepDir] = useState<1 | -1>(1);
 
-  const skill = peekState
+  const liveSkill = peekState
     ? (skills.find((item) => item.slug === peekState.slug) ?? null)
     : null;
-  const open = Boolean(skill);
+  const open = Boolean(liveSkill);
+
+  // Preserve the last shown skill while the drawer plays its 200ms slide-out exit.
+  if (
+    liveSkill &&
+    peekState &&
+    (cached?.skill.slug !== liveSkill.slug || cached.list !== peekState.list)
+  ) {
+    setCached({ skill: liveSkill, list: peekState.list });
+  }
+
+  const skill = liveSkill ?? cached?.skill ?? null;
+  const activeList = peekState?.list ?? cached?.list ?? [];
+
+  const handleStep = useCallback(
+    (delta: -1 | 1) => {
+      setStepDir(delta);
+      stepPeek(delta);
+    },
+    [stepPeek],
+  );
+
+  useEffect(() => {
+    reset();
+  }, [liveSkill?.slug, reset]);
 
   useEffect(() => {
     if (!open) return;
@@ -50,15 +92,15 @@ export function SkillQuickPeek() {
       }
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        stepPeek(-1);
+        handleStep(-1);
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        stepPeek(1);
+        handleStep(1);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, stepPeek]);
+  }, [open, handleStep]);
 
   const group = skill
     ? (layout.groups.find((item) => item.id === skill.catalog.group) ?? null)
@@ -75,222 +117,292 @@ export function SkillQuickPeek() {
       : skill.catalog.use_cases
     : [];
   const picked = skill ? isSelected(skill.slug) : false;
-  const listCount = peekState?.list.length ?? 0;
-  const currentIndex =
-    peekState && skill ? peekState.list.indexOf(skill.slug) : -1;
+  const listCount = activeList.length;
+  const currentIndex = skill ? activeList.indexOf(skill.slug) : -1;
+  const isFirst = currentIndex <= 0;
+  const isLast = currentIndex < 0 || currentIndex >= listCount - 1;
+  const singleCommand = skill
+    ? workbenchInstallCommand([skill.slug], agent, { global: globalInstall })
+    : "";
+  const activeAgentLabel =
+    WORKBENCH_AGENTS.find((item) => item.id === agent)?.label ?? "Claude Code";
+
+  const onCopySingle = async () => {
+    if (!singleCommand) return;
+    if (await copy(singleCommand)) {
+      toast.success(
+        locale === "zh" ? `已复制：${singleCommand}` : "Install command copied",
+      );
+    }
+  };
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && closePeek()}>
-      <SheetPortal>
-        <SheetOverlay />
-        <SheetContent
-          side="right"
-          className="max-w-[min(94vw,28rem)] gap-0 border-l border-border bg-popover p-0"
-        >
-          <SheetTitle className="sr-only">
-            {displayName ||
-              t({ id: "quickPeek.titleFallback", message: "Skill preview" })}
-          </SheetTitle>
-          <SheetDescription className="sr-only">{summary}</SheetDescription>
+    <GlassDialog open={open} onOpenChange={(next) => !next && closePeek()}>
+      <GlassDrawerContent
+        ref={drawerRef}
+        tabIndex={-1}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          drawerRef.current?.focus();
+        }}
+        className="p-0 outline-none"
+      >
+        <GlassDialogTitle className="sr-only">
+          {displayName ||
+            t({ id: "quickPeek.titleFallback", message: "Skill preview" })}
+        </GlassDialogTitle>
+        <GlassDialogDescription className="sr-only">
+          {summary}
+        </GlassDialogDescription>
 
-          {skill && (
-            <>
-              <div className="flex items-center justify-between gap-2 border-b border-border bg-background px-4 py-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  {group && (
-                    <LocaleLink
-                      href={`/skills?group=${group.id}`}
-                      onClick={closePeek}
-                      className="clay-focus-ring inline-flex min-w-0 items-center gap-1.5 rounded-[6px] border border-border bg-card px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
-                    >
-                      <span
-                        className={cx(
-                          getScenarioGroupIcon(group.id),
-                          "size-3.5 shrink-0 text-link",
-                        )}
-                        aria-hidden
-                      />
-                      <span className="truncate">{group.title[locale]}</span>
-                      <span
-                        className="icon-[lucide--arrow-up-right] size-3 shrink-0"
-                        aria-hidden
-                      />
-                    </LocaleLink>
-                  )}
-                  {listCount > 1 && currentIndex >= 0 && (
-                    <span className="type-mono text-[11px] text-muted-foreground">
-                      {currentIndex + 1}/{listCount}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex shrink-0 items-center gap-1">
-                  {listCount > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => stepPeek(-1)}
-                        aria-label={t({
-                          id: "quickPeek.prev",
-                          message: "Previous skill",
-                        })}
-                        className="clay-focus-ring grid size-8 place-items-center rounded-[8px] border border-border bg-card text-muted-foreground hover:border-primary hover:text-foreground"
-                      >
-                        <span
-                          className="icon-[lucide--chevron-left] size-4"
-                          aria-hidden
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => stepPeek(1)}
-                        aria-label={t({
-                          id: "quickPeek.next",
-                          message: "Next skill",
-                        })}
-                        className="clay-focus-ring grid size-8 place-items-center rounded-[8px] border border-border bg-card text-muted-foreground hover:border-primary hover:text-foreground"
-                      >
-                        <span
-                          className="icon-[lucide--chevron-right] size-4"
-                          aria-hidden
-                        />
-                      </button>
-                    </>
-                  )}
-                  <SheetClose asChild>
-                    <button
-                      type="button"
-                      aria-label={t({
-                        id: "quickPeek.close",
-                        message: "Close preview",
-                      })}
-                      className="clay-focus-ring grid size-8 place-items-center rounded-[8px] border border-border bg-card text-muted-foreground hover:border-primary hover:text-foreground"
-                    >
-                      <span className="icon-[lucide--x] size-4" aria-hidden />
-                    </button>
-                  </SheetClose>
-                </div>
+        {skill && (
+          <>
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--glass-line)] px-5 py-3.5">
+              <div className="flex min-w-0 items-center gap-2">
+                {group && (
+                  <LocaleLink
+                    href={`/skills?group=${group.id}`}
+                    onClick={closePeek}
+                    className="clay-focus-ring inline-flex min-w-0 items-center gap-1.5 rounded-full border border-[var(--glass-line)] bg-[var(--glass-pill-bg)] px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-[var(--glass-line-hover)] hover:text-foreground"
+                  >
+                    <span
+                      className={cx(
+                        getScenarioGroupIcon(group.id),
+                        "size-3.5 shrink-0 text-link",
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{group.title[locale]}</span>
+                  </LocaleLink>
+                )}
+                {listCount > 1 && currentIndex >= 0 && (
+                  <span className="type-mono text-[11px] text-muted-foreground">
+                    {currentIndex + 1}/{listCount}
+                  </span>
+                )}
               </div>
 
-              <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 [scrollbar-width:thin]">
-                <div className="flex items-start gap-3">
-                  {group && (
-                    <span className="grid size-9 shrink-0 place-items-center rounded-[8px] border border-border bg-muted text-link">
+              <div className="flex shrink-0 items-center gap-2">
+                {listCount > 1 && (
+                  <GlassButtonGroup
+                    size="sm"
+                    aria-label={t({
+                      id: "quickPeek.navAria",
+                      message: "Navigate skills",
+                    })}
+                  >
+                    <GlassButtonGroupItem
+                      iconOnly
+                      disabled={isFirst}
+                      onClick={() => handleStep(-1)}
+                      aria-label={t({
+                        id: "quickPeek.prev",
+                        message: "Previous skill",
+                      })}
+                    >
                       <span
-                        className={cx(getScenarioGroupIcon(group.id), "size-4")}
-                        aria-hidden
+                        className="icon-[lucide--chevron-left] size-4"
+                        aria-hidden="true"
                       />
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <h2 className="type-h2">{displayName}</h2>
-                    <p className="type-mono mt-0.5 text-muted-foreground">
+                    </GlassButtonGroupItem>
+                    <GlassButtonGroupSeparator />
+                    <GlassButtonGroupItem
+                      iconOnly
+                      disabled={isLast}
+                      onClick={() => handleStep(1)}
+                      aria-label={t({
+                        id: "quickPeek.next",
+                        message: "Next skill",
+                      })}
+                    >
+                      <span
+                        className="icon-[lucide--chevron-right] size-4"
+                        aria-hidden="true"
+                      />
+                    </GlassButtonGroupItem>
+                  </GlassButtonGroup>
+                )}
+                <GlassDialogClose
+                  aria-label={t({
+                    id: "quickPeek.close",
+                    message: "Close preview",
+                  })}
+                  className="font-mono text-[11px]"
+                >
+                  {locale === "zh" ? "关闭 ESC" : "Close ESC"}
+                </GlassDialogClose>
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 py-5 [scrollbar-width:thin]">
+              <AnimatePresence mode="wait" initial={false} custom={stepDir}>
+                <m.div
+                  key={skill.slug}
+                  custom={stepDir}
+                  variants={{
+                    enter: (dir: number) => ({ opacity: 0, x: dir * 14 }),
+                    center: {
+                      opacity: 1,
+                      x: 0,
+                      transition: { duration: 0.16, ease: easings.softOut },
+                    },
+                    exit: (dir: number) => ({
+                      opacity: 0,
+                      x: dir * -14,
+                      transition: { duration: 0.12, ease: easings.exit },
+                    }),
+                  }}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  className="space-y-5"
+                >
+                  <div className="min-w-0">
+                    <h2 className="text-[17px] leading-[1.3] font-semibold text-foreground">
+                      {displayName}
+                    </h2>
+                    <p className="font-mono mt-0.5 text-[12px] text-muted-foreground">
                       {skill.slug}
                     </p>
                   </div>
-                </div>
 
-                <p className="text-[14.5px] leading-[1.65] text-foreground">
-                  {summary}
-                </p>
+                  <p className="text-[14px] leading-[1.65] text-foreground">
+                    {summary}
+                  </p>
 
-                <ul className="flex flex-wrap items-center gap-1.5">
-                  {skill.catalog.tags.map((tag, index) => (
-                    <li
-                      key={tag}
-                      className={
-                        index === 0 ? "nk-tag" : "nk-tag nk-tag--neutral"
-                      }
-                    >
-                      {SKILL_TAG_LABELS[tag][locale]}
-                    </li>
-                  ))}
-                  {skill.metadata?.version && (
-                    <li className="type-mono ml-1 text-[11.5px] text-muted-foreground">
-                      v{skill.metadata.version}
-                    </li>
-                  )}
-                </ul>
-
-                <section aria-labelledby="quick-peek-use-cases">
-                  <h3
-                    id="quick-peek-use-cases"
-                    className="mb-2 text-[13px] font-semibold text-foreground"
-                  >
-                    <Trans id="quickPeek.useCases.title">
-                      When to reach for it
-                    </Trans>
-                  </h3>
-                  <ul className="space-y-2 border-t border-border pt-3">
-                    {useCases.map((item) => (
+                  <ul className="flex flex-wrap items-center gap-1.5">
+                    {skill.catalog.tags.map((tag, index) => (
                       <li
-                        key={item}
-                        className="flex gap-2 text-[13px] leading-6 text-foreground"
+                        key={tag}
+                        className={
+                          index === 0 ? "nk-tag" : "nk-tag nk-tag--neutral"
+                        }
                       >
-                        <span
-                          className="icon-[lucide--check] mt-1 size-4 shrink-0 text-link"
-                          aria-hidden
-                        />
-                        <span>{item}</span>
+                        {SKILL_TAG_LABELS[tag][locale]}
                       </li>
                     ))}
+                    {skill.metadata?.version && (
+                      <li className="type-mono ml-1 text-[11.5px] text-muted-foreground">
+                        v{skill.metadata.version}
+                      </li>
+                    )}
                   </ul>
-                </section>
 
-                <section aria-labelledby="quick-peek-install">
-                  <h3
-                    id="quick-peek-install"
-                    className="mb-2 text-[13px] font-semibold text-foreground"
-                  >
-                    <Trans id="quickPeek.install.title">Install</Trans>
-                  </h3>
-                  <HostInstallTabs slug={skill.slug} wrap />
-                </section>
+                  <section aria-labelledby="quick-peek-use-cases">
+                    <h3
+                      id="quick-peek-use-cases"
+                      className="mb-2.5 text-[12.5px] font-semibold text-muted-foreground"
+                    >
+                      <Trans id="quickPeek.useCases.title">
+                        When to reach for it
+                      </Trans>
+                    </h3>
+                    <ol className="grid gap-2">
+                      {useCases.map((item, index) => (
+                        <li
+                          key={item}
+                          className="rounded-[10px] border border-[var(--glass-line)] bg-[var(--glass-well-bg)] px-3 py-2.5 text-[13px] leading-[1.55] text-foreground"
+                        >
+                          <span className="font-mono mr-2 text-[11.5px] font-semibold text-link">
+                            0{index + 1}
+                          </span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                </m.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="mt-auto grid gap-3 border-t border-[var(--glass-line)] px-5 py-4">
+              <div className="flex items-center justify-between text-[11.5px] text-muted-foreground">
+                <span>
+                  {locale === "zh"
+                    ? `当前宿主：${activeAgentLabel}`
+                    : `Host: ${activeAgentLabel}`}
+                </span>
+                <LocaleLink
+                  href={`/skills/${skill.slug}`}
+                  onClick={closePeek}
+                  className="clay-focus-ring inline-flex items-center gap-1 rounded-[4px] font-medium text-link hover:underline"
+                >
+                  <Trans id="quickPeek.fullDocs">Full instructions</Trans>
+                  <span
+                    className="icon-[lucide--arrow-right] size-3.5"
+                    aria-hidden="true"
+                  />
+                </LocaleLink>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background px-5 py-3">
+              <ScrollableCode
+                className="rounded-[9px] border border-[var(--glass-line)] bg-[var(--glass-well-bg)] px-3 py-2"
+                codeClassName="text-[11.5px]"
+              >
+                $ {singleCommand}
+              </ScrollableCode>
+
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  data-copied={copied || undefined}
+                  onClick={() => void onCopySingle()}
+                  className="v6-btn-primary clay-focus-ring !h-9 flex-1 !px-4"
+                >
+                  <IconSwap
+                    swapKey={copied ? "copied" : "idle"}
+                    className="size-3.5 shrink-0"
+                  >
+                    <span
+                      className={cx(
+                        "size-3.5",
+                        copied ? "icon-[lucide--check]" : "icon-[lucide--copy]",
+                      )}
+                      aria-hidden="true"
+                    />
+                  </IconSwap>
+                  <span>
+                    {copied
+                      ? locale === "zh"
+                        ? "已复制命令"
+                        : "Copied"
+                      : locale === "zh"
+                        ? "复制单条安装命令"
+                        : "Copy install command"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-picked={picked || undefined}
                   aria-pressed={picked}
                   onClick={() => toggleSkill(skill.slug)}
-                  className={cx(
-                    "clay-focus-ring inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-3 text-[13px] font-medium transition-colors",
-                    picked
-                      ? "border-tint-border bg-tint text-link"
-                      : "border-border-strong bg-card text-foreground hover:border-border-strong hover:bg-muted",
-                  )}
+                  className="v6-act-btn clay-focus-ring !h-9 !px-4 !text-[12.5px]"
                 >
-                  <span
-                    className={cx(
-                      picked ? "icon-[lucide--check]" : "icon-[lucide--plus]",
-                      "size-4",
-                    )}
-                    aria-hidden
-                  />
-                  {picked ? (
-                    <Trans id="quickPeek.inBatch">In batch</Trans>
-                  ) : (
-                    <Trans id="quickPeek.addBatch">Add to batch</Trans>
-                  )}
-                </button>
-
-                <ClayButton asChild variant="primary" size="sm">
-                  <LocaleLink
-                    href={`/skills/${skill.slug}`}
-                    onClick={closePeek}
+                  <IconSwap
+                    swapKey={picked ? "picked" : "idle"}
+                    className="size-3.5 shrink-0"
                   >
-                    <Trans id="quickPeek.fullDocs">Full instructions</Trans>
                     <span
-                      className="icon-[lucide--arrow-right] size-4"
-                      aria-hidden
+                      className={cx(
+                        "size-3.5",
+                        picked ? "icon-[lucide--check]" : "icon-[lucide--plus]",
+                      )}
+                      aria-hidden="true"
                     />
-                  </LocaleLink>
-                </ClayButton>
+                  </IconSwap>
+                  <span>
+                    {picked ? (
+                      <Trans id="quickPeek.inBatch">In batch</Trans>
+                    ) : (
+                      <Trans id="quickPeek.addBatch">Add to batch</Trans>
+                    )}
+                  </span>
+                </button>
               </div>
-            </>
-          )}
-        </SheetContent>
-      </SheetPortal>
-    </Sheet>
+            </div>
+          </>
+        )}
+      </GlassDrawerContent>
+    </GlassDialog>
   );
 }

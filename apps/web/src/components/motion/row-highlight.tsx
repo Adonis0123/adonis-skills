@@ -1,6 +1,6 @@
 "use client";
 
-import { animate, motion, useMotionValue } from "motion/react";
+import { animate, m, useMotionValue } from "motion/react";
 import { type RefObject, useEffect, useRef } from "react";
 import { HoverFx } from "@/components/motion/hover-fx";
 import { usePrefersReducedMotion } from "@/components/motion/use-prefers-reduced-motion";
@@ -244,13 +244,13 @@ export function RowHighlight({ listRef, className }: RowHighlightProps) {
   }, [listRef, y, height]);
 
   return (
-    <motion.div
+    <m.div
       ref={layerRef}
       aria-hidden
       className={cx("row-highlight", className)}
       style={{ y, height }}
     >
       <HoverFx />
-    </motion.div>
+    </m.div>
   );
 }
