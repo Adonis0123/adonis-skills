@@ -12,12 +12,15 @@
 :root {
   --radius: 0.5rem;
 
-  /* DESIGN.md `rounded`: xs 4, sm 6, md 8, lg 10, xl 12, full 9999px. */
+  /* Site radius variables aligned with DESIGN.md `rounded` (4/6/8/12/16/20/24/9999px). */
   --nk-radius-xs: 4px;
   --nk-radius-sm: 6px;
   --nk-radius-md: 8px;
   --nk-radius-lg: 10px;
   --nk-radius-xl: 12px;
+  --nk-radius-2xl: 16px;
+  --nk-radius-panel: 20px;
+  --nk-radius-dock: 24px;
 
   --clay-surface-bg: var(--card);
   --clay-radius-card: var(--nk-radius-lg);
@@ -291,8 +294,10 @@
   --color-subtle-foreground: var(--subtle-foreground);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-overlay-border: var(--overlay-border);
   --color-input: var(--input);
   --color-hover: var(--hover);
+  --color-active: var(--active);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-active: var(--primary-active);
@@ -321,7 +326,13 @@
   --color-warning-text: var(--warning-text);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-hover: var(--danger-soft-hover);
+  --color-danger-halo: var(--danger-halo);
   --color-danger-text: var(--danger-text);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-foreground: var(--danger-solid-foreground);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-danger-solid-active: var(--danger-solid-active);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-info-text: var(--info-text);
@@ -339,13 +350,15 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  /* Clean concentric radius scale: 4px, 6px, 8px, 10px, 12px. */
-  --radius-sm: var(--nk-radius-sm);
-  --radius-md: var(--nk-radius-md);
-  --radius-lg: var(--nk-radius-lg);
-  --radius-xl: var(--nk-radius-xl);
-  --radius-2xl: var(--nk-radius-xl);
-  --radius-3xl: var(--nk-radius-xl);
+  /* Concentric radius scale aligned with adonis-brand design-system/tokens.json. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-panel: 20px;
+  --radius-dock: 24px;
+  --radius-3xl: 24px;
   --radius-card: var(--nk-radius-lg);
   --radius-feature: var(--nk-radius-lg);
   --radius-tag: var(--nk-radius-xs);

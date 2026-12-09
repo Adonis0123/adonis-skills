@@ -43,7 +43,7 @@ describe("resolveLightRoleHex", () => {
       "card",
       "foreground",
       "muted-foreground",
-      "primary-hover",
+      "primary",
       "primary-foreground",
       "link",
       "border",

@@ -4,10 +4,12 @@
 // snapshot under apps/web/src/styles/brand/ and generates CSS plus the root
 // DESIGN.md from it.
 //
+//   node scripts/sync-brand-tokens.mjs --sync                      resolve brand repo + copy snapshot + regenerate
 //   node scripts/sync-brand-tokens.mjs --from <adonis-brand dir>   copy snapshot + regenerate
 //   node scripts/sync-brand-tokens.mjs                             regenerate from snapshot
 //   node scripts/sync-brand-tokens.mjs --check                     verify (CI); writes nothing
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +19,7 @@ import {
   renderBrandTokensCss,
   renderDesignMd,
   renderThemeRolesCss,
+  resolveBrandRepoDir,
 } from "./lib/brand-tokens.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,8 +36,23 @@ const files = {
 
 const args = process.argv.slice(2);
 const check = args.includes("--check");
+const sync = args.includes("--sync");
 const fromIndex = args.indexOf("--from");
 const from = fromIndex >= 0 ? args[fromIndex + 1] : undefined;
+if (fromIndex >= 0 && (!from || from.startsWith("-"))) {
+  throw new Error("Missing directory path after --from.");
+}
+
+function gitCommonDir(dir) {
+  try {
+    return execFileSync("git", ["-C", dir, "rev-parse", "--git-common-dir"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return null;
+  }
+}
 
 async function readJson(file) {
   const text = await fs.readFile(file, "utf8");
@@ -68,7 +86,7 @@ async function copySnapshot(brandDir) {
     );
   } catch {
     throw new Error(
-      `adonis-brand not found at ${resolved}: expected ${BRAND_FILES.join(", ")}. Pass --from <dir> or set BRAND_REPO.`,
+      `adonis-brand not found at ${resolved}: expected ${BRAND_FILES.join(", ")}. Pass --from <dir> or set BRAND_REPO / ADONIS_BRAND_DIR.`,
     );
   }
   const dirty =
@@ -108,8 +126,17 @@ async function copySnapshot(brandDir) {
 }
 
 async function main() {
-  const source = from
-    ? await copySnapshot(from)
+  const brandDir =
+    from || sync
+      ? resolveBrandRepoDir({
+          repoRoot: root,
+          from,
+          exists: (dir) => existsSync(path.join(dir, BRAND_FILES[0])),
+          gitCommonDir,
+        })
+      : undefined;
+  const source = brandDir
+    ? await copySnapshot(brandDir)
     : await readJson(files.source).catch(() => null);
   const designSystem = await readJson(files.designSystem);
 

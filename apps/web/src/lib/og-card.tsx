@@ -8,13 +8,13 @@ import { resolveLightRoleHex } from "@/lib/og-palette";
 export const OG_SIZE = { width: 1200, height: 630 };
 
 // Same precision light-mode roles as the page: cool Slate background, deep
-// ink foreground, teal accent (hover stop passes >= 4.5:1 on white), and 1px hairline border.
+// ink foreground, teal accent (primary passes >= 4.5:1 on white), and 1px hairline border.
 const palette = {
   background: resolveLightRoleHex(designSystem, "background"),
   card: resolveLightRoleHex(designSystem, "card"),
   foreground: resolveLightRoleHex(designSystem, "foreground"),
   mutedForeground: resolveLightRoleHex(designSystem, "muted-foreground"),
-  primaryFill: resolveLightRoleHex(designSystem, "primary-hover"),
+  primaryFill: resolveLightRoleHex(designSystem, "primary"),
   primaryForeground: resolveLightRoleHex(designSystem, "primary-foreground"),
   link: resolveLightRoleHex(designSystem, "link"),
   line: resolveLightRoleHex(designSystem, "border"),

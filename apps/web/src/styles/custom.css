@@ -199,8 +199,8 @@
   }
 
   .glass-pill--tinted {
-    border-color: var(--primary-hover);
-    background-color: var(--primary-hover);
+    border-color: var(--primary);
+    background-color: var(--primary);
     color: var(--primary-foreground);
     box-shadow: none;
     font-weight: 600;
@@ -208,6 +208,13 @@
 
   .glass-pill--tinted:hover:not(:disabled, [aria-disabled="true"]),
   .glass-pill--tinted[data-copied="true"] {
+    border-color: var(--primary-hover);
+    background-color: var(--primary-hover);
+    color: var(--primary-foreground);
+    box-shadow: none;
+  }
+
+  .glass-pill--tinted:active:not(:disabled, [aria-disabled="true"]) {
     border-color: var(--primary-active);
     background-color: var(--primary-active);
     color: var(--primary-foreground);
@@ -287,7 +294,7 @@
     color: var(--popover-foreground);
   }
 
-  /* Precision pill buttons: >= 4.99:1 contrast on --primary-hover. */
+  /* Precision pill buttons: >= 4.99:1 contrast on --primary. */
   .clay-button {
     @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap select-none;
     height: 36px;
@@ -313,13 +320,19 @@
 
   .clay-button--primary,
   .clay-button--blue {
-    border-color: var(--primary-hover);
-    background: var(--primary-hover);
+    border-color: var(--primary);
+    background: var(--primary);
     color: var(--primary-foreground);
   }
 
   .clay-button--primary:hover:not(:disabled),
   .clay-button--blue:hover:not(:disabled) {
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
+  }
+
+  .clay-button--primary:active:not(:disabled),
+  .clay-button--blue:active:not(:disabled) {
     border-color: var(--primary-active);
     background: var(--primary-active);
   }
@@ -721,14 +734,19 @@
   }
 
   .copy-button--solid {
-    border: 1px solid var(--primary-hover);
-    background-color: var(--primary-hover);
+    border: 1px solid var(--primary);
+    background-color: var(--primary);
     color: var(--primary-foreground);
     box-shadow: none;
     font-weight: 600;
   }
 
-  .copy-button--solid:hover {
+  .copy-button--solid:hover:not(:disabled) {
+    border-color: var(--primary-hover);
+    background-color: var(--primary-hover);
+  }
+
+  .copy-button--solid:active:not(:disabled) {
     border-color: var(--primary-active);
     background-color: var(--primary-active);
   }
@@ -1461,7 +1479,7 @@
     height: 34px;
     padding: 0 14px;
     border-radius: 9999px;
-    background: var(--primary-hover);
+    background: var(--primary);
     color: var(--primary-foreground);
     box-shadow: none;
     font-family: var(--font-app-sans);
@@ -1480,12 +1498,14 @@
 
   .v6-btn-primary:hover:not(:disabled),
   .v6-btn-primary[data-copied="true"] {
-    background: var(--primary-active);
+    background: var(--primary-hover);
     color: var(--primary-foreground);
     box-shadow: none;
   }
 
   .v6-btn-primary:active:not(:disabled) {
+    background: var(--primary-active);
+    color: var(--primary-foreground);
     transform: scale(0.96);
   }
 

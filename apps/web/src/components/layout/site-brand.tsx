@@ -8,7 +8,7 @@ export function BrandMark({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       aria-hidden
       className={cx(
-        "size-6 shrink-0 rounded-[6px] bg-primary-hover text-primary-foreground",
+        "size-6 shrink-0 rounded-[6px] bg-primary text-primary-foreground",
         className,
       )}
     >

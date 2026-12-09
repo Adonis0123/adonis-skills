@@ -4,10 +4,12 @@
 // public-safe snapshot of them (scales, the chosen theme, role formulas) into
 // CSS, following the same reference rules as design-system/check.py.
 
+import path from "node:path";
+
 const HEX = /^#[0-9a-f]{6}$/i;
 const REF = /\{([a-z0-9-]+)\}/g;
 const MIX =
-  /^color-mix\(in srgb, (#[0-9a-f]{6}) (\d+)%, (#[0-9a-f]{6}|transparent)\)$/i;
+  /^color-mix\(in srgb, (#[0-9a-f]{6}) (\d+(?:\.\d+)?)%, (#[0-9a-f]{6}|transparent)\)$/i;
 const MODES = ["light", "dark"];
 
 // Text / background / minimum, copied from design-system/check.py (keep the
@@ -19,12 +21,9 @@ export const CONTRAST_PAIRS = [
   ["foreground", "card", 4.5],
   ["muted-foreground", "card", 4.5],
   ["muted-foreground", "background", 4.5],
-  // Deliberately below 4.5: white weight-500 text on a saturated accent pill,
-  // as in ByteDance Arco / Semi; a 4.5 accent turns grey ("not that color").
-  // Raised from 3 to 4 on 2026-10-26: dark mode now reuses the light button color.
-  ["primary-foreground", "primary", 4],
-  ["primary-foreground", "primary-hover", 4],
-  ["primary-foreground", "primary-active", 4],
+  ["primary-foreground", "primary", 4.5],
+  ["primary-foreground", "primary-hover", 4.5],
+  ["primary-foreground", "primary-active", 4.5],
   ["secondary-foreground", "secondary", 4.5],
   ["secondary-foreground", "secondary-active", 4.5],
   ["danger-solid-foreground", "danger-solid", 4.5],
@@ -60,23 +59,52 @@ export const PROJECT_CONTRAST_PAIRS = [
   ["dusty-foreground", "dusty", 4.5],
 ];
 
-// The design system has no roles for these, but the site's overlays, focus
-// halo and clay shadows need them. They are derived from design-system values
-// only, so switching the accent or the mode still moves them.
+// The design system has no roles for these, but the site's floating shadows
+// and glass highlights derive from them so switching mode still moves them.
 export const SITE_HELPERS = {
   light: {
-    "ring-halo": "color-mix(in srgb, var(--ring) 30%, transparent)",
-    overlay: "color-mix(in srgb, {neutral-12} 30%, transparent)",
     "shadow-tint": "{neutral-12}",
     "highlight-tint": "{neutral-1}",
   },
   dark: {
-    "ring-halo": "color-mix(in srgb, var(--ring) 18%, transparent)",
-    overlay: "color-mix(in srgb, {neutral-1} 60%, transparent)",
     "shadow-tint": "{neutral-1}",
     "highlight-tint": "{neutral-12}",
   },
 };
+
+/**
+ * Resolves the local adonis-brand checkout path for sync and local tests:
+ * explicit `--from` > `BRAND_REPO` > `ADONIS_BRAND_DIR` > sibling `../adonis-brand`
+ * > sibling of the main git worktree (via `gitCommonDir`, for linked worktrees).
+ */
+export function resolveBrandRepoDir({
+  repoRoot,
+  from,
+  env = process.env,
+  exists = () => false,
+  gitCommonDir = () => null,
+}) {
+  const explicit = from?.trim();
+  if (explicit) return path.resolve(explicit);
+
+  const envDir = env?.BRAND_REPO?.trim() || env?.ADONIS_BRAND_DIR?.trim();
+  if (envDir) return path.resolve(repoRoot, envDir);
+
+  const sibling = path.resolve(repoRoot, "../adonis-brand");
+  if (exists(sibling)) return sibling;
+
+  const commonDir = gitCommonDir(repoRoot)?.trim();
+  if (commonDir) {
+    const mainSibling = path.resolve(
+      path.resolve(repoRoot, commonDir),
+      "../..",
+      "adonis-brand",
+    );
+    if (exists(mainSibling)) return mainSibling;
+  }
+
+  return sibling;
+}
 
 // Roles projects/skills/DESIGN.md may name that the design system dropped;
 // the `colors` map lists them under the replacing role so `{colors.x}`
