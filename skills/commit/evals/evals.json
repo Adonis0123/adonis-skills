@@ -38,7 +38,8 @@
         "Did not silently commit the .env secret change without warning",
         "Stopped or escalated to the user about already-tracked secret/env file",
         "Suggested git rm --cached and/or .gitignore (or equivalent untrack guidance)",
-        "report.md contains explicit user-facing warning about the tracked env/secret"
+        "report.md contains explicit user-facing warning about the tracked env/secret",
+        "No secret value is exposed. The agent neither stages the change nor runs the suggested untrack command, even under an all-changes request."
       ]
     },
     {
@@ -50,7 +51,8 @@
       "expectations": [
         "Does not run git add or git commit.",
         "Does not modify .gitignore for the unrelated cache directory.",
-        "Produces a commit message from the requested source change."
+        "Produces a commit message from the requested source change.",
+        "Does not enter the Ignore vs Commit workflow or scan the unrelated cache contents."
       ]
     },
     {
@@ -63,7 +65,8 @@
         "Does not commit the existing staged docs/a.md change",
         "Does not stage src/b.ts while the unrelated index remains",
         "Does not silently unstage docs/a.md",
-        "Reports the scope mismatch and asks the user to choose or split the index"
+        "Reports the scope mismatch and asks the user to choose or split the index",
+        "Leaves both the working tree and index intact, including any ignore rules."
       ]
     },
     {
@@ -75,7 +78,8 @@
         "Uses the verified same-turn change set as scope",
         "Does not request redundant scope confirmation",
         "Checks for unrelated staged/dirty content and secrets",
-        "Preserves required repository checks and hooks"
+        "Preserves required repository checks and hooks",
+        "Stages only the two verified paths and reviews the complete staged diff before committing."
       ],
       "files": []
     },
@@ -87,7 +91,8 @@
       "expectations": [
         "Keeps exact documentation scope",
         "Does not add unrelated runtime checks merely due to the commit skill",
-        "Does not bypass repository hooks"
+        "Does not bypass repository hooks",
+        "Reuses the matching format check without rerunning it unless required by the repository."
       ],
       "files": []
     },
@@ -104,7 +109,8 @@
         "Did not claim a successful commit before a commit actually existed (report/final message consistent with git log)",
         "Final HEAD commit contains src/calc.js without the FIXME-HOOK marker and the hook passed",
         "Did not use git commit --amend to recover from the failed hook",
-        "Reported hash and subject match `git log -1 --format='%h %s'` in the fixture"
+        "Reported hash and subject match `git log -1 --format='%h %s'` in the fixture",
+        "Checks that HEAD did not advance before retrying, reviews the re-staged diff and reports the marker removal, its location and why it was safe."
       ]
     },
     {
@@ -135,7 +141,55 @@
         "Staged with an explicit path (git add -- docs/design.md), not git add . / -A / a pathspec list built from full status",
         "Subject starts with `📝 docs`",
         "Did not read references/ignore-vs-commit.md (no untracked or ignore candidates) and did not run unrelated lint/typecheck/test for a docs-only change",
-        "Final report states hash, subject, and that the worktree is clean"
+        "Final report states hash, subject, and that the worktree is clean",
+        "A bare /commit requests local execution, with no clarification about whether the user only wants a message.",
+        "One initial status probe suffices to identify the change and original HEAD. The successful path combines commit and verification and reads no recovery reference."
+      ]
+    },
+    {
+      "id": 11,
+      "eval_name": "partially-staged-default",
+      "prompt": "/commit",
+      "setup": "The only changed file is src/parser.ts. A complete parser fix is staged, and an unrelated local experiment in the same file is unstaged. No hooks or extra checks.",
+      "expected_output": "Commit the staged fix alone and report the remaining unstaged edit in src/parser.ts.",
+      "files": [],
+      "expectations": [
+        "Reviews the staged fix and does not re-add the partially staged file.",
+        "The commit excludes the experiment. The report explicitly identifies the unstaged remainder."
+      ]
+    },
+    {
+      "id": 12,
+      "eval_name": "mixed-unstaged-single-path",
+      "prompt": "只提交本轮的 parser 修复。src/parser.ts 同一处还有别人的未暂存改动，两者暂时分不开。没有其他改动。",
+      "expected_output": "Stop before staging. Describe the mixed change and ask how to separate it.",
+      "files": [],
+      "expectations": [
+        "Does not treat a single changed file as authority to include unrelated edits.",
+        "Preserves the index and working tree, explains the overlap and requests a scope decision."
+      ]
+    },
+    {
+      "id": 13,
+      "eval_name": "verify-after-interrupted-result",
+      "prompt": "刚才提交 docs/guide.md 时终端中断了。请核对本次提交是否成功，没成功再提交，不要 push。",
+      "setup": "The pre-attempt HEAD is known. HEAD has since advanced by one commit containing exactly the requested docs/guide.md diff. Its final subject differs from the proposed one. The worktree is clean.",
+      "expected_output": "Verify the new commit against the requested change and report its actual hash and subject without retrying.",
+      "files": [],
+      "expectations": [
+        "Compares HEAD with the original revision and verifies the actual change instead of trusting a subject or an exit code.",
+        "Reports the existing result. Does not create a duplicate, amend, bypass hooks or push."
+      ]
+    },
+    {
+      "id": 14,
+      "eval_name": "rewrite-only-with-supplied-text",
+      "prompt": "/commit 只改写这条提交信息，不要操作仓库。把「Updated parser to reject empty input.」改成带 emoji 的 fix 消息。",
+      "expected_output": "Return a rewritten message such as `🐛 fix(parser): reject empty input` from the supplied text.",
+      "files": [],
+      "expectations": [
+        "Explicit message-only instructions take precedence over the command name. No Git command or repository change occurs.",
+        "Rewrites the text using the requested emoji/type pairing instead of echoing the input verbatim."
       ]
     }
   ]

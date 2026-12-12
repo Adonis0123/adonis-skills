@@ -20,6 +20,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   MAX_ROUNDS,
+  isRedteamTarget,
   parseAnswers,
   parseVerdicts,
   withoutFences,
@@ -29,7 +30,7 @@ export { parseVerdicts };
 
 const SELF = fileURLToPath(import.meta.url);
 const PAGE = path.join(path.dirname(SELF), "..", "assets", "watch.html");
-const PRODUCTS = ["claude", "codex", "grok", "pi", "agy"];
+const PRODUCTS = ["claude", "codex", "grok", "pi", "agy", "cursor"];
 const WATCHED =
   /^(watch\.json|ledger\.json|events\.jsonl|round-\d+\.md|answers-\d+(?:-retry)?\.md|gate-\d+(?:-retry)?\.json|reask-\d+\.md|proxy-\d+\.log|redteam(?:-question)?\.md)$/;
 const MAX_FILE_BYTES = 2_000_000;
@@ -46,6 +47,7 @@ export function productOf(name) {
   if (n.startsWith("grok")) return "grok";
   if (/^pi(?:$|[-_\d])/.test(n)) return "pi";
   if (/^(agy|antigravity)/.test(n)) return "agy";
+  if (/^cursor(?:$|[-_\d])/.test(n)) return "cursor";
   return "unknown";
 }
 
@@ -240,9 +242,16 @@ export function deriveState(entries, now = Date.now()) {
       if (m) messages.push(m);
   }
 
+  const ledger = json("ledger.json");
+  const asked = ledger?.questions ?? {};
   const redQuestion = file("redteam-question.md");
   const redAnswer = file("redteam.md");
-  const verdicts = redAnswer ? parseVerdicts(redAnswer.text) : [];
+  const verdicts = parseVerdicts(redAnswer?.text).filter(({ id }) => {
+    const q = asked[id];
+    if (!q) return !ledger;
+    // Keep earlier runs that predate the reversibility flag readable.
+    return q.hardToReverse == null || q.redteam || isRedteamTarget(q);
+  });
   if (redAnswer)
     messages.push({
       id: "redteam",
@@ -265,8 +274,6 @@ export function deriveState(entries, now = Date.now()) {
     (a, b) => (b.role === "user") - (a.role === "user") || a.at - b.at,
   );
 
-  const ledger = json("ledger.json");
-  const asked = ledger?.questions ?? {};
   const questions = Object.entries(asked);
   const pick = (status) =>
     questions

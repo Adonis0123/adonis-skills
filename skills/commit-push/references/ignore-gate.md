@@ -1,22 +1,22 @@
-# Ignore vs Commit Gate
+# Ignore vs Commit
 
-Read this before staging any unstaged or untracked path.
+Classify candidates before staging. Never substitute different files for a named scope.
 
-## Classify every candidate
+- **Templates first.** `.env.example` and `.env*.example` can be included if in scope and free of real credentials. Exclude other untracked `.env` and `.env.*` files without displaying their contents.
+- **Exclude** untracked secrets, dependencies (`node_modules/`, virtual environments), local build/cache output (`.next/`, `dist/`, `coverage/`, `.turbo/`, `*.log`), `.DS_Store` and other local noise. An excluded file alone need not block safe work.
+- **Inspect** source, tests, docs, shared config, `.gitignore`, tracked lockfiles and generated files the repo versions by convention.
+- **Ask** about large binaries, media, IDE folders (`.vscode/`, `.idea/`) or uncertain generated files. Stop for suspected credentials, cookies, private keys, certificates or private data in selected content. For a tracked secret or local-only path, stop, warn and suggest `git rm --cached -- <path>` with a matching ignore rule. Never do it automatically.
 
-- **Ignore by default:** secrets (`.env` and `.env.*`, except example templates matching `.env.example` or `.env*.example`), `node_modules/`, virtual environments, build/cache output (`.next/`, `dist/`, `coverage/`, `.turbo/`, `*.log`), OS noise (`.DS_Store`), and other local-only junk. Do not stage it. When the repository lacks the pattern, append the smallest suitable `.gitignore` entry and re-run `git status --short`.
-- **Commit when in scope:** source, tests, docs, shared configuration, `.gitignore` changes, lockfiles already tracked by the repository, and generated files only when the repository tracks them by convention.
-- **Ask when ambiguous:** large binaries or media, IDE directories such as `.vscode/` and `.idea/`, and generated artifacts whose ownership is unclear.
-- **Stop for already-tracked sensitive or local-only paths:** warn the user and suggest `git rm --cached -- <path>` plus a matching `.gitignore` rule. Never silently untrack or commit a secret.
+If changes are already staged, classify only. Leave the index and `.gitignore` intact. Stop on unsafe files or unresolved questions. Otherwise return to staged review.
 
-Prefer including a necessary `.gitignore` fix in the same focused commit, or in a separate tiny `chore` commit when it is a distinct concern.
+## Empty index
 
-## Report every ignore action
+Select the named files, one clear remaining file, or a related set from this turn with no unrelated candidates. For ambiguous or mixed work, ask which paths to include or split and suggest exact `git add -- <path>` commands. If nothing remains, report and stop.
 
-Never silently skip a candidate. In the same turn, report:
+If a pattern is missing, append the narrowest relevant rule to `.gitignore` only within the authorized change. Preserve example templates and recheck `git status --short -uall`. For a strict file list or unrelated edits to `.gitignore`, suggest the rule instead. Include a related fix in the same commit. Suggest a separate `chore` for independent cleanup.
 
-- path or pattern;
-- why it was excluded;
-- whether it was left unstaged or added to `.gitignore`.
+Inspect `git diff -- <path>...` for tracked edits and check untracked file types and contents safely. Stage only exact reviewed paths with `git add -- <path>...`. For names with pathspec metacharacters use `git --literal-pathspecs` before both subcommands. Even “all” requires reviewing each path. Avoid `git add .` and `git add -A`. Stop on add failure.
 
-Omit the ignore section only when nothing was excluded and `.gitignore` did not change.
+## Report exclusions
+
+Report every exclusion in the same turn, including on early stops. Give the path or pattern, reason, staging state and any `.gitignore` change. Omit this section only if nothing was excluded and `.gitignore` did not change.

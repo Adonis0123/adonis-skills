@@ -1,14 +1,10 @@
 # Host configurations
 
-All hosts use the same stdio command:
-
-```text
-/Applications/KimiCU.app/Contents/MacOS/kimi-cu mcp -s user
-```
-
 ## Cursor CLI
 
-Cursor CLI (`cursor-agent`) reads MCP servers from the user-level `$HOME/.cursor/mcp.json` or a workspace `.cursor/mcp.json`. Prefer the user-level file unless the user names a workspace. Merge the following server into the existing `mcpServers` object; do not replace other entries:
+Use Cursor CLI (`cursor-agent`). If identity is unclear, check `cursor-agent --version`, then `cursor-agent --help` only if needed. If it identifies Grok or another host, use a verified Cursor CLI for this session. Without one, report Cursor runtime `UNVERIFIED`.
+
+Use `$HOME/.cursor/mcp.json` unless the user names a workspace (`.cursor/mcp.json`). Merge the server into `mcpServers`, preserving existing entries such as Figma.
 
 ```json
 {
@@ -26,7 +22,7 @@ cursor-agent mcp list
 cursor-agent mcp list-tools kimi-cu
 ```
 
-Expect `kimi-cu: ready` and the installed version's tool set, including `list_apps` and `get_app_state`. If the server is configured but disabled or awaiting approval, approve only this server within existing authorization, then repeat the checks:
+Expect `kimi-cu: ready` and the installed version's tool set, including `list_apps` and `get_app_state`. Only if disabled or awaiting approval and authorized, enable this server and repeat the checks.
 
 ```bash
 cursor-agent mcp enable kimi-cu
@@ -39,26 +35,47 @@ cursor-agent --print --mode ask \
   'Use only kimi-cu. Call list_apps, then call get_app_state with app=com.apple.finder and mode=ax. Do not modify the UI. Report only whether both tool calls completed and the target bundle id; do not repeat window contents.'
 ```
 
-Treat `mcp list` as connection evidence, `mcp list-tools` as discovery evidence, and the completed two-call smoke as model/runtime evidence. Report `UNVERIFIED` if the model only describes or prints a tool call instead of emitting it.
+Report `mcp list` readiness, `mcp list-tools` discovery and completion of both calls separately. A description or printed call leaves runtime `UNVERIFIED`.
 
 ## Grok
 
+Register with user scope.
+
 ```bash
 grok mcp add --scope user kimi-cu -- /Applications/KimiCU.app/Contents/MacOS/kimi-cu mcp -s user
+```
+
+Check connectivity, then follow the [read-only checks](../SKILL.md#layered-checks).
+
+```bash
 grok mcp doctor kimi-cu
 ```
 
 ## Codex
 
+Register with Codex.
+
 ```bash
 codex mcp add kimi-cu -- /Applications/KimiCU.app/Contents/MacOS/kimi-cu mcp -s user
+```
+
+Inspect registration. Configuration alone cannot prove a live connection. Check the tools in the host and run the [read-only checks](../SKILL.md#layered-checks).
+
+```bash
 codex mcp get kimi-cu
 ```
 
 ## Claude Code
 
+Register with user scope.
+
 ```bash
 claude mcp add --scope user kimi-cu -- /Applications/KimiCU.app/Contents/MacOS/kimi-cu mcp -s user
+```
+
+Inspect status. Pending approval or an unchecked server leaves connectivity unverified. Follow the [read-only checks](../SKILL.md#layered-checks).
+
+```bash
 claude mcp get kimi-cu
 ```
 
@@ -68,12 +85,15 @@ Hermes uses its interactive MCP command because it records per-tool approval cho
 
 ```bash
 hermes mcp add kimi-cu --command /Applications/KimiCU.app/Contents/MacOS/kimi-cu --args mcp -s user
-hermes mcp test kimi-cu
 ```
 
 Review tool approval choices when prompted; grant only the tools needed for the authorized task. Do not automatically approve tools added by a later version or enable global `--yolo` mode.
 
-Hermes exposes the server's tools as `mcp__kimi_cu__<tool>`, for example `mcp__kimi_cu__get_app_state`. Its own `computer_use` tool accepts `som` / `vision` modes; `kimi-cu` does not.
+Test after registration or a failed corrected call, including a timeout. Wait for any fuse cooldown to end before testing. Use `mcp__kimi_cu__<tool>` for the [read-only checks](../SKILL.md#layered-checks).
+
+```bash
+hermes mcp test kimi-cu
+```
 
 ## WorkBuddy desktop
 
@@ -93,7 +113,7 @@ Merge this entry into `$HOME/.workbuddy/mcp.json`, preserving other servers:
 
 Reload WorkBuddy after editing. Do not edit `$HOME/.workbuddy/.mcp.json`; that file is used by WorkBuddy's internal connector proxy.
 
-WorkBuddy desktop and CodeBuddy CLI may have separate MCP configuration lifecycles. For an isolated CLI smoke test, pass the desktop config explicitly:
+WorkBuddy desktop and CodeBuddy CLI may load different configs. This isolated CLI smoke tests the named config only. Desktop acceptance still requires real tool calls in WorkBuddy.
 
 ```bash
 WORKBUDDY_CLI=/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/bin/codebuddy
@@ -121,14 +141,19 @@ agy mcp add kimi-cu -- /Applications/KimiCU.app/Contents/MacOS/kimi-cu mcp -s us
 
 If you inspect or update `~/.gemini/config/mcp_config.json` manually, merge only the `kimi-cu` entry under `mcpServers` and never replace the file wholesale, because overwriting drops other configured MCP servers. Do not symlink this file to another host's config.
 
-Check server status and enable only `kimi-cu` if it is configured but disabled:
+Check server status.
 
 ```bash
 agy mcp list
+```
+
+Only if configured but disabled and authorized, enable `kimi-cu` and check status again.
+
+```bash
 agy mcp enable kimi-cu
 ```
 
-Antigravity lazy-loads MCP tools instead of binding every tool schema up front: read `<appDataDir>/mcp/kimi-cu/<tool>.json` (such as `list_apps.json` and `get_app_state.json`) before invoking `call_mcp_tool(ServerName="kimi-cu", ...)`.
+Read both lazy schemas (`list_apps.json`, `get_app_state.json`) under `<appDataDir>/mcp/kimi-cu/` before dispatch via `call_mcp_tool`.
 
 Run a read-only headless smoke using `command agy` (bypassing shell wrappers) in plan mode with streaming JSON output so every `call_mcp_tool` step transition and output is auditable:
 
@@ -136,4 +161,4 @@ Run a read-only headless smoke using `command agy` (bypassing shell wrappers) in
 command agy -p 'Use only kimi-cu. Call list_apps, then call get_app_state with app=com.apple.finder and mode=ax. Do not modify the UI. Report only whether both tool calls completed and the target bundle id; do not repeat window contents.' --mode plan --output-format stream-json
 ```
 
-Treat `agy mcp list` as registration/connection evidence, schema files under `<appDataDir>/mcp/kimi-cu/` as discovery evidence, and completed `step_update` (`step_type: "tool"`, `state: "DONE"`, `tool_info.error == null`, non-empty `tool_info.output`) events for both `list_apps` and `get_app_state` alongside `result.status == "SUCCESS"` as runtime/model evidence. Report `UNVERIFIED` if only text summary output appears without completed `step_update` tool events.
+Report what `agy mcp list` shows about registration and connection. The schema files establish discovery. For runtime, require `result.status == "SUCCESS"` plus a completed `step_update` for **each** requested tool (`step_type: "tool"`, `state: "DONE"`, `tool_info.error == null`, non-empty `tool_info.output`). A final summary alone or one missing call leaves runtime `UNVERIFIED`. Do not retain raw screen output.

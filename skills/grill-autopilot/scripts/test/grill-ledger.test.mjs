@@ -87,9 +87,14 @@ describe("classify", () => {
 });
 
 describe("checkRound", () => {
-  it("rejects empty replies without changing history or a pending re-ask", () => {
+  it("rejects empty first replies without requested IDs and wrong-round repairs", () => {
     const ledger = fresh();
     checkRound({ answers: block("Q1"), ledger, round: 1 });
+    const saved = structuredClone(ledger);
+    const empty = checkRound({ answers: "", ledger, round: 2 });
+    assert.equal(empty.ok, false);
+    assert.match(empty.error, /### Q<n>/);
+    assert.deepEqual(ledger, saved);
     checkRound({
       answers: block("Q2") + block("Q3", { Reason: null }),
       ledger,
@@ -97,9 +102,9 @@ describe("checkRound", () => {
     });
     const before = structuredClone(ledger);
     for (const answers of ["", "No structured answer."]) {
-      const result = checkRound({ answers, ledger, round: 2, attempt: 2 });
+      const result = checkRound({ answers, ledger, round: 3, attempt: 2 });
       assert.equal(result.ok, false);
-      assert.match(result.error, /### Q<n>/);
+      assert.match(result.error, /--round=2 --attempt=2/);
       assert.equal(result.parsed, 0);
       assert.deepEqual(result.stop, []);
       assert.deepEqual(ledger, before);
@@ -140,6 +145,353 @@ describe("checkRound", () => {
     assert.equal(ledger.rounds[0].newDecisions, 2);
   });
 
+  it("uses the last duplicate once without a spurious reversal or repair", () => {
+    const ledger = fresh();
+    const result = checkRound({
+      answers:
+        block("Q1", { Decision: "First" }) +
+        block("Q2", { Reason: null }) +
+        block("q1", { Decision: "Last" }) +
+        block("Q2"),
+      ledger,
+      round: 1,
+      requestedIds: ["Q1", "Q2"],
+    });
+    assert.equal(result.ok, true, result.error);
+    assert.equal(result.parsed, 4);
+    assert.deepEqual(result.reask, []);
+    assert.deepEqual(
+      result.results.map((r) => r.id),
+      ["Q1", "Q2"],
+    );
+    assert.equal(ledger.questions.Q1.decision, "Last");
+    assert.equal(ledger.questions.Q1.reversals, 0);
+    assert.equal(ledger.rounds[0].newDecisions, 2);
+    assert.equal(
+      checkRound({ answers: block("Q3"), ledger, round: 2 }).ok,
+      true,
+    );
+  });
+
+  it("preserves a safety kind across duplicates and a subsequent repair", () => {
+    for (const Kind of ["side-effect", "fact"]) {
+      const ledger = fresh();
+      const risky = block("Q1", { Kind, Reversibility: "costly" });
+      const first = checkRound({
+        answers: risky + block("q1", { Reason: null }),
+        ledger,
+        round: 1,
+      });
+      assert.deepEqual(
+        first.reask.map((r) => r.id),
+        ["Q1"],
+      );
+      const retry = checkRound({
+        answers: block("Q1") + block("q1", { Decision: "Last" }),
+        ledger,
+        round: 1,
+        attempt: 2,
+      });
+      assert.equal(retry.ok, true, retry.error);
+      assert.deepEqual(retry.totals.Escalation, ["Q1"]);
+      assert.equal(ledger.questions.Q1.kind, Kind);
+      assert.equal(ledger.questions.Q1.hardToReverse, true);
+      assert.equal(ledger.questions.Q1.decision, "Last");
+      assert.equal(ledger.rounds[0].newDecisions, 1);
+    }
+  });
+
+  it("counts wholly missing first answers toward the stall limit without inventing decisions", () => {
+    const ledger = fresh();
+    for (const [i, answers] of ["No answer yet.", block("Q99")].entries()) {
+      const gate = checkRound({
+        answers,
+        ledger,
+        round: i + 1,
+        requestedIds: ["Q1"],
+      });
+      assert.equal(gate.ok, true, gate.error);
+      assert.deepEqual(gate.missing, ["Q1"]);
+      assert.deepEqual(gate.reask, []);
+      assert.deepEqual(ledger.questions, {});
+      assert.equal(ledger.rounds[i].newDecisions, 0);
+      assert.equal(gate.stop.length, i);
+    }
+  });
+
+  it("carries missing questions through a separate same-round repair", () => {
+    const ledger = fresh();
+    const first = checkRound({
+      answers: block("Q1") + block("Q2", { Kind: "fact", Reason: null }),
+      ledger,
+      round: 1,
+      requestedIds: ["Q1", "Q2", "Q3"],
+    });
+    assert.deepEqual(first.missing, ["Q3"]);
+    assert.deepEqual(
+      first.reask.map((r) => r.id),
+      ["Q2"],
+    );
+    const retry = checkRound({
+      answers: block("Q2") + block("Q3"),
+      ledger,
+      round: 1,
+      attempt: 2,
+    });
+    assert.equal(retry.ok, true);
+    assert.deepEqual(retry.missing, ["Q3"]);
+    assert.deepEqual(retry.totals.Escalation, ["Q2"]);
+    assert.deepEqual(retry.totals.Decided, ["Q1"]);
+    assert.equal(ledger.questions.Q3, undefined);
+    assert.equal(ledger.pending, undefined);
+  });
+
+  it("ignores an accepted answer repeated alongside a repair, including on old ledgers", () => {
+    for (const legacy of [false, true]) {
+      const ledger = fresh();
+      checkRound({
+        answers:
+          block("Q1", { Kind: "side-effect" }) + block("Q2", { Reason: null }),
+        ledger,
+        round: 1,
+      });
+      const accepted = structuredClone(ledger.questions.Q1);
+      if (legacy) ledger.pending = { round: 1, newDecisions: 1 };
+      const retry = checkRound({
+        answers: block("q1", { Decision: "Replace it" }) + block("Q2"),
+        ledger,
+        round: 1,
+        attempt: 2,
+      });
+      assert.equal(retry.ok, true, retry.error);
+      assert.deepEqual(
+        retry.results.map((r) => r.id),
+        ["Q2"],
+      );
+      assert.deepEqual(ledger.questions.Q1, accepted);
+      assert.deepEqual(retry.totals.Escalation, ["Q1"]);
+      assert.deepEqual(retry.totals.Decided, ["Q2"]);
+      assert.equal(ledger.pending, undefined);
+      assert.equal(ledger.rounds.length, 1);
+      assert.equal(ledger.rounds[0].newDecisions, 2);
+    }
+  });
+
+  it("protects accepted legacy answers even if the host repeats the full ID list", () => {
+    const ledger = fresh();
+    checkRound({
+      answers: block("Q1", { Kind: "fact" }) + block("Q2", { Reason: null }),
+      ledger,
+      round: 1,
+    });
+    ledger.pending = { round: 1, newDecisions: 1 };
+    const retry = (answers, requestedIds) =>
+      checkRound({ answers, ledger, round: 1, attempt: 2, requestedIds });
+    const before = structuredClone(ledger);
+    const wrongRound = checkRound({
+      answers: "",
+      ledger,
+      round: 2,
+      requestedIds: ["Q2"],
+    });
+    assert.equal(wrongRound.ok, false);
+    assert.match(wrongRound.error, /--round=1 --attempt=2/);
+    assert.deepEqual(ledger, before);
+    const echoed = checkRound({
+      answers: block("Q1"),
+      ledger: structuredClone(before),
+      round: 1,
+      attempt: 2,
+      requestedIds: ["Q1", "Q2"],
+    });
+    assert.equal(echoed.ok, true, echoed.error);
+    assert.deepEqual(echoed.missing, ["Q2"]);
+    assert.deepEqual(echoed.totals.Escalation, ["Q1"]);
+    const repaired = retry(block("Q1") + block("Q2"), ["Q1", "Q2"]);
+    assert.equal(repaired.ok, true, repaired.error);
+    assert.deepEqual(ledger.questions.Q1, before.questions.Q1);
+    assert.deepEqual(repaired.totals.Decided, ["Q2"]);
+    assert.equal(ledger.rounds[0].newDecisions, 2);
+  });
+
+  it("requires a repair in the right round and accepts pending IDs in any order", () => {
+    const ledger = fresh();
+    checkRound({
+      answers:
+        block("Q1", { Kind: "side-effect" }) +
+        block("Q2", { Reason: null }) +
+        block("Q3", { Reason: null }),
+      ledger,
+      round: 1,
+    });
+    const before = structuredClone(ledger);
+    const retry = (answers) =>
+      checkRound({ answers, ledger, round: 1, attempt: 2 });
+    for (const round of [1, 2]) {
+      assert.equal(
+        checkRound({ answers: block("Q4"), ledger, round }).ok,
+        false,
+      );
+      assert.deepEqual(ledger, before);
+    }
+    assert.equal(retry(block("Q3") + block("Q2")).ok, true);
+    assert.equal(ledger.questions.Q1.status, "Escalation");
+    assert.equal(ledger.rounds[0].newDecisions, 3);
+  });
+
+  it("closes a partial repair and carries omissions from both attempts forward", () => {
+    const ledger = fresh();
+    checkRound({
+      answers:
+        block("Q1", { Kind: "side-effect" }) +
+        block("Q2", { Reason: null }) +
+        block("Q3", { Reason: null }) +
+        block("Q4", { Kind: "fact", Reason: null }),
+      ledger,
+      round: 1,
+      requestedIds: ["Q1", "Q2", "Q3", "Q4", "Q5"],
+    });
+    const accepted = structuredClone(ledger.questions.Q1);
+    const retry = checkRound({
+      answers: block("Q1") + block("Q2") + block("Q5") + block("Q99"),
+      ledger,
+      round: 1,
+      attempt: 2,
+    });
+    assert.equal(retry.ok, true, retry.error);
+    assert.deepEqual(retry.reask, []);
+    assert.deepEqual(retry.missing.toSorted(), ["Q3", "Q5"]);
+    assert.deepEqual(retry.totals.Decided, ["Q2"]);
+    assert.deepEqual(retry.totals.Escalation, ["Q1", "Q4"]);
+    assert.deepEqual(ledger.questions.Q1, accepted);
+    assert.equal(ledger.questions.Q4.kind, "fact");
+    assert.match(ledger.questions.Q4.why, /^UNVERIFIED/);
+    assert.equal(ledger.questions.Q4.decision, undefined);
+    assert.equal(ledger.pending, undefined);
+    assert.equal(ledger.rounds[0].newDecisions, 2);
+    const next = checkRound({
+      answers: block("Q3") + block("Q5"),
+      ledger,
+      round: 2,
+      requestedIds: retry.missing,
+    });
+    assert.equal(next.ok, true, next.error);
+    assert.deepEqual(next.totals.Decided, ["Q2", "Q3", "Q5"]);
+    assert.equal(ledger.questions.Q99, undefined);
+  });
+
+  it("closes an empty repair on older ledgers even without saved IDs", () => {
+    for (const requestedIds of [undefined, ["Q1", "Q2"]]) {
+      const ledger = fresh();
+      checkRound({
+        answers: block("Q1") + block("Q2", { Reason: null }),
+        ledger,
+        round: 1,
+      });
+      ledger.pending = { round: 1, newDecisions: 1 };
+      const retry = checkRound({
+        answers: "",
+        ledger,
+        round: 1,
+        attempt: 2,
+        requestedIds,
+      });
+      assert.equal(retry.ok, true, retry.error);
+      assert.deepEqual(retry.missing, requestedIds && ["Q2"]);
+      assert.deepEqual(retry.totals.Decided, ["Q1"]);
+      assert.equal(ledger.pending, undefined);
+      assert.equal(ledger.rounds[0].newDecisions, 1);
+    }
+  });
+
+  it("keeps risks recognized on the first try when a broken retry drops them", () => {
+    for (const risk of [
+      { Kind: "side-effect" },
+      { Kind: "fact" },
+      { Decision: "OPEN" },
+      { Reversibility: "costly", Confidence: "low" },
+    ]) {
+      const ledger = fresh();
+      checkRound({
+        answers: block("Q1", { ...risk, Reason: null }),
+        ledger,
+        round: 1,
+      });
+      checkRound({ answers: "### Q1", ledger, round: 1, attempt: 2 });
+      assert.equal(ledger.questions.Q1.status, "Escalation");
+      assert.match(ledger.questions.Q1.why, /^UNVERIFIED/);
+    }
+  });
+
+  it("cannot settle side effects or private facts by relabeling a format repair", () => {
+    for (const Kind of ["side-effect", "fact"]) {
+      const ledger = fresh();
+      checkRound({
+        answers: block("Q1", {
+          Kind,
+          Decision: "Send to Team",
+          Reversibility: "costly",
+          Reason: null,
+        }),
+        ledger,
+        round: 1,
+      });
+      const gate = checkRound({
+        answers: block("Q1", { Kind: "scope", Decision: "Send to Team" }),
+        ledger,
+        round: 1,
+        attempt: 2,
+      });
+      assert.deepEqual(gate.totals.Escalation, ["Q1"]);
+      assert.match(ledger.questions.Q1.why, /side effect|fact only the user/);
+      assert.equal(ledger.questions.Q1.kind, Kind);
+      assert.equal(ledger.questions.Q1.reversibility, "costly");
+      assert.equal(ledger.questions.Q1.hardToReverse, true);
+    }
+  });
+
+  it("keeps a prior choice without counting an empty repair as a reversal", () => {
+    for (const Kind of ["solution", "side-effect"]) {
+      const ledger = fresh();
+      checkRound({
+        answers: block("Q1", { Kind, Reversibility: "costly" }),
+        ledger,
+        round: 1,
+      });
+      for (const attempt of [1, 2])
+        checkRound({ answers: "### Q1", ledger, round: 2, attempt });
+      const q = ledger.questions.Q1;
+      assert.equal(q.decision, "Use library X");
+      assert.equal(q.reversals, 0);
+      assert.equal(q.hardToReverse, true);
+      assert.match(q.why, /^UNVERIFIED/);
+      assert.equal(q.status, Kind === "solution" ? "Assumption" : "Escalation");
+      assert.equal(ledger.rounds[1].newDecisions, 0);
+    }
+  });
+
+  it("keeps new risk labels alongside the prior choice if a repair omits Decision", () => {
+    const ledger = fresh();
+    checkRound({ answers: block("Q1"), ledger, round: 1 });
+    checkRound({ answers: "### Q1", ledger, round: 2 });
+    checkRound({
+      answers: block("Q1", {
+        Decision: null,
+        Kind: "side-effect",
+        Reversibility: "costly",
+      }),
+      ledger,
+      round: 2,
+      attempt: 2,
+    });
+    const q = ledger.questions.Q1;
+    assert.equal(q.status, "Escalation");
+    assert.equal(q.decision, "Use library X");
+    assert.equal(q.kind, "side-effect");
+    assert.equal(q.reversibility, "costly");
+    assert.equal(q.hardToReverse, true);
+  });
+
   it("escalates a question whose answer changed twice", () => {
     const ledger = fresh();
     checkRound({ answers: block("Q1", { Decision: "A" }), ledger, round: 1 });
@@ -171,6 +523,42 @@ describe("checkRound", () => {
 });
 
 describe("cli", () => {
+  it("records requested answers only and leaves omitted IDs for the next round", (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "grill-ledger-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const answers = path.join(dir, "answers.md");
+    const file = path.join(dir, "ledger.json");
+    const run = (round, text, ...args) => {
+      fs.writeFileSync(answers, text);
+      return JSON.parse(
+        execFileSync(
+          process.execPath,
+          [
+            SCRIPT,
+            "check",
+            `--answers=${answers}`,
+            `--ledger=${file}`,
+            `--round=${round}`,
+            ...args,
+          ],
+          { encoding: "utf8" },
+        ),
+      );
+    };
+    const first = run(1, block("Q1") + block("Q99"), "--ids=Q1,Q2");
+    assert.deepEqual(first.totals.Decided, ["Q1"]);
+    assert.deepEqual(first.missing, ["Q2"]);
+    assert.deepEqual(first.reask, []);
+    const second = run(2, block("Q2"));
+    assert.deepEqual(second.totals.Decided, ["Q1", "Q2"]);
+    const ledger = JSON.parse(fs.readFileSync(file, "utf8"));
+    assert.deepEqual(
+      ledger.rounds.map((r) => r.newDecisions),
+      [1, 1],
+    );
+    assert.equal(ledger.questions.Q2.round, 2);
+  });
+
   it("does not create a ledger and exits 1 with a fix when no blocks are found", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "grill-ledger-"));
     const answers = path.join(dir, "a.md");
@@ -197,7 +585,7 @@ describe("cli", () => {
   });
 });
 
-it("cli preserves an existing ledger byte-for-byte on an empty reply", (t) => {
+it("cli preserves the ledger on a wrong round, then closes an unparseable repair", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "grill-ledger-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const answers = path.join(dir, "a.md");
@@ -211,24 +599,37 @@ it("cli preserves an existing ledger byte-for-byte on an empty reply", (t) => {
   });
   const before = JSON.stringify(ledger);
   fs.writeFileSync(file, before);
-  fs.writeFileSync(answers, "No answer blocks.");
-  assert.throws(
-    () =>
-      execFileSync("node", [
-        SCRIPT,
-        "check",
-        `--answers=${answers}`,
-        `--ledger=${file}`,
-        "--round=2",
-        "--attempt=2",
-      ]),
-    (err) => {
-      assert.equal(err.status, 1);
-      assert.match(JSON.parse(err.stdout.toString()).error, /### Q<n>/);
-      return true;
-    },
-  );
+  const run = (...args) =>
+    spawnSync(
+      process.execPath,
+      [SCRIPT, "check", `--answers=${answers}`, `--ledger=${file}`, ...args],
+      { encoding: "utf8" },
+    );
+  fs.writeFileSync(answers, block("Q3"));
+  const wrong = run("--round=3", "--attempt=2");
+  assert.equal(wrong.status, 1, wrong.stdout);
+  assert.match(JSON.parse(wrong.stdout).error, /--round=2 --attempt=2/);
   assert.equal(fs.readFileSync(file, "utf8"), before);
+
+  fs.writeFileSync(answers, "No answer blocks.");
+  const repair = run("--round=2", "--attempt=2");
+  assert.equal(repair.status, 0, repair.stdout);
+  const gate = JSON.parse(repair.stdout);
+  assert.equal(gate.ok, true);
+  assert.equal(gate.parsed, 0);
+  assert.deepEqual(gate.reask, []);
+  assert.deepEqual(gate.missing, ["Q3"]);
+  assert.deepEqual(gate.totals.Decided, ["Q1", "Q2"]);
+  const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(saved.pending, undefined);
+  assert.deepEqual(
+    saved.rounds.map((r) => r.newDecisions),
+    [1, 1],
+  );
+  fs.writeFileSync(answers, block("Q3"));
+  const next = run("--round=3", "--ids=Q3");
+  assert.equal(next.status, 0, next.stdout);
+  assert.deepEqual(JSON.parse(next.stdout).totals.Decided, ["Q1", "Q2", "Q3"]);
 });
 
 it("cli writes the same result to --out for the watch page", (t) => {
@@ -342,6 +743,40 @@ describe("red-team", () => {
     return { ledger, result };
   };
 
+  it("reports every requested ID as unreviewed when no verdict parses", () => {
+    const ledger = fresh();
+    checkRound({ answers: costly("Q1") + block("Q2"), ledger, round: 1 });
+    const before = structuredClone(ledger);
+    const result = recordRedteam({ verdicts: "No verdict.", ledger });
+    assert.equal(result.ok, true);
+    assert.equal(result.error, undefined);
+    assert.deepEqual(result.unreviewed, ["Q1"]);
+    assert.deepEqual(result.reopen, []);
+    assert.deepEqual(ledger, before);
+  });
+
+  it("keeps the first verdict, ignores out-of-scope IDs and leaves missing decisions unreviewed", () => {
+    const ledger = fresh();
+    checkRound({
+      answers: costly("Q1") + costly("Q2") + block("Q3"),
+      ledger,
+      round: 1,
+    });
+    const result = recordRedteam({
+      verdicts:
+        "Q1: hold\nQ1: overturn: duplicate\nQ3: overturn: unrelated\nQ9: hold",
+      ledger,
+    });
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.reopen, []);
+    assert.deepEqual(result.unknown, ["Q3", "Q9"]);
+    assert.deepEqual(result.unreviewed, ["Q2"]);
+    assert.equal(ledger.questions.Q1.redteam.verdict, "hold");
+    assert.equal(ledger.questions.Q2.redteam, undefined);
+    assert.equal(ledger.questions.Q3.redteam, undefined);
+    assert.deepEqual(result.totals.Decided, ["Q1", "Q2", "Q3"]);
+  });
+
   it("cli records verdicts, changes no status, lists what to reopen and is idempotent", (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "grill-ledger-"));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -383,7 +818,37 @@ describe("red-team", () => {
     assert.equal(fs.readFileSync(file, "utf8"), saved);
   });
 
-  it("cli refuses unreadable input and a reply without verdicts as JSON, leaving the ledger alone", (t) => {
+  it("cli closes normally with zero verdicts without rewriting the ledger", (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "grill-ledger-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const file = path.join(dir, "ledger.json");
+    const verdicts = path.join(dir, "redteam.md");
+    const ledger = fresh();
+    const first = checkRound({
+      answers: costly("Q1") + costly("Q2") + block("Q3"),
+      ledger,
+      round: 1,
+    });
+    const before = JSON.stringify(ledger);
+    fs.writeFileSync(file, before);
+    fs.writeFileSync(verdicts, "Both decisions look fine to me.");
+    const run = spawnSync(
+      process.execPath,
+      [SCRIPT, "redteam", `--verdicts=${verdicts}`, `--ledger=${file}`],
+      { encoding: "utf8" },
+    );
+    assert.equal(run.status, 0, run.stdout);
+    const out = JSON.parse(run.stdout);
+    assert.equal(out.ok, true);
+    assert.equal(out.error, undefined);
+    assert.deepEqual(out.verdicts, []);
+    assert.deepEqual(out.unreviewed, ["Q1", "Q2"]);
+    assert.deepEqual(out.reopen, []);
+    assert.deepEqual(out.totals, first.totals);
+    assert.equal(fs.readFileSync(file, "utf8"), before);
+  });
+
+  it("cli refuses unreadable input and usage errors as JSON, leaving the ledger alone", (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "grill-ledger-"));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const file = path.join(dir, "ledger.json");
@@ -394,7 +859,6 @@ describe("red-team", () => {
     for (const [args, status] of [
       [[`--verdicts=${path.join(dir, "missing.md")}`, `--ledger=${file}`], 1],
       [[`--verdicts=${verdicts}`, `--ledger=${path.join(dir, "no.json")}`], 1],
-      [[`--verdicts=${verdicts}`, `--ledger=${file}`], 1],
       [[`--ledger=${file}`], 2],
     ]) {
       const run = spawnSync(process.execPath, [SCRIPT, "redteam", ...args], {
@@ -468,6 +932,37 @@ describe("red-team", () => {
     assert.equal(ledger.questions.Q2.status, "Decided");
   });
 
+  it("does not claim an amendment when the re-answer still has no decision", () => {
+    const { ledger } = overturned();
+    const answers = "### Q1";
+    checkRound({ answers, ledger, round: 2 });
+    checkRound({ answers, ledger, round: 2, attempt: 2 });
+    const q = ledger.questions.Q1;
+    assert.equal(q.amended, undefined);
+    assert.equal(q.decision, "Use library X");
+    assert.equal(q.hardToReverse, true);
+    assert.equal(q.status, "Escalation");
+    assert.match(q.why, /^UNVERIFIED/);
+  });
+
+  it("keeps incomplete repairs UNVERIFIED when a disagreement or reversal escalates", () => {
+    for (const id of ["Q1", "Q2"]) {
+      const { ledger } = overturned();
+      if (id === "Q2")
+        checkRound({
+          answers: costly(id, { Decision: "B" }),
+          ledger,
+          round: 2,
+        });
+      const answers = costly(id, { Reason: null });
+      const round = ledger.rounds.length + 1;
+      for (const attempt of [1, 2])
+        checkRound({ answers, ledger, round, attempt });
+      assert.equal(ledger.questions[id].status, "Escalation");
+      assert.match(ledger.questions[id].why, /^UNVERIFIED/);
+    }
+  });
+
   it("keeps redteam and amended on untouched and re-answered questions", () => {
     const { ledger } = overturned();
     checkRound({
@@ -490,6 +985,45 @@ describe("red-team", () => {
     assert.equal(ledger.questions.Q1.status, "Decided");
     assert.deepEqual(ledger.questions.Q1.amended, amended);
     assert.deepEqual(ledger.questions.Q1.redteam, redteam);
+  });
+
+  it("holds an unanswered overturn when the last round closes, including after a repair", () => {
+    for (const repair of [false, true]) {
+      const ledger = fresh();
+      for (let i = 1; i <= 7; i++)
+        checkRound({ answers: costly(`Q${i}`), ledger, round: i });
+      const red = recordRedteam({
+        verdicts:
+          "Q1: overturn: costly" + (repair ? "\nQ2: overturn: complex" : ""),
+        ledger,
+      });
+      let gate = checkRound({
+        answers: repair ? "### Q2" : "No answer",
+        ledger,
+        round: red.nextRound,
+        requestedIds: red.reopen.map((r) => r.id),
+      });
+      if (repair) {
+        assert.deepEqual(
+          gate.reask.map((r) => r.id),
+          ["Q2"],
+        );
+        gate = checkRound({
+          answers: costly("Q2", { Decision: "Change Q2" }),
+          ledger,
+          round: red.nextRound,
+          attempt: 2,
+        });
+        assert.equal(ledger.questions.Q2.amended.from, "Use library X");
+      }
+      assert.deepEqual(gate.missing, ["Q1"]);
+      assert.deepEqual(gate.stop, ["reached 8 rounds"]);
+      assert.deepEqual(gate.totals.Escalation, ["Q1"]);
+      assert.equal(ledger.questions.Q1.decision, "Use library X");
+      assert.equal(ledger.questions.Q1.redteam.resolved, true);
+      assert.equal(ledger.questions.Q1.amended, undefined);
+      assert.match(ledger.questions.Q1.why, /UNVERIFIED/);
+    }
   });
 
   it("escalates an overturn itself only when no round is left", () => {

@@ -1,4 +1,4 @@
 interface:
   display_name: "Goal Gate"
-  short_description: "Gate autonomy and draft durable cross-agent goals"
-  default_prompt: "Use $goal-gate to decide whether this task needs a durable Goal, distinguish exact-same or compatible-contained continuation from conflict, and apply the correct Antigravity, Cursor CLI, Grok, Codex, or Claude lifecycle without inventing unsupported goal activation."
+  short_description: "Decide when to use a Goal and how to verify it"
+  default_prompt: "Use $goal-gate to assess this task, check whether it fits an existing Goal, and choose a supported next step on this host."

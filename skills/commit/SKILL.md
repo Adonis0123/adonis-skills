@@ -7,87 +7,55 @@ metadata:
 
 # Commit
 
-这个 skill 的产出是一次范围正确的本地提交（或一条只读生成的消息）。三件事决定成败：选对变更集、消息符合 emoji + Conventional Commits、报告与 Git 实际结果一致。不 push。
+**When to use** — “commit 一下”、“commit 这次修复”、“只提交”和“全部提交”要求本地提交。“写提交信息”或“生成、推荐或改写 commit message”只写消息。要求推送时不用此技能。
 
-## 1. 先分流模式
+- **message-only** 只生成、推荐或改写 commit message。材料足够就直接写。否则只读指定范围并说明排除的暂存项。默认看暂存区，其次取唯一明确的变更。范围不清只问范围。写完即止，不运行 `git add`、`git commit`，不改工作树、暂存区或 `.gitignore`。
+- **execute-commit** 仅限明确要求本地提交，包括单独的 `/commit` 或 `$commit`。只要求解释或禁止写入时，判断范围后就停。不 push。
+- 上次提交结果不明，先按[异常处理](references/hooks.md)核实再决定是否重试。
 
-- **message-only**：用户只要生成、推荐或改写 commit message。只读 `git status`、`git diff --cached`、`git diff` 和必要文件；不 `git add`、不 `git commit`、不改 `.gitignore` 或其他工作树/index。默认分析 staged changes；用户点名另一组 unstaged/untracked 变更时只分析该范围，并说明 staged 内容被排除。范围不唯一时只说明需要选哪组。
-- **execute-commit**：用户明确要求提交。才进入下面的 stage、Ignore vs Commit 和 commit 流程。
+## 选范围
 
-## 2. 确定提交范围（execute-commit）
-
-第一次探测合并成一次调用：
+提交前在仓库根目录查一次状态。只写消息时按需查。
 
 ```bash
-git status --short --branch && git diff --cached --stat
+git --no-optional-locks status --porcelain=v2 --branch -unormal
 ```
 
-按顺序判断：
+记下 `# branch.oid` 作为原 HEAD。`1` 或 `2` 后的 XY 分别表示暂存和未暂存，`.` 表示无变化，`?` 是未跟踪。遇 `u` 冲突先停。无变更就说明。
 
-| 状态                                        | 做法                                                                                                                                                                               |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 有 staged，用户没点名别的范围               | 只提交 staged。unstaged 不自动加入，报告里提醒仍未提交的文件。                                                                                                                     |
-| 有 staged，但用户授权的是另一组路径         | 停下报告范围错位。不提交已有 staged，不 stage 新范围，不替用户 unstage；请用户选择或拆分 index。                                                                                   |
-| 无 staged，只有一个 unstaged/untracked 文件 | 看该文件 diff 或内容，无敏感风险就 `git add -- <path>` 后继续，不要求用户再跑一次。                                                                                                |
-| 无 staged，多个文件                         | 用户点名的范围，或本会话刚完成、目的单一且能从 diff 核对的变更集，就是提交范围，不需要用户再说“全部提交”。无法归属的既有修改先排除；范围仍不唯一才询问，不凭同目录推断同属本任务。 |
-| 什么都没有                                  | 告诉用户没有可提交内容。                                                                                                                                                           |
+- **有暂存**就只提交暂存内容，不补同文件的未暂存部分。与指定提交范围不符时，保持原样，说明差异并请用户选择或拆分。
+- **无暂存**取指定范围，否则取唯一安全文件或本轮能从 diff 核实的同一任务。排除无关旧改动，不按目录猜。不要求用户先暂存或再说“全部提交”。
 
-用户要求拆成多个提交时，每个提交各自用明确路径 stage，逐个完成下面的流程。
+## 核对改动
 
-### stage 边界
+先看路径。仅在执行提交且遇未跟踪项、疑似密钥或隐私、依赖、产物、缓存或本机杂项时读 [Ignore vs Commit](references/ignore-vs-commit.md)。不回显敏感值。
 
-- 只用 `git add -- <path...>`。把 `git status` 的全部条目批量喂给 `git add`（如 `--pathspec-from-file`）等同 `git add -A`，同样跳过了逐项分类；除非用户明确要求提交全部变更，否则不用。
-- 路径名或 diff 像 `.env`、credential、token、cookie、private key、secret、证书或私密数据时，停下请用户确认。
-- 变更混有多个无关目的时，停下询问是否拆分。
-- **Ignore vs Commit**：候选里有 `??` untracked、依赖/构建/缓存/OS 噪音或疑似密钥时，先读 `references/ignore-vs-commit.md` 再分类；该忽略的补 `.gitignore` 且不 stage，已跟踪的密钥停下上报。候选全是已跟踪的源码/文档改动时不用读它。
-- 忽略不能静默：凡跳过 stage、改了 `.gitignore`、或因 ignore 规则没纳入的路径，当轮告诉用户路径/pattern、原因、做了什么。
+暂存看 `git diff --cached`，未暂存看 `git diff -- <path>`，新文件只读必要内容。候选内容疑似泄密即停。范围不清、混有无关任务或整文件暂存会越界时，先问如何拆分。已要求拆分则按明确路径逐组提交和核对。
 
-## 3. 写提交信息
+需暂存时用 `git add -- <path...> && git diff --cached`。逐个列出核过的文件，特殊路径用引号及 `git --literal-pathspecs`。即使“全部提交”也禁用 `git add .`、`-A` 和从完整 status 构造的 `--pathspec-from-file`。核对完整暂存 diff，范围不符即停。
 
-用 `git diff --cached` 看已确定范围的内容，再写消息：
+## 写消息
 
-1. 用户给了消息就原样使用。
-2. 仓库有自己的提交约定（`commitlint` 配置、`CONTRIBUTING`、`AGENTS.md`/`CLAUDE.md` 中的规定）时服从仓库。
-3. 否则用 `emoji type(scope): subject`。emoji 只能取下表对应项，并由你写进消息；不要依赖 hook 自动补 emoji，没有这类 hook 的仓库会留下格式不一的历史。
+用户指定的最终消息原样用。否则遵守仓库约定（`commitlint`、`CONTRIBUTING`、`AGENTS.md`、`CLAUDE.md`）。两者都没有时，只按以下配对手写 `emoji type(scope): subject`，不等 hook 补 emoji。
 
-| type     | emoji | 用于                       |
-| -------- | ----- | -------------------------- |
-| feat     | ✨    | 新功能                     |
-| fix      | 🐛    | Bug 修复                   |
-| docs     | 📝    | 仅文档                     |
-| style    | 🎨    | 不改语义的格式调整         |
-| refactor | ♻️    | 非新功能、非修复的代码调整 |
-| perf     | ⚡️    | 性能                       |
-| test     | ✅    | 测试                       |
-| build    | 🏗️    | 构建系统或依赖             |
-| ci       | 👷    | CI 配置和脚本              |
-| chore    | 🔧    | 其他杂项（配置、同步等）   |
+- ✨ feat 新功能，🐛 fix 修复，📝 docs 仅文档，🎨 style 仅格式，♻️ refactor 重构
+- ⚡️ perf 性能，✅ test 测试，🏗️ build 构建或依赖，👷 ci 持续集成，🔧 chore 配置等杂项
 
-- header ≤ 250 字符；scope 可选，取模块、功能或目录名；subject 用祈使句、首字母小写、不加句号。
-- body 可选，写“为什么”，每行 ≤ 300 字符。例：`🐛 fix(payment): handle zero-amount refunds`。
+header ≤ 250 字符。scope 可省，取模块、功能或目录名。subject 用小写开头的祈使句，末尾无句号。可选 body 说明原因，每行 ≤ 300 字符。
 
-## 4. 提交与核对
+## 提交并核对
 
-- 提交前完成仓库要求的、与改动相关的验证。纯文档通常只查格式、链接或生成索引；代码或配置有影响时才加 lint、类型检查和测试。本会话对同一内容已通过的结果可以复用；内容变了或仓库要求重跑就重跑。
-- 用 HEREDOC 提交，保留 hooks：
+按仓库要求做相关检查。纯文档按需查格式、链接或索引，代码和配置按影响跑 lint、类型检查或测试。同轮同内容已通过就复用，仓库要求时重跑。内容变动须复核范围并重跑相关检查。失败先停。
+
+保留 hooks，除非用户明确要求，否则不用 `--no-verify` 或 `HUSKY=0`。替换示例消息，用带引号的 HEREDOC 一次提交并核对。结束标记不能与消息行相同。
 
 ```bash
 git commit -m "$(cat <<'EOF'
-✨ feat(auth): add user login feature
+📝 docs(design): add review link
 EOF
-)"
+)" && git status --short --branch -unormal && git log -1 --format='%h %s' --name-status
 ```
 
-- 不用 `--no-verify` 或 `HUSKY=0`，除非用户明确要求。
-- hook 失败时提交没有生成：修根因，重新 stage，再建一个新提交（不是 `--amend`）；没成功就不报告成功。
-- 修复边界：修复是机械的才直接做——hook 输出已写明改法，或是格式化/lint autofix，且改动不改变代码行为和文字含义（如删一个 hook 点名的标记）。直接修了也要在报告里写明改了哪一行、为什么。修复需要判断（改逻辑、改文案、删用户的实质内容、动提交范围外的文件）时，先报告 hook 输出和拟定改法，等用户确认；这时提交仍未生成，照实说。
-- hook 可能改写文件（如 lint-staged 格式化）。如果改写了已提交路径，重跑受影响的聚焦验证。
-- 提交后一次核对，报告以这次输出为准（hook 可能改写了 subject）：
+按 hash 前缀核实 HEAD 前移且路径相符才报成功。命令失败、结果不符或 hook 改写文件时读异常处理。
 
-```bash
-git status --short --branch && git log -1 --format='%h %s'
-```
-
-## 5. 报告
-
-给出：提交 hash 和实际 subject、跑过的检查、仍未提交的文件，以及本次 Ignore vs Commit 处理过的路径（忽略了什么、为什么、是否改了 `.gitignore`）。
+报告实际 hash、subject、提交路径、检查结果及剩余文件（或工作树干净）。忽略或跳过的路径按原因分组，当轮说明路径或规则、原因、处理动作及 `.gitignore` 是否修改和提交。停下时也要说明。

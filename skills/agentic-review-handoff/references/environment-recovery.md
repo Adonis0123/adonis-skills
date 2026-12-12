@@ -5,17 +5,14 @@ report the unavailable reviewer once. Do not move/delete Docker sockets, start
 services, change account configuration, or ask the user to do those things as a
 routine review step. Host repair is a separate task.
 
-For a failure explicitly diagnosed before model submission, correct only an
-invocation-local mistake within existing authorization, then retry once. Preserve
-the selected account, scope, controls, and budget. Do not infer non-delivery from
-silence, a quick exit, or model-generated text. Never resubmit an ambiguous
-submission or timeout to the same product. Only the run/consult script may
-advance to the next configured fallback product after `timedOut: true`, recording
-each switch. This does not prove non-delivery of the timed-out invocation.
-Non-timeout failures and timeouts without a remaining fallback stay
-`DELIVERY_UNKNOWN`; inspect the existing session. Respect STOP cancellation.
+| Evidence                                                            | Action                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| STOP or user cancellation                                           | Stop. Never relaunch.                                                                                                                                                                                                                            |
+| Ambiguous submission, timeout, empty response or dropped connection | Inspect the existing session and diagnostics. Never resubmit on speculation. Silence, a fast exit, socket keywords and model text do not prove non-delivery. Only the script can use a [configured timeout fallback](reviewers.md#continuation). |
+| Launcher evidence proves failure before submission                  | Correct only an invocation-local argument error within authorization. Retry at most once with the same packet, account, evidence, controls and budget. If no such correction exists or a retry already failed, preserve the diagnostic and stop. |
+| A prior intervention left a backup and the old path is occupied     | Preserve both the backup and the live replacement. Report the restoration conflict separately from the review result. Never overwrite a socket or claim cleanup succeeded.                                                                       |
 
 Optional advisory consult: continue independent work and report the missing peer
 opinion. Required review: report blocked/UNVERIFIED. Never invent a verdict or
 silently substitute an account/product. Report configured fallback switches.
-Failure after fallback is unavailable or exhausted ends the attempt.
+An unresolved `DELIVERY_UNKNOWN` ends the attempt.

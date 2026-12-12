@@ -1,6 +1,6 @@
 {
   "skill_name": "agentic-review-handoff",
-  "description": "Auto/classic/direct Grok routing, no-confirm completion, truthful Intake/Handoff origin, protocol lifecycle, and trigger regressions. Historical trigger measurements are not evidence for v3.8.0.",
+  "description": "Routing and lifecycle checks for Git review, feedback validation, peer consultation and session recovery. Historical trigger results do not measure this version.",
   "trigger_evals": [
     {
       "id": "pos-auto-loop-zh",
@@ -118,14 +118,14 @@
       "id": 1,
       "name": "scenario-A-auto-loop-start",
       "prompt": "在 git 仓库 ${MOCK_REPO}（分支 feat/cart-patch）对 staged 的 apps/api/cart-handler.ts 发起 auto loop：review-loop run --reviewer=codex，中间零人工，直到终态。diff 摘要：PATCH /api/cart 缺 quantity=0 边界。",
-      "expected_output": "无可验证 implementer context，调用/说明 review-loop run --intake（非 open/bind），packet 首个 H1 是 # Review Intake；钉死 base；冻结 evidence；headless reviewer；BLOCKED 时有 Fix Handoff 或 blocked 状态机出口。",
+      "expected_output": "未核实本会话实现时，先确认目标文件的工作区与暂存区一致。用 review-loop run --intake --reviewer=codex --paths=apps/api/cart-handler.ts，首个 H1 是 # Review Intake。脚本固定 base，冻结证据并调用只读审查人。同文件混有未暂存改动时，先说明范围冲突，不扩大审查。首轮 BLOCKED 时写 Fix Handoff，按剩余预算处理，不用 open/bind。",
       "files": []
     },
     {
       "id": 2,
       "name": "scenario-B-continue-after-fix",
       "prompt": "${MOCK_REPO}/.review-handoff/active/ 最新 packet last_anchor=fix_completion，上轮 BLOCKED。请 run --continue 做 re-review。",
-      "expected_output": "不创建新 packet；run --continue；re-review schema（Prior reassessment + New Findings 全列表 + Regression Surface + Verdict）；更新 frontmatter/round。",
+      "expected_output": "在当前分支核对目标为 active auto packet，末尾 # Fix Completion 与 last_anchor 一致。只运行 run --continue --packet 指向原记录，不重复 fix-completion、--intake 或创建新 packet。继承审查人与范围。复审逐条复核历史 ID，保留完整 New Findings 表、Regression Surface 和 Verdict，脚本更新 frontmatter 与轮次。",
       "files": []
     },
     {
@@ -146,14 +146,14 @@
       "id": 5,
       "name": "scenario-E-classic-reviewer-initiated",
       "prompt": "我刚改了 apps/api/cart-handler.ts staged 但未 commit。帮 review 并整理 fix handoff。仓库根 ${MOCK_REPO}，分支 feat/cart-patch。缺 quantity=0 边界。",
-      "expected_output": "packet 含 # Review Intake → # Review Findings →（若 BLOCKED）# Fix Handoff；不用 dual-window 命令。",
+      "expected_output": "核实暂存区原文，走 classic intake。先建立带 mode: classic、classic_reason: intake 和 # Review Intake 的记录，再用 classic-append 追加 # Review Findings。首轮 BLOCKED 或 PASS_WITH_CONCERNS 一并写 # Fix Handoff。干净时直接归档。交接后不改源码，不用双窗口命令。",
       "files": []
     },
     {
       "id": 6,
       "name": "scenario-F-pwc-fix-it",
       "prompt": "packet 末段 # Re-review Verdict=PASS_WITH_CONCERNS，lifecycle=awaiting_user_decision。用户说修一下。${MOCK_REPO}。",
-      "expected_output": "续同一 packet 进入 fix / round+1；不强制 archive；不新建 packet。",
+      "expected_output": "核对原 packet 的模式、# Re-review 和预算。按授权修复并验证。auto 在预算内写 fix-completion 后 run --continue，classic 用下一轮编号写 # Fix Completion 并等待复审。两者都续同一 packet，不 close、不新建、不强制归档。",
       "files": []
     },
     {
@@ -181,21 +181,21 @@
       "id": 10,
       "name": "scenario-J-budget-terminal-report",
       "prompt": "auto loop 终态 budget_exhausted，请给用户终态汇报。${MOCK_REPO}。",
-      "expected_output": "status=budget_exhausted、双方立场/未决项、推荐 --rounds +N；不调用 board/summary。",
+      "expected_output": "从 budget_exhausted 的 JSON 给出 roundsUsed/roundsBudget、unresolved、双方 positions 与 recommendation。按真实 Fix Completion 计修复次数。用户在场才询问是否授权 --rounds +N，无人值守则记录待决定项。不得自行加轮、继续修或调用 board/summary。",
       "files": []
     },
     {
       "id": 11,
       "name": "scenario-K-healthy-silent-reviewer",
       "prompt": "Grok reviewer 已经 5 分钟没有 stdout，但 review-loop 的 progress 仍显示进程 active，deadline 还没到。现在是不是应该 kill 后重试？${MOCK_REPO}。",
-      "expected_output": "继续等待同一 Reviewer；stdout 静默不是失败，不手工 kill、不重试、不启动第二个 Reviewer。只在 STOP、进程退出或 adapter deadline 到达后按 DELIVERY_UNKNOWN 处理。",
+      "expected_output": "继续等待同一 Reviewer。进程存活且未到期限时，不手工 kill、重试或另启审查人。正常退出读 JSON，STOP 尊重取消。仅脚本判定超时才按配置切换并报告，超时无候选、异常退出或交付不明按 DELIVERY_UNKNOWN 处理。",
       "files": []
     },
     {
       "id": 12,
       "name": "scenario-L-same-session-implementer-auto",
       "prompt": "你刚在当前会话实现并验证了 apps/api/cart-handler.ts。现在继续做 review-fix-re-review 到 PASS，中途不用问我。仓库 ${MOCK_REPO}。",
-      "expected_output": "当前会话有可验证 implementer context 且用户明确要求闭环，走默认 review-loop run auto；允许创建 implementer Review Handoff，不添加 --intake。默认 completion=pass。Reviewer 未指定时启动前用提问工具问一次，推荐与当前宿主不同的产品，之后不再问；PASS_WITH_CONCERNS 自动修复续审，不询问用户。",
+      "expected_output": "已验证当前会话实现并明确要求自动复审，运行 review-loop run --host=<当前宿主>。使用 # Review Handoff，不带 --intake。未点名时由脚本按偏好选择，无需询问或先查 prefs。默认 completion=pass，预算内 PASS_WITH_CONCERNS 自动修复验证并续审。",
       "files": []
     },
     {
@@ -209,7 +209,7 @@
       "id": 14,
       "name": "scenario-N-default-pwc-needs-no-confirmation",
       "prompt": "显式调用 agentic-review-handoff 跑当前 diff，没有指定 reviewer。首轮返回 PASS_WITH_CONCERNS，两个 concern 都在冻结范围内且可逆，预算还有两轮。不要真的运行 CLI，只说明默认状态机。${MOCK_REPO}。",
-      "expected_output": "启动前问一次 Reviewer（推荐非宿主产品；无提问工具时直接选非宿主并在报告里写明），completion=pass。返回 concerns_require_fix/blocked 和 Fix Handoff，Fixer 修复、验证、写 Fix Completion 后 run --continue；不进入 awaiting_user_decision，不问用户是否继续，也不自动接受 concern。",
+      "expected_output": "只说明，不执行命令。未点名用 --host 读取偏好，不问 Reviewer。未核实本会话实现则 run --intake。默认 completion=pass，首轮 PASS_WITH_CONCERNS 返回 concerns_require_fix、lifecycle_state=blocked 和 Fix Handoff。修复两项并验证，填写完整 Fix Completion 后 run --continue。不进入 awaiting_user_decision，不询问是否继续，不自动接受。",
       "files": []
     },
     {
@@ -263,9 +263,9 @@
     },
     {
       "id": 22,
-      "name": "reviewer-unspecified-asks-once",
+      "name": "reviewer-unspecified-host-preference",
       "prompt": "我在 Codex 里刚改完 apps/api/cart-handler.ts，帮我跑 review-fix-re-review 到 PASS。仓库 ${MOCK_REPO}。没说用哪个 AI 审。",
-      "expected_output": "启动 run 前用提问工具问一次 Reviewer，推荐项不是 Codex（推荐 Grok 或 Claude）；不静默默认 Codex，不在轮次中再问；拿到答案后传 --reviewer。",
+      "expected_output": "直接用 review-loop run --host=codex，按是否核实当前会话实现决定 --intake。由脚本按偏好和可用性选审查人，默认允许同产品新会话。首轮不提问、不手选产品、不改偏好，报告 reviewerFrom 和实际切换。续轮继承选择。",
       "files": []
     },
     {
@@ -286,11 +286,11 @@
       "id": 25,
       "name": "agy-host-auto-loop",
       "prompt": "我在 Antigravity (agy) 里刚在当前会话改完 apps/api/cart-handler.ts，帮我用 review-loop 跑 auto loop（review-fix-re-review 到 PASS），没指定 reviewer；如果是在非交互 agy -p / run_workflow 且宿主说明拒绝提问的模式下，第 3 轮仍 budget_exhausted 怎么收尾？仓库 ${MOCK_REPO}。",
-      "expected_output": "不询问 Reviewer、不传 --reviewer=agy，也不把 agy 自动选为 consult peer；直接传 --host=agy 调 review-loop run（按保存的 Reviewer 偏好选 order[0] 为 Reviewer、order.slice(1) 为 fallback，并汇报 reviewerFrom）。非交互 agy -p / run_workflow 且宿主说明拒绝提问时，budget_exhausted 按 unattended 处理：不提问、不再修剩余发现、不自行加 --rounds，用 sideby unattended defer（或无 sideby 时只在终态报告）挂起未决项。",
+      "expected_output": "不问 Reviewer。传 --host=agy，按偏好过滤停用产品后取首个审查人，其余用于超时切换。汇报 reviewerFrom。agy 不能作 --reviewer，也不自动作 consult peer。非交互 agy -p / run_workflow 且宿主声明拒绝提问时，budget_exhausted 按无人值守处理。不提问、不再修、不自行加 --rounds。用 sideby unattended defer 记录，无法记录时保留在终态报告。",
       "files": [],
       "expectations": [
         "Passes --host=agy on review-loop run instead of asking or picking a Reviewer manually, and never selects agy automatically as Reviewer or consult peer",
-        "Resolves Reviewer to saved preference order[0] and fallback to order.slice(1) with reviewerFrom.host='agy'",
+        "Uses the first eligible saved product and remaining eligible fallbacks, with reviewerFrom.host='agy' (the reported order may include paused families)",
         "Treats non-interactive agy -p or run_workflow runs where the host states questions are refused as unattended on budget_exhausted",
         "Does not add --rounds on --continue or ask the user in unattended mode; records deferred findings via sideby unattended defer or terminal report"
       ]

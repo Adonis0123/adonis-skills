@@ -290,7 +290,7 @@ export async function cmdRun(opts) {
     assertLauncherName(reviewerCommand);
     assertLauncherMatchesProduct(reviewerCommand, reviewer);
   }
-  // Products to try when the Reviewer times out; continue inherits the list it started with.
+  // Continue inherits only the unused products after a timeout switch.
   const fallback = parseFallback(
     opts.fallback ?? (isContinue ? priorState.fallback : null),
     reviewer,
@@ -702,7 +702,7 @@ async function runBody(ctx) {
   // A Reviewer that timed out returned nothing and, being read-only, changed nothing: hand the same round to the
   // next product in --fallback, in a new session that reads the same packet. Only a timeout moves on; a stop by
   // the user or any other failure stays DELIVERY_UNKNOWN.
-  const remaining = fallback.filter((p) => p !== reviewer);
+  const remaining = [...fallback];
   while (
     !invokeResult.ok &&
     invokeResult.timedOut === true &&
@@ -712,12 +712,14 @@ async function runBody(ctx) {
     fallbacks.push({ from: reviewer, to: next, reason: invokeResult.error });
     reviewer = next;
     reviewerCommand = null;
-    saveRunState(repoRoot, packetId, {
+    state = {
       ...(loadRunState(repoRoot, packetId) ?? state),
       reviewer,
-      reviewerCommand: null,
-    });
-    adapter = makeAdapter(reviewer, null);
+      reviewerCommand,
+      fallback: remaining,
+    };
+    saveRunState(repoRoot, packetId, state);
+    adapter = makeAdapter(reviewer, reviewerCommand);
     invokeResult = await adapter.newSession(prompt);
   }
 

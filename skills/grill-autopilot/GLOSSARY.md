@@ -17,11 +17,11 @@ The checks that rule on each Proxy answer: the ledger gate that classifies it, a
 _Avoid_: Reviewer, grader, referee
 
 **Escalation**:
-A question the Proxy may not settle and must hold for the user: side effects (safety, external sends, payment, deletion), facts only the user knows that block later branches, hard-to-reverse choices with weak evidence, an answer that changed twice, or a hard-to-reverse choice the Proxy and the Red-team still disagree on.
+A question the ledger holds for the user. This covers side effects, user-only facts, an explicit `OPEN`, a costly choice with low confidence, two reversals, and a red-team overturn the Proxy could not resolve within the round budget.
 _Avoid_: Confirmation, checkpoint, ask
 
 **Assumption**:
-A taste or preference question the Proxy settled with a repo-consistent default, recorded so the user can overturn it later.
+A repo-consistent preference the user can overturn, or an incomplete answer marked `UNVERIFIED` after one repair when no Escalation applies.
 _Avoid_: Guess, default
 
 **Decision Log**:

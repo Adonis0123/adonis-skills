@@ -129,21 +129,23 @@ skills:
     displayName: { en: "Auto Review Loop", zh: "自动审查循环" }
     group: review
     tags: [code-review, agent-workflow, git]
-    summary: "Run an automated Git review-fix-re-review loop with a headless reviewer or consult another AI on a decision."
-    summary_zh: "启动带无头 Reviewer 的 Git 自动审查修复循环，或找另一个 AI 咨询决策。"
+    summary: "Check review feedback against a Git diff, hand off verified fixes, or run a review loop with a read-only reviewer."
+    summary_zh: "对照 Git 改动核实评审意见，交接修复清单，或让只读审查人逐轮复核修复结果。"
     use_cases:
-      - "Hand your current Git diff from Claude, Codex, Grok, Cursor, Antigravity (agy), or pi to an independent headless reviewer until it passes."
-      - "Validate pasted review feedback against the codebase before applying fixes."
+      - "From Claude Code, Codex, Grok, Cursor, Antigravity (agy), or pi, fix issues in your session while a peer reviews for up to three rounds by default."
+      - "Verify pasted feedback against the code and give the implementer a repair brief with evidence and acceptance checks."
+      - "Ask another AI for advice on a decision or recover a recorded review session."
     use_cases_zh:
-      - "从 Claude、Codex、Grok、Cursor、Antigravity（agy）或 pi 改完代码后直接调独立无头 Reviewer 反复审改直到通过。"
-      - "收到别人的评审意见后，先核对代码真伪再决定怎么修。"
+      - "从 Claude Code、Codex、Grok、Cursor、Antigravity（agy）或 pi 发起。当前会话修复，独立审查人默认最多审 3 轮。"
+      - "逐条核实贴来的评审意见，给修复人留下证据和验收方法。"
+      - "请另一个 AI 分析方案利弊，或找回上次的审查会话。"
 
   architecture-hardening-loop:
     displayName: { en: "Architecture Hardening", zh: "架构加固" }
     group: review
     tags: [architecture, code-review, agent-workflow]
-    summary: "Scan a defined code scope, filter for real architecture harm, apply minimal fixes, and re-verify until clean."
-    summary_zh: "在指定代码范围内扫描、筛选真问题、最小修复并独立复核，直到没有值得修的架构项。"
+    summary: "Harden architecture by path or commit. Review minimal fixes independently and rescan the same files until no actionable issues remain."
+    summary_zh: "按路径或提交范围加固架构。只修有证据的问题，独立复审后复扫同一批文件，直到没有值得修的项。"
     use_cases:
       - "Clean up module boundaries in a specific package without triggering unbounded refactors."
       - "Triage scanner candidates with a 5-point gate so speculative abstractions get rejected."
@@ -155,14 +157,14 @@ skills:
     displayName: { en: "Comment Cleanup", zh: "注释清理" }
     group: review
     tags: [code-review, agent-workflow]
-    summary: "Sort code comments into noise, excuses and real decisions, delete the noise, and add a ratchet so comment count only goes down."
-    summary_zh: "把代码注释分成废话、借口和真正的决策记录，删掉废话，再加一道只降不升的注释门禁。"
+    summary: "Audit code comments and estimate how many lines you can remove. On request, clean up stale or redundant comments and cap the counted total."
+    summary_zh: "先审查代码注释，估算能删多少行。按需清理过时和重复的注释，再检查计入统计的行数是否超出基线。"
     use_cases:
-      - "Measure how many comment lines a repo would shed before touching any code."
-      - "Stop stale or excuse comments from steering a coding agent, with a CI check that fails when comments grow."
+      - "See which comments contradict the code and which explain decisions, without editing files."
+      - "Record shortcuts before removing TODOs and check the comment total in an existing CI job or pre-commit hook."
     use_cases_zh:
-      - "改代码前先量清楚：全仓有多少注释、删掉能省多少行。"
-      - "防止过时或找借口的注释误导 agent，注释变多时 CI 直接报错。"
+      - "先看哪些注释和代码矛盾，哪些说明了决策原因，不改文件。"
+      - "删除 TODO 前先记录待办，再用现有的 CI 或提交前检查限制注释总量。"
 
   ardot-mcp:
     displayName: { en: "Ardot Connector", zh: "Ardot 连接器" }
@@ -194,8 +196,8 @@ skills:
     displayName: { en: "Chrome DevTools Bridge", zh: "Chrome 调试接入" }
     group: tools
     tags: [tool-setup, frontend]
-    summary: "Collect DOM snapshots, Console logs, Network requests, and traces from a shared Chrome via chrome-dev-mcp-cli."
-    summary_zh: "通过共享的 chrome-dev-mcp-cli 采集指定 Chrome 的 DOM 快照、日志、网络请求与性能轨迹。"
+    summary: "Inspect DOM snapshots, Console, Network, and traces in shared Chrome via chrome-dev-mcp-cli. Verify UI edits with runtime evidence."
+    summary_zh: "用 chrome-dev-mcp-cli 查看共享 Chrome 的 DOM 快照、日志、请求和性能轨迹，结合截图验收界面改动。"
     use_cases:
       - "Inspect live Console errors and failed fetch requests on a local dev tab."
       - "After a UI change, accept the page with a screenshot, Console, and Network evidence."
@@ -235,27 +237,29 @@ skills:
     displayName: { en: "Commit Writer", zh: "写提交" }
     group: git
     tags: [git]
-    summary: "Draft an emoji Conventional Commit message or create a focused local Git commit after checking for secrets."
-    summary_zh: "生成带 emoji 的 Conventional Commit 消息，或在检查敏感文件后创建聚焦的本地提交。"
+    summary: "Draft an emoji Conventional Commit message in read-only mode or check for secrets and commit only the selected changes locally."
+    summary_zh: "只读生成带 emoji 的 Conventional Commit 消息，或检查敏感内容后，仅在本地提交选定的改动。"
     use_cases:
-      - "Commit only staged or task-related files while updating .gitignore for build noise."
-      - "Generate a read-only commit message without staging or committing anything."
+      - "Commit staged changes or a single task’s files, leaving unrelated edits and local secrets out."
+      - "Draft or rewrite a commit message without changing the working tree or staging area."
     use_cases_zh:
-      - "把刚改完的一组相关文件做成干净的本地提交，顺手拦住未忽略的缓存或密钥文件。"
-      - "只让 AI 看 diff 写一条符合规范的提交信息，不执行实际提交。"
+      - "只提交已暂存的改动或本轮修复，排除无关修改和本机密钥。"
+      - "只看 diff 写提交信息，或改写已有消息，保留工作区和暂存区原样。"
 
   commit-push:
     displayName: { en: "Commit & Push", zh: "提交并推送" }
     group: git
     tags: [git]
-    summary: "Create a verified local commit with an emoji Conventional Commit message and push the current branch safely."
-    summary_zh: "在完成本地验证与远端预检后，生成规范提交并安全推送到当前分支上游。"
+    summary: "Commit and push one reviewed change with an emoji Conventional Commit, or push existing commits to the verified upstream."
+    summary_zh: "把核对过的改动提交并推送到当前分支的上游。已有本地提交时，直接推送并核对结果。"
     use_cases:
-      - "Run relevant checks, commit the scoped changes, and push to origin in one step."
-      - "Verify that the remote branch is no longer ahead after pushing."
+      - "Run checks and a push preflight, then commit and push only the staged fix. Leave unrelated edits untouched."
+      - "Push existing commits and verify the local branch is no longer ahead of its upstream."
+      - "If the remote rejects a push because it is ahead, rebase and retry once only with a clean worktree and a verified upstream."
     use_cases_zh:
-      - "跑完必要检查后直接提交并 push 当前分支，一步完成远端交付。"
-      - "遇到远端领先时自动做一次干净的 rebase 重试，并核对最终领先状态。"
+      - "本地检查和推送预检通过后，只提交并推送已暂存的修复，保留其他改动。"
+      - "推送已有提交，确认本地分支不再领先于上游。"
+      - "若远端领先导致推送被拒，仅在工作区干净且上游已核实时，执行一次 rebase 并重试一次。"
 
   decision-first-technical-writing:
     displayName: { en: "Decision-First Docs", zh: "结论先行文档" }
@@ -356,27 +360,27 @@ skills:
     displayName: { en: "Goal Contract", zh: "长任务目标契约" }
     group: delegate
     tags: [agent-workflow]
-    summary: "Decide if a task needs a verifiable Goal contract, then draft, activate, or close it with proof across hosts."
-    summary_zh: "判断任务是否适合立 Goal 契约，并按宿主生成、激活或凭证据关闭长任务。"
+    summary: "Decide when a coding task needs a Goal, draft or review its checks, and track the work until every item has evidence."
+    summary_zh: "判断长任务是否需要 Goal，写清验收和暂停条件，逐项核对结果后再结束任务。"
     use_cases:
-      - "Turn a multi-step spec into a checkable Goal contract (`/goal` in Claude Code or Antigravity, native tools in Codex/Grok) with explicit stop conditions."
-      - "Verify every Done item against real command or browser evidence before marking a Goal complete."
+      - "Draft a `/goal` for Claude Code, Codex, Grok or Antigravity, or a plain prompt for Cursor CLI, without starting work."
+      - "Continue an existing Goal and check each requirement against command output or browser evidence before closing it."
     use_cases_zh:
-      - "把多步骤任务写成验收明确、带暂停边界的契约（Claude / Antigravity 用 /goal）。"
-      - "在结束长任务前逐条核对命令输出或页面证据，防止没做完就提前报完成。"
+      - "给 Claude Code、Codex、Grok 或 Antigravity 写 `/goal`，给 Cursor CLI 写普通提示词，先审稿再执行。"
+      - "接着做已有的 Goal，逐条核对命令输出或页面证据，验收全部通过后再关闭。"
 
   grill-autopilot:
     displayName: { en: "Grill Autopilot", zh: "自动方案拷问" }
     group: delegate
     tags: [agent-workflow]
-    summary: "Have one AI grill your plan and another AI answer for you, researching reuse first, so you only see the few questions that truly need you."
-    summary_zh: "让一个 AI 拷问方案、另一个 AI 先查现成方案再替你回答，你只需要回答少数真正要你拍板的问题。"
+    summary: "Have one AI question your plan and another research the answers. Get a decision log and one final batch of questions only if needed."
+    summary_zh: "一个 AI 追问方案，另一个查证后代答。最后给你一份决策日志，有待定事项才集中提问。"
     use_cases:
-      - "Use Antigravity (agy) as host Interviewer, or pair Claude Code, Codex, Grok, or pi accounts for an evidence-backed decision log."
+      - "Run the interview in Claude Code, Codex, Grok, Antigravity (agy) or Cursor. A second product answers for you. A pi account can also ask the questions."
       - "Settle library and pattern choices by checking your repo, GitHub and the web before writing anything new."
       - "Watch the questions, answers and verdicts arrive in a live chat page in your browser, without adding to the agent's context."
     use_cases_zh:
-      - "在 Antigravity 宿主运行或任选 Claude Code、Codex、Grok、pi 账号一问一答拷问设计，拿到附证据的决策日志。"
+      - "在 Claude Code、Codex、Grok、Antigravity（agy）或 Cursor 中提问，交给另一款 AI 代答。pi 账号也能负责提问。"
       - "选库、选模式前先查仓库、GitHub 和网上的成熟做法，能复用就不重写。"
       - "在浏览器里像看群聊一样实时看提问、回答和判定，不占用 agent 的上下文。"
 
@@ -384,15 +388,15 @@ skills:
     displayName: { en: "Kimi Computer Use", zh: "Kimi 电脑操控" }
     group: tools
     tags: [tool-setup]
-    summary: "Install, register, diagnose, or upgrade the local Kimi Computer Use (kimi-cu) MCP service on macOS."
-    summary_zh: "在 macOS 上安装、注册、排查或升级本地 Kimi Computer Use (kimi-cu) MCP 服务。"
+    summary: "Install, register, diagnose, or upgrade Kimi Computer Use (kimi-cu) MCP on macOS and compare running app windows with a design."
+    summary_zh: "在 macOS 上安装、注册、排查或升级 Kimi Computer Use (kimi-cu) MCP，或对照设计稿检查当前窗口。"
     use_cases:
-      - "Register kimi-cu across Claude Code, Codex, Cursor CLI, Grok, Antigravity (agy), or Hermes without breaking existing configs."
-      - "Check a running Mac screen through kimi-cu; a UI check with no tool call is not done."
+      - "Register kimi-cu across Claude Code, Codex, Cursor CLI, Grok, Antigravity (agy), WorkBuddy, or Hermes without breaking existing configs."
+      - "Check a running Mac screen through kimi-cu and report only what get_app_state actually observed."
       - "Fix 'no target app' or 'mode must be full, image, or ax' errors and verify macOS permissions."
     use_cases_zh:
       - "把 kimi-cu 注册到多个 Agent 宿主（含 Antigravity `mcp_config.json`）里，并用只读命令验证连通性。"
-      - "用 kimi-cu 查看正在运行的 Mac 界面；没真正调用工具就不算看过。"
+      - "用 kimi-cu 查看正在运行的 Mac 界面。只有 get_app_state 实际读到目标窗口，才能确认界面状态。"
       - "快速修复参数写错导致的调用报错，或核对辅助功能与录屏权限状态。"
 
   lingui-workflow:
@@ -425,14 +429,14 @@ skills:
     displayName: { en: "Open Code Review Loop", zh: "限轮审查循环" }
     group: review
     tags: [code-review, agent-workflow, git]
-    summary: "Run a bounded ocr delegate review-fix-re-review loop on Git changes until an independent reviewer confirms clean."
-    summary_zh: "基于 ocr delegate 运行有界的代码审查、修复与复审循环，直到独立 Reviewer 确认无问题。"
+    summary: "Use ocr delegate to select Git changes, fix verified findings and request independent re-review. The default limit is three rounds."
+    summary_zh: "用 ocr delegate 选出 Git 改动。修复核实的问题后，交给独立会话复审。代码审查默认最多三轮。"
     use_cases:
-      - "Select changed files with ocr, review with another AI (or opt-in agy), and fix verified defects from Claude, Codex, Grok, Cursor, or Antigravity."
-      - "Enforce full file coverage and mutation checks so reviewers never silently edit your workspace."
+      - "Fix issues in Claude Code, Codex, Grok Build, Cursor or Antigravity. Review each revision in a separate read-only session. Choose agy explicitly to review."
+      - "Check coverage including supplemental Markdown, detect unexpected edits and resume the same round budget after a handoff."
     use_cases_zh:
-      - "用 ocr 选定改动文件和规则，从 Claude、Codex、Grok、Cursor 或 Antigravity 宿主发起独立复审，自动修完经核实的问题。"
-      - "强制核对文件覆盖率与只读边界，防止复审过程漏看文件或偷改工作区代码。"
+      - "在 Claude Code、Codex、Grok Build、Cursor 或 Antigravity 中修复。复审用独立只读会话，需点名才用 agy。"
+      - "核对补审的 Markdown 和其他文件是否审全，检查审查期间的意外改动。换会话后沿用已用轮次。"
 
   prompt-studio:
     displayName: { en: "Prompt Studio", zh: "提示词工坊" }

@@ -1,26 +1,19 @@
-# Profile identity gate
+# Profile identity and connection failures
 
-Read this reference only when the user reports the wrong Chrome, profile, or login context.
+## Suspected wrong browser, profile or login
 
-## Define identity outside the public skill
+Check identity **before** a shared call when the user reports the wrong Chrome. From the installed skill run `zsh scripts/ensure-connection.zsh --check`. This uses the configured safe wrapper without launching Chrome. Read its sanitized result.
 
-Let the configured safe wrapper own the endpoint and process contract. Require it to verify:
+- `CHROME_DEV_MCP_CONNECTION=READY` confirms the endpoint's browser and profile. It cannot establish website login or account identity. Use the appropriate readiness mode for real shared tool evidence. If a default signed-in profile is required, ask for an explicit profile decision instead of switching.
+- `CHROME_DEV_MCP_CONNECTION=NOT_READY` with `REASON=ENDPOINT_UNAVAILABLE` permits the single recovery in [SKILL.md](../SKILL.md#recover-once). Only this reason lets the helper launch the configured isolated profile. It rechecks identity. After `READY`, run the requested readiness mode once.
+- Stop on any other failed identity check, including `WRONG_PROFILE`, `WRONG_BINARY`, `NOT_CHROME`, `LISTENER_COUNT`, `WEBSOCKET_MISMATCH` or `CHECK_FAILED`. Do not run or retry `list_pages`, change host registration or close the browser. Report the reason and a next action such as confirming the configured profile.
 
-- one exact loopback endpoint;
-- a matching loopback WebSocket address;
-- the intended browser binary and listener process;
-- the configured isolated user-data directory or equivalent profile identity.
+For an ordinary task with a readiness error, `--recover` already checks identity. Do not prepend a separate `--check`. If recovery fails, do not spend the retry.
 
-Do not encode a machine-specific endpoint, executable, or profile path in the published skill. Store those values in the one-time local configuration created by `scripts/configure-local.zsh` and in the safe wrapper itself.
+## Contention
 
-## Check and recover
+`ERROR_CLASS=exclusive_key_busy` means a session holds the browser key. Native tools such as `mcp__chrome-devtools__*` in this session may be the holder. Stop using them. Another agent may also be mid-call. Keep the same key and use only the normal single recovery and retry. If still busy, report `exclusive_key_busy` and suggest retrying after the holder finishes. A transport conflict gives no Console or page evidence.
 
-Run `scripts/ensure-connection.zsh --check` from the installed skill. Interpret only its sanitized sentinels:
+## Wrapper contract
 
-- `CHROME_DEV_MCP_CONNECTION=READY` proves the configured isolated profile owns the endpoint. It does not prove website login identity.
-- `CHROME_DEV_MCP_CONNECTION=NOT_READY` reports a bounded reason such as `ENDPOINT_UNAVAILABLE`, `WRONG_BINARY`, or `WRONG_PROFILE`.
-- Prefer the wrapper's stable `CHROME_DEVTOOLS_MCP_SAFE_REASON` marker over matching human-readable stderr. Keep text matching only as a compatibility fallback for older wrappers.
-- `--recover` may launch only the configured isolated profile when the endpoint is absent.
-- A wrong binary or profile fails closed. Do not call `list_pages`, kill the process, scan for another endpoint, or rewrite host registration.
-
-If the user expects a default signed-in browser, ask for an explicit profile-contract decision. Never close or restart the existing browser without authorization.
+Keep the exact loopback endpoint, matching loopback WebSocket address, intended binary and listener, and isolated user-data directory or equivalent profile identity in the local safe wrapper. Keep wrapper and launcher paths in local configuration, out of the published skill. The helper prefers the wrapper's stable `CHROME_DEVTOOLS_MCP_SAFE_REASON` marker and supports older text errors. Never use a guessed port or a different endpoint.

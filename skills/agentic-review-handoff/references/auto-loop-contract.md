@@ -1,174 +1,75 @@
-# Auto Loop Contract (v2)
+# Auto loop contract
 
-Authoritative machine + Reviewer contract for `review-loop run`.
+Use for scoped evidence, unusual statuses and Reviewer output diagnostics. Normal commands and status actions live in [SKILL.md](../SKILL.md#auto-loop). Run `node "$RL" --help` for the complete CLI grammar without spawning a Reviewer. Do not use the classic lifecycle for auto packets.
 
-## Topology
+## Scope and evidence
 
-- Visible session = **Fixer** (sole worktree writer, sole packet writer, loop driver).
-- **Reviewer** = headless product adapter (`codex` / `grok` / `claude`), read-only stdout only.
-- Packet is the ledger; stages append at EOF via claim-free stage writer with content-hash guard.
+A new `run` needs `--host` or `--reviewer`. With neither it fails `REVIEWER_REQUIRED` before contacting a peer. For [selection, aliases and fallbacks](reviewers.md) the script reads preferences. It pins the base SHA before invoking a Reviewer, then freezes a diff per round under `$REPO/.review-handoff/runtime/<packet_id>/evidence/round-N.diff`.
 
-## CLI
+- Only a verified implementer starts with `# Review Handoff`. Use `--intake` on fresh reviewer-initiated runs only. Never pass a caller packet or ID with `--intake`. Round 1 needs one physical H1 matching `review_handoff` or `review_intake`. Later rounds inherit that origin. `mode: auto` marks ownership, never origin.
+- `--base` selects the old side. The new side is always the working tree. `--scope` just names the packet. `--paths` accepts comma-separated repository-relative Git paths, trims entries, deduplicates and sorts. A missing filter means the whole diff, including untracked files. Never guess an empty filter or silently broaden a scope containing commas, Git patterns or unrepresentable names.
+- For staged files compare `git -C "$REPO" diff --cached -- "$FILE"` to the requested change. Verify `git -C "$REPO" diff --quiet -- "$FILE"` succeeds and `git -C "$REPO" ls-files --others --exclude-standard -- "$FILE"` succeeds with no output for each selected path. Include both sides of a rename. Send only those paths with HEAD as base. If index and working copies differ, `run` cannot isolate the staged hunks. Do not use an ignored `--staged` flag, stage files, stash work or send extra edits. Explain the conflict and get a scope decision. A classic staged review can inspect the index directly.
+- New rounds include authorized fixes on the same paths. Never imply they were staged. Check scope drift or new unrelated edits before continuing. A warning over 500 changed lines suggests splitting, without forcing a split.
 
-```text
-review-loop run --repo <root> --reviewer codex|grok|claude [--reviewer-command <launcher>] [--fallback <product>[,<product>]] [--completion pass|review] [--base <sha>] [--rounds 3] [--intake]
-review-loop run --continue --repo <root> [--packet <path>] [--reviewer <product>] [--reviewer-command <launcher>] [--rounds N]
-review-loop fix-completion --repo <root> --packet <path> --body-file <md>
-review-loop close --repo <root> --packet <path> --reason accept-concerns
-review-loop evidence --repo <root> --base <sha> [--paths a,b]
-review-loop consult --repo <root> --peer codex|grok|claude [--fallback <product>[,<product>]] --question-file <md>
+### Reuse a verdict
+
+Recompute before an outer workflow reuses any successful review. Substitute its returned `evidence.baseSha` and comma-joined `evidence.pathFilter`. Omit `--paths` when that filter is null.
+
+```bash
+node "$RL" evidence --repo "$REPO" --base "$BASE_SHA" --paths="$PATHS"
 ```
 
-Origin rules are fail-closed:
+Require the right terminal Verdict and exact equality of `baseSha`, normalized `pathFilter` and `digest` (SHA-256 of the frozen UTF-8 diff text). `coveredPaths` is audit metadata. `sourceRound` identifies the last parsed round. Neither participates in equality. Matching HEAD or filenames alone is insufficient. A mismatch, failed run or missing legacy identity requires a new review or `UNVERIFIED`. Never backfill a public identity. Closing a packet returns prior evidence without checking current files.
 
-- A new default run starts from `# Review Handoff`; use it only with verified implementer context.
-- A new `run --intake` starts from `# Review Intake` without inventing implementation claims.
-- `--intake` is creation-only. It is incompatible with `--continue`, `--packet`, and caller-supplied packet IDs. Later rounds inherit the packet's original first H1 and do not repeat the flag.
-- Before invoking the Reviewer, round 1 requires exactly one physical H1 and a matched pair: `review_handoff` + `# Review Handoff`, or `review_intake` + `# Review Intake`.
-- The first H1 is the only origin truth. Do not add another frontmatter/runtime field or overload `mode` to encode Handoff versus Intake; auto state may still use `mode: auto` for protocol ownership.
+## Reviewer output
 
-Each Reviewer invocation has a 20-minute default deadline. Set
-`REVIEW_LOOP_TIMEOUT_MS` to a positive finite millisecond value only when an
-advanced runtime integration needs a different budget. The CLI writes an
-immediate liveness line to stderr and repeats it every 30 seconds while the
-Reviewer process remains alive; final stdout stays machine-readable JSON.
+The headless Reviewer reads the frozen evidence and returns stdout only. The visible Fixer owns packet and worktree writes. Adapters enforce Codex read-only sandboxing, Grok tool and MCP restrictions or Claude safe mode and tool restrictions. Do not bypass them. Leave checks that need writes to the Fixer.
 
-## Review evidence identity
+- Round 1 requires a Markdown table with all seven columns `ID | 严重度 | 标题 | 证据 | Target files | Required fix | Acceptance check`. Use unique IDs, `[阻塞]` or `[非阻塞]` and nonempty cells. For no findings keep the full table and one `(none)` row. Encode any pipe inside cells as `&#124;`. A backslash still leaves a literal separator.
+- Round 2+ requires `## Prior Findings Reassessment` with `ID | 状态 | 复核证据`, every historical ID exactly once, `resolved` / `partially` / `unresolved` and concrete evidence. Then `## New Findings` with the full seven-column table, new unique blocking IDs only or the empty row. Add a nonempty `## Regression Surface` without extra H1s.
+- End with exactly one `## Verdict` followed by the bare verdict token, or one final `Verdict: TOKEN`. The parser may request one complete corrected response via resume. A second parse failure or invalid finding ledger stops the round (`malformed_reviewer_output`). Do not send your own correction or append a partial stage.
 
-Every successfully parsed `run` round returns and persists:
+## Findings and lifecycle
 
-```json
-{
-  "evidence": {
-    "baseSha": "<full sha>",
-    "pathFilter": ["optional/caller/scope"],
-    "digest": "<sha256 of the frozen UTF-8 diff text>",
-    "coveredPaths": ["actual/changed/path"],
-    "sourceRound": 2
-  }
-}
-```
+The CLI tracks `findingCatalog` by stable ID, `openBlocking` and `openConcerns` in `auto-run-state.json`. Reassessment covers every prior finding, even a previously resolved blocker. `partially` remains open. Judge breakage by falsifiable correctness, contract, security or data-loss evidence. Taste cannot block.
 
-- Equality uses exactly `baseSha + normalized pathFilter + digest`. `pathFilter: null` means the full worktree relative to `baseSha`.
-- `coveredPaths` is sorted audit metadata; it is not a substitute for the caller's filter and does not participate in equality.
-- `digest` is SHA-256 of the same deterministic tracked-plus-untracked diff text written to `round-N.diff`.
-- `sourceRound` is the last successfully parsed Reviewer round. Decision Closure returns that persisted identity and does **not** re-attest the current worktree.
-- Before reusing a verdict, an outer workflow must run `review-loop evidence` with the returned `baseSha` and `pathFilter`, then compare the equality fields. Same HEAD and same path names are insufficient.
-- `DELIVERY_UNKNOWN`, malformed output, hash mismatch, recovery errors, and other runs without a successful parsed round do not return a reusable identity. Legacy terminal state without this object is non-reusable; do not guess or backfill a public identity.
+| Verdict                | Required open sets          | Script transition                                                                                                 |
+| ---------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `PASS` / `NO_FINDINGS` | Both empty                  | Archive after `review_findings` or `re_review`, no new Fix Handoff                                                |
+| `BLOCKED`              | At least one blocker        | `blocked`                                                                                                         |
+| `PASS_WITH_CONCERNS`   | Concerns only, at least one | Default `pass` → lifecycle `blocked`, status `concerns_require_fix`. Explicit `review` → `awaiting_user_decision` |
 
-## Reviewer prompt obligations
+On round 1 a blocked lifecycle includes `# Fix Handoff`. Later rounds end at `# Re-review`. For either blocked lifecycle the **last budgeted round** returns `budget_exhausted` immediately. Do not start another fix on that result. For open IDs use the packet's original evidence and acceptance checks even when the JSON only shows short titles.
 
-### Round 1 — Review Findings
+### Parked concerns
 
-Must emit:
+Only act on a specific user decision. Confirm this is an active auto packet parked by `--completion=review`. Check remaining rounds before a new fix.
 
-1. Markdown table columns: `ID | 严重度 | 标题 | 证据 | Target files | Required fix | Acceptance check`
-   (full header set required even for a single `(none)` row; ID-only stubs are malformed)
-2. Severity tags: `[阻塞]` or `[非阻塞]`
-3. Exactly one terminal Verdict: `PASS` | `PASS_WITH_CONCERNS` | `BLOCKED` | `NO_FINDINGS`
-4. Do not put unescaped `|` inside table cells (TypeScript unions, shell pipes). Unescaped pipes cause fail-closed column-count rejection.
+- **Fix requested** after `re_review` → fix the authorized items, verify, then use `fix-completion` and `run --continue` on the same packet. Never force archive.
+- **Fix requested** after first-pass `review_findings` → no Fix Handoff exists. The writer refuses `fix-completion` on that anchor. Verify the authorized edits, report them and the checks separately, then use `run --continue --repo "$REPO" --packet "$PACKET"` directly. Never manufacture a stage or claim it was written. A request for another review alone allows that continuation without edits.
+- **Explicit acceptance** → `node "$RL" close --repo "$REPO" --packet "$PACKET" --reason accept-concerns`. Under lock the script requires open non-blocking IDs in the reconciled ledger and no blockers. It appends `# Decision Closure` with IDs, reason, original Verdict and timestamp, updates `decision_closure` / `archived` and moves the packet under its original slug. No Fix Completion, new review or upgrade to PASS.
 
-Rules:
+## Budget handling
 
-- `BLOCKED` requires ≥1 blocking finding with falsifiable breakage.
-- `PASS_WITH_CONCERNS` only when remaining items are all non-blocking.
-- Style/taste is never blocking.
+Use the JSON report even when the process exits 2. Include `packetPath`, `lastVerdict`, Reviewer evidence and the latest real Fixer conclusion and verification. `positions.fixer.fixRoundsCompleted` counts Fix Completion stages, never Reviewer rounds. It can be zero with `--rounds 1`. No `board` or `summary` command exists.
 
-### Round ≥2 — Re-review
+Only at exhaustion, check `sideby unattended status --json` if available. `on: true` **or** an explicit host statement that nobody is present and questions are refused means unattended. This includes non-interactive `agy -p` / `run_workflow` with that statement. Missing or failing sideby and a non-interactive command alone do not establish absence.
 
-Must emit **all** of:
+- **Present** — report and ask whether to grant more rounds. On authorization, finish any required fix and Fix Completion before `run --continue`. Add the granted `--rounds +N` or use `--rounds N` for an explicitly authorized absolute ceiling. Stop on deadlock with both positions, without resetting the budget.
+- **Unattended** — no questions, additional rounds, fixes, commits or merges of unresolved work. Record one deferred decision with `sideby unattended defer "$SUMMARY"` if available. Include only `unresolved.length`, branch (short SHA if detached), `roundsUsed` and `packet_id` from the packet. Exclude finding text. List the item in the terminal report even if deferral is unavailable or fails. Continue independent work only.
 
-1. `## Prior Findings Reassessment` — table `ID | 状态(resolved|partially|unresolved) | 复核证据` covering every prior finding ID
-2. `## New Findings` — same columns as round 1 (only load-bearing blockers allowed)
-3. `## Regression Surface`
-4. Terminal Verdict line (same vocabulary)
+## Consult as code review
 
-Missing any section (including Verdict) is **malformed**. Auto loop asks for one correction via resume; still malformed → stop, no half-write.
+`consult` is advisory even with a rubric. It records follow-ups in the same record via `--resume` with a matching `.session.json`. A resumed peer keeps its launcher. A fallback or degraded session may have lost prior context.
 
-## Verdict lifecycle (auto path)
+- Review words (审查 / 复审 / 评审 / 代码审核 / review / re-review / PASS/FAIL) plus a diff range, `git diff`, 新增提交, new commits or a worktree signal activate a best-effort three-round budget. Ordinary decisions do not count. Without `--raw` the review rubric uses `BLOCKED` / `PASS_WITH_CONCERNS` / `PASS`. Only P0/P1 or a reproduced P2 introduced by this diff on a real user path can block. From round 2 check earlier blockers and fix regressions. Codex uses `high` by default (`REVIEW_REREVIEW_EFFORT` can select `minimal`, `low`, `medium`, `high`, `xhigh` or `default` to preserve configured effort).
+- The target combines the real repo root, referenced worktree, branch and question filename prefix before `-review`. The counter uses the higher of count + 1 or a declared round (第 N 轮 / round N / filename `-rN-`). Only answers count. Idle entries expire after 8 hours. Git/state errors can allow a call with a warning. Report that gap.
+- `review_round_limit` refuses round 4+ before submission. Apply the presence and deferral rules above with the actual target and known findings, without inventing a packet. Only the user may set `REVIEW_EXTRA_ROUNDS_GRANTED_BY_USER=<n>` for 3 + n. The script records grants used alongside `${XDG_STATE_HOME:-$HOME/.local/state}/agentic-review-handoff/consult-rounds.json` in `consult-rounds.log`.
 
-This table is the auto-loop source of truth (scripts enforce it). Do **not** apply the classic lifecycle table in `packet-addressing.md` to auto packets.
+## Delivery and integrity
 
-| Mode / Verdict                           | lifecycle_state          | Typical `last_anchor`                                  | Action                                                                                           |
-| ---------------------------------------- | ------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| any / `PASS` or `NO_FINDINGS`            | `archived`               | `review_findings` or `re_review`                       | Archive packet; terminal report                                                                  |
-| default `pass` / `PASS_WITH_CONCERNS`    | `blocked`                | first round: `fix_handoff`; re-review: `re_review`     | Return `concerns_require_fix`; Fixer fixes + `fix-completion` + `run --continue`, without asking |
-| explicit `review` / `PASS_WITH_CONCERNS` | `awaiting_user_decision` | first round: `review_findings`; re-review: `re_review` | User may `close --reason accept-concerns` or `run --continue`                                    |
-| any / `BLOCKED`                          | `blocked`                | first round: `fix_handoff`; re-review: `re_review`     | Return blockers; Fixer fixes + `fix-completion` + `run --continue`                               |
+`run` reports liveness on stderr immediately and every 30 seconds. `REVIEW_LOOP_TIMEOUT_MS` accepts a positive finite override in milliseconds. User cancellation uses `$REPO/.review-handoff/STOP` or per-packet `runtime/<packet_id>/STOP` under that directory. For uncertainty follow [startup recovery](environment-recovery.md). The adapter may degrade resume to a new session only for a missing ID, unsupported resume or immediate, unambiguous session-not-found rejection.
 
-A fresh `run` needs `--reviewer` or `--host`: with `--host=<product>` the saved Reviewer preference (`review-loop prefs`; default `claude,codex,grok`, host kept) supplies the Reviewer and `--fallback`, and the result carries `reviewerFrom`; with neither it fails with `REVIEWER_REQUIRED` before any external call (see SKILL.md § Reviewer selection). `--reviewer-command=<launcher>` binds a named account launcher such as `grok002` to that product. `completion`, Reviewer, launcher and `--fallback` persist across `run --continue`; an explicit different `--reviewer` on continue drops the inherited launcher. A Reviewer invoke that times out (`timedOut: true`) moves the same round to the next `--fallback` product in a new session; the run state then names that product and the result carries `fallbacks: [{ from, to, reason }]`. A user stop, a non-zero exit or empty output stays `DELIVERY_UNKNOWN` (no retry), and so does a timeout with no fallback left.
-
-### Finding ledger (runtime `auto-run-state.json`)
-
-**Anti-tamper (not crash-safe dual-write):** before the long Reviewer await, pin `roundStartPacketHash`. After Reviewer returns (and after one correction if any), current packet hash must still match that pin; then stage write uses the same `expectedHash`. External rewrite mid-await → `packet_hash_mismatch` (never re-baselines from post-await content).
-
-**Crash / dual-write non-goals:** packet Markdown + `auto-run-state.json` are two files; mid-write process kill may leave them inconsistent. Next run fails closed (`PACKET_HASH_MISMATCH` or `STATE_RECOVERY_REQUIRED`). Leftover `pendingStage` from the removed journal auto-replays is **not** applied — explicit recovery or a new packet is required. Do not claim kill/power-loss exactly-once recovery without a real transactional store. Changes to these persistence or recovery **claims** are subject to the maintainer-only [protocol evolution gate](./protocol-evolution-gate.md) (not loaded on ordinary auto-loop runs).
-
-**Legacy / stale ledger rebuild:** if `findingCatalog` is missing or inconsistent with packet review stages, replay `# Review Findings` + every `# Re-review` through the same parsers/ledger/verdict invariants. Unreadable stages → `STATE_MIGRATION_REQUIRED` (before Reviewer invoke). Markdown replay is migration only; normal `close` still reads structured ledger after reconcile.
-
-After each successful Reviewer parse, the Fixer script persists:
-
-| Field            | Meaning                                                                        |
-| ---------------- | ------------------------------------------------------------------------------ |
-| `findingCatalog` | Stable map `id → { severity, title, targetFiles, blocking, ... }`              |
-| `openBlocking`   | IDs still open as blockers (recomputed from reassessment + catalog each round) |
-| `openConcerns`   | IDs still open as non-blocking concerns                                        |
-
-Re-review `PASS_WITH_CONCERNS` terminal `concerns` and `close` **must** read this ledger — not re-parse Markdown tables (New Findings is empty under valid PWC).
-
-Verdict invariants (fail-closed before write):
-
-- `PASS_WITH_CONCERNS` → `openBlocking=[]` and `openConcerns.length ≥ 1`
-- `PASS` / `NO_FINDINGS` → both open sets empty
-- `BLOCKED` → `openBlocking.length ≥ 1`
-
-`parseReReview` prior-blocker gate uses **all historical blocking IDs in catalog**, not only the previous `openBlocking` set (so a re-opened blocker still fails PASS).
-
-### Decision Closure (`close --reason accept-concerns`)
-
-Opt-in review-only terminal path when lifecycle is `awaiting_user_decision` after `PASS_WITH_CONCERNS`:
-
-- Requires packet lock + content-hash guard (same as other auto stage writes).
-- Reads `findingCatalog` + non-empty `openConcerns` from runtime state under the lock; missing/corrupt ledger → **fail closed** (no Markdown reverse-parse for re-review packets).
-- Appends `# Decision Closure` with reason, original Verdict `PASS_WITH_CONCERNS`, accepted concern IDs, and timestamp.
-- Sets `last_anchor=decision_closure`, `lifecycle_state=archived`, `mv` to `archive/` under the **packet_id slug** (no path rewrite).
-- Does **not** rewrite the original Verdict to `PASS`, does **not** invent Fix Completion, and does **not** trigger re-review.
-- Default `completion=pass` never calls `close`; it fixes and re-reviews. `close` is available only after explicit `completion=review` parked the packet.
-
-## Convergence rules (8+1)
-
-1. Round budget default 3 (ceiling, not quota).
-2. Early stop when re-review clears all blockers and no new blockers.
-3. Blocking findings must name falsifiable breakage (correctness/contract/security/data loss).
-4. Only blockers gate PASS; non-blocking = backlog.
-5. From round 2, new opinions only for load-bearing blockers.
-6. Deadlock → stop with structured disagreement (not a freeze Gate).
-7. Verdict vocabulary above is exclusive.
-8. Diff >500 lines: warn and suggest split (do not hard-fail).
-9. Budget exhaust / deadlock exits as user report; continue = new budget authorization from the user, never self-granted. An unattended run defers an exhausted budget instead of asking (SKILL.md § Budget exhausted).
-
-## Delivery / stop semantics
-
-- Stdout silence is not failure. A living Reviewer may be reasoning without
-  partial output; do not manually kill, retry, or start a second Reviewer
-  before the configured deadline.
-- The adapter owns the only automatic invocation deadline. STOP remains the
-  explicit user cancellation path.
-- Non-zero / empty / STOP → conservative `DELIVERY_UNKNOWN`; the adapter does not retry these failures automatically. Only an explicit `timedOut: true` permits the run/consult script to advance to the next configured fallback product, as described above. A timeout with no remaining fallback also returns `DELIVERY_UNKNOWN`. The visible Fixer diagnoses local startup faults before escalating to the user; this status alone is not a confirmation gate.
-- Proven failure before submission permits one Fixer-driven retry after an invocation-local correction under existing authorization. Socket operations, shared-service repair, and account configuration changes are outside this skill. See `environment-recovery.md`. The adapter does not repair the environment or guarantee non-delivery.
-- A real timeout does not authorize resubmission to the same product. Configured fallback starts a new session with the next product and records the switch; it does not prove non-delivery of the timed-out invocation. Empty output without pre-submission proof and ambiguous connection failure do not activate fallback or automatic retry. STOP is cancellation, not a repair trigger.
-- Resume degrades to newSession only for: missing session id, T0 resume unsupported, CLI "session not found".
-- Gray-zone connection failures do **not** degrade (would double-review).
-- External packet rewrite between calls → hash mismatch refuse + stop.
-
-## Consult (advisory)
-
-`consult` is one-shot, advisory. Fixer must not silently adopt peer stance unless the user explicitly authorized "一致即采纳" for that turn. Records land in `.review-handoff/runtime/consults/`.
-
-Code review through `consult` (question names a diff range, `git diff`, 新增提交 or a worktree path, plus 审查/复审/评审/review/PASS/FAIL): prefer `run`. When used anyway:
-
-- Rounds are counted per target: `--repo` realpath + first Git work tree in the question + its branch + question-file prefix before `-review`. State: `${XDG_STATE_HOME:-~/.local/state}/agentic-review-handoff/consult-rounds.json`; a target idle 8 hours restarts at 1. Round = max(count + 1, declared round from 第 N 轮 / `round N` / file name `-rN-`). A round is saved only after the peer answers.
-- From round 2 a Codex peer gets `-c model_reasoning_effort=high` for that call: a re-review only checks earlier blockers and the fix diff (one measured case: 216 s at high vs 389 s at xhigh, same verdict and findings). `REVIEW_REREVIEW_EFFORT=<minimal|low|medium|high|xhigh>` picks another level; `default` keeps the configured effort.
-- Round > 3 is refused before the peer runs (`status: review_round_limit`, exit 2, next steps on stderr). Only the user grants more: `REVIEW_EXTRA_ROUNDS_GRANTED_BY_USER=<n>` raises the limit to 3 + n; a round past 3 that runs on it is echoed to stderr, the JSON result, the record and `consult-rounds.log`.
-- Counting is best effort, not enforcement: any state or Git error lets the consult through with one warning line.
-- Without `--raw`, the decision framing is replaced by a review rubric (rule 3–5 above, verdicts `BLOCKED` / `PASS_WITH_CONCERNS` / `PASS`); `--raw` only counts.
+- The script pins `roundStartPacketHash` before awaiting the Reviewer and checks it before append, including after correction. `packet_hash_mismatch` / `PACKET_HASH_MISMATCH`, `evidence_hash_mismatch` or lock conflict → stop. Do not overwrite a competing writer, reseed hashes or manually edit runtime files.
+- On incomplete catalog state the script can replay packet review stages through parsers and ledger checks. Unreadable stages give `STATE_MIGRATION_REQUIRED`. A leftover `pendingStage` gives `STATE_RECOVERY_REQUIRED` without automatic replay. Preserve evidence for explicit recovery.
+- Packet Markdown is the audit record. Its update, runtime JSON and archive move are separate operations. A crash can leave them inconsistent. There is no guarantee of crash recovery or exactly-once delivery. See the [evolution gate](protocol-evolution-gate.md) before changing these claims.

@@ -4,11 +4,11 @@
 Subcommands:
   report    totals, per-language counts and the files with the most comments
   snapshot  write the baseline file from the current tree
-  check     fail when any file has more counted comment lines than its baseline
+  check     fail when the scoped total exceeds the saved baseline total
 
-Counted = cloc full-line comment lines minus lines carrying an allowed marker
-(WHY:, HACK(, ADR-, tool directives, license headers). Trailing comments on a
-code line are code to cloc and are not counted.
+check reads paths and exclusions from the baseline and accepts no paths.
+An allowed marker (WHY:, HACK(, ADR-<n>, a recognized directive or license
+tag) exempts the entire comment block. cloc counts trailing comments as code.
 """
 
 from __future__ import annotations

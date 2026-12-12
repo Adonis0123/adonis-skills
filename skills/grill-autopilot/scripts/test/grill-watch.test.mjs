@@ -75,6 +75,19 @@ const meta = entry(
 );
 
 describe("parsers", () => {
+  it("identifies the Cursor host from its product name and CLI alias", () => {
+    assert.deepEqual(parseSeat("cursor"), { product: "cursor", account: null });
+    assert.equal(parseSeat("cursor-cli").product, "cursor");
+    assert.equal(parseSeat("cursor:work").product, "cursor");
+    assert.equal(parseSeat("cursorless").product, "unknown");
+  });
+
+  it("recognizes Cursor launchers and preserves their account names", () => {
+    for (const account of ["cursor-cli002", "cursor-agent", "Cursor003"]) {
+      assert.deepEqual(parseSeat(account), { product: "cursor", account });
+    }
+  });
+
   it("reads seats from product:account or launcher names", () => {
     assert.deepEqual(parseSeat("codex:codex003"), {
       product: "codex",
@@ -324,6 +337,30 @@ describe("deriveState", () => {
         amended: null,
       },
     ]);
+  });
+
+  it("ignores a stray overturn on a decision outside the red-team review", () => {
+    const s = deriveState(
+      [
+        meta,
+        entry("round-1.md", ROUND_1, 2000),
+        entry("answers-1.md", ANSWERS_1, 3000),
+        entry("gate-1.json", { results: [], reask: [], stop: [] }, 4000),
+        entry(
+          "ledger.json",
+          {
+            questions: { Q1: { status: "Decided", hardToReverse: false } },
+          },
+          4000,
+        ),
+        entry("redteam-question.md", "Q2", 5000),
+        entry("redteam.md", "Q1: overturn: unrelated\nQ99: hold", 6000),
+      ],
+      6500,
+    );
+    assert.equal(s.totals.Decided[0].redteam, null);
+    assert.deepEqual(s.messages.find((m) => m.role === "redteam").verdicts, []);
+    assert.equal(s.activity.task, "close");
   });
 
   it("sends an overturn to one more round before the Interviewer closes", () => {

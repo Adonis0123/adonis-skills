@@ -1,4 +1,4 @@
 interface:
   display_name: "Commit Push"
-  short_description: "Commit a focused local change set and push the branch"
+  short_description: "Commit and push one change or push existing commits"
   default_prompt: "Use $commit-push to commit my current focused changes and push the current branch."

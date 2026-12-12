@@ -106,6 +106,60 @@ describe("--fallback", () => {
     assert.equal(loadRunState(dir, r.packetId).reviewer, "codex");
   });
 
+  it("continues after a timeout with only the unused fallbacks", async () => {
+    const repoRoot = initTempRepo();
+    const env = { XDG_CONFIG_HOME: repoRoot };
+    const first = products({
+      claude: "timeout",
+      codex: `| ID | Severity | Title | Evidence | Target files | Required fix | Acceptance check |
+|---|---|---|---|---|---|---|
+| C1 | [非阻塞] | naming | vague title | README.md | clarify | read title |
+
+## Verdict
+PASS_WITH_CONCERNS`,
+    });
+    const r1 = await cmdRun({
+      repoRoot,
+      env,
+      reviewer: "claude",
+      fallback: "codex,grok",
+      completion: "review",
+      adapterFactory: first.factory,
+    });
+    assert.equal(r1.status, "awaiting_user_decision");
+    const saved = loadRunState(repoRoot, r1.packetId);
+
+    const second = products({
+      codex: "timeout",
+      grok: `## Prior Findings Reassessment
+| ID | Status | Evidence |
+|---|---|---|
+| C1 | resolved | title clarified |
+
+## New Findings
+| ID | Severity | Title | Evidence | Target files | Required fix | Acceptance check |
+|---|---|---|---|---|---|---|
+| (none) | — | — | — | — | — | — |
+
+## Regression Surface
+README only.
+
+## Verdict
+PASS`,
+    });
+    const r2 = await cmdRun({
+      repoRoot,
+      env,
+      continue: true,
+      adapterFactory: second.factory,
+    });
+    assert.deepEqual(saved.fallback, ["grok"]);
+    assert.deepEqual(second.calls, ["codex", "grok"]);
+    assert.equal(r2.status, "archived");
+    assert.equal(r2.round, 2);
+    assert.deepEqual(loadRunState(repoRoot, r1.packetId).fallback, []);
+  });
+
   it("does not move on for a failure that is not a timeout, nor without a fallback", async () => {
     const dir = initTempRepo();
     const p = products({ codex: "fail", claude: PASS });

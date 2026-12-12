@@ -1,29 +1,38 @@
 # App and skill maintenance
 
-Use this runbook when upgrading Kimi Computer Use. Maintain the skill in `adonis-skills/skills/kimi-computer-use/`; synchronize installed copies after source validation. Use an existing authorized scheduled updater where present, rather than creating another schedule.
+## Install
 
-## Check and upgrade
+If KimiCU.app is missing, point to the official plugin. For an authorized install, update Kimi Code, open `Plugins`, choose `official` and install `Kimi Computer Use`. Never use a reposted script or binary. After installation run the [routine check](../SKILL.md#health-and-setup) and both signature checks below before host setup.
 
-1. Record the installed app version, signature/Gatekeeper result, `service-status`, and `xpc-ping`. Identify the actual skill source and intended host entrypoints; preserve focused source changes before editing.
+```bash
+codesign --verify --deep --strict /Applications/KimiCU.app
+spctl --assess --type execute -vv /Applications/KimiCU.app
+```
+
+Reserve these checks for installation and upgrades. If verification fails, report the failing layer and keep evidence for official recovery. Do not bypass Gatekeeper or reinstall a healthy service for a host connection issue.
+
+## Upgrade the app
+
+1. Record the [routine check](../SKILL.md#health-and-setup) and [signature checks](#install) before upgrading. Identify the actual skill source and intended host entrypoints. Preserve existing edits.
 2. Use the signed app's official upgrade command:
 
    ```bash
    /Applications/KimiCU.app/Contents/MacOS/kimi-cu upgrade </dev/null
    ```
 
-   EOF prevents an unattended prompt from hanging; it is not consent. Handle account login or macOS permission prompts through the user when required. Do not install a reposted binary or repeatedly reinstall a healthy service to repair a host connection.
+   Record the installed and latest versions it prints. EOF prevents an unattended prompt from hanging and grants no consent. Leave login and permission prompts to the user.
 
-3. Recheck the bundle version, signature, Gatekeeper, service registration and permissions. `xpc-ping` is the permission source of truth. If verification fails, report the failing layer and retain evidence before selecting an official recovery path.
+3. Repeat both sets of checks after the upgrade. Compare the bundle version, signature, Gatekeeper, service registration and `xpc-ping` permissions with the baseline.
 
 ## Prove the new session
 
 1. Open a fresh MCP session with the registered command. Compare the `initialize` server version with the installed bundle version. Discover the live tool schema, then complete `list_apps` and `get_app_state(app=com.apple.finder, mode=ax)`.
 2. Treat `Transport closed` on an old connection after upgrade (including existing Antigravity (`agy`) sessions) as a reason to reconnect the affected host session, not to rewrite working registrations (such as `~/.gemini/config/mcp_config.json`) or bypass permissions.
 3. A standalone stdio check proves that server session only. For each host in the requested acceptance scope, distinguish skill discovery, MCP connection, tool discovery, completed model tool calls and old-session recovery. Use [host-configs.md](host-configs.md) only for the relevant host. Mark untested layers `UNVERIFIED`.
-4. Preserve each host's preferred native Computer Use and model. Explicitly requested Kimi smoke tests can use Kimi; they do not make it the global default. Real pointer/keyboard actions across AI hosts still share one desktop and must be serialized.
+4. Preserve each host's preferred model and native defaults during explicit Kimi checks.
 
-## Deliver and record
+## Distribute the skill and record results
 
-Run `pnpm skills:finalize -- skills/kimi-computer-use` from the source repository when skill content changes. Synchronize intended host entrypoints, compare installed file contents, and run the installation manager's source-classification check when applicable. A readable symlink does not prove an existing session loaded the new instructions.
+For skill-only changes, skip the app upgrade. Maintain `adonis-skills/skills/kimi-computer-use/`. When skill content changes, run `pnpm skills:finalize -- skills/kimi-computer-use` from the source repository. After source validation, synchronize intended host entrypoints, compare installed file contents and run the installation manager's source-classification check when applicable. A readable symlink does not prove an existing session loaded the new instructions.
 
-Save a bounded report outside public skill source with old/new versions, rule hashes, host/model when known, verification outcomes, changed files and recovery needs. Do not retain app inventories, window contents or credentials. Reuse the existing scheduler; scheduled exit success is not proof of all-host model acceptance. Commit or push only when requested.
+Save a bounded report outside public skill source with old/new versions, rule hashes, host/model when known, verification outcomes, changed files and recovery needs. Do not retain app inventories, window contents or credentials. Reuse an existing authorized updater when present. Do not create another schedule or infer host acceptance from a successful scheduled run. Commit or push only when requested.
