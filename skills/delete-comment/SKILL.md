@@ -43,7 +43,7 @@ Classify each remaining comment once, even in exempt blocks. A single `WHY:`, `H
 
 ## Report or apply
 
-- Give scope, `commentLines`, `allowedLines` and `countedLines`. Include a table of all five classes plus kept exceptions, with block/line counts and quoted `file:line` examples.
+- Give scope, `commentLines`, `allowedLines` and `countedLines`. `countedLines` is the upper bound of lines shed, not the estimate: in a well-kept repo most counted lines are decision records or code-coupled docs. Include a table of all five classes plus kept exceptions, with block/line counts and quoted `file:line` examples.
 - Give sampled/total files with comments and counted lines (`x/y`). Of the `x` counted lines read, let `d` be removable Tautology, Stale and Excuse **lines**. Estimate `d × y / x`, or give observations only if `x = 0`. Separate exempt deletions and count drops from new markers.
 - List proposed ADR titles, one line per issue, and the existing gate for a total-count check (CI needs `cloc`). Under **Not covered** name excluded paths, untracked files, unsampled areas, unknown languages and trailing comments (`cloc` counts those lines as code).
 

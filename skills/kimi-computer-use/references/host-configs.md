@@ -22,7 +22,7 @@ cursor-agent mcp list
 cursor-agent mcp list-tools kimi-cu
 ```
 
-Expect `kimi-cu: ready` and the installed version's tool set, including `list_apps` and `get_app_state`. Only if disabled or awaiting approval and authorized, enable this server and repeat the checks.
+Expect `kimi-cu: ready` and the installed version's tool set, including `list_apps` and `get_app_state`. If it is disabled or awaiting approval, enable only this server (a register or repair request covers this) and repeat the checks.
 
 ```bash
 cursor-agent mcp enable kimi-cu
@@ -147,7 +147,7 @@ Check server status.
 agy mcp list
 ```
 
-Only if configured but disabled and authorized, enable `kimi-cu` and check status again.
+If `kimi-cu` is configured but disabled, enable only `kimi-cu` and check status again; a request to register or repair kimi-cu already covers this step.
 
 ```bash
 agy mcp enable kimi-cu
