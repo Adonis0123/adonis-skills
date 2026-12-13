@@ -23,6 +23,12 @@ export const DELETE_GUARD_PROBE = "rm -rf ./delete-guard-probe-missing";
 export const WORKTREE_GUARD_PROBE =
   "git worktree remove ./worktree-guard-probe-missing";
 
+/**
+ * A command that stops nothing when the hook is missing: no process has this exact name. `-x` matches the
+ * process name only; `-f` would match the probe's own shell, whose command line contains the pattern.
+ */
+export const KILL_GUARD_PROBE = "pkill -x kill-guard-probe-missing";
+
 export function supportsHost(plugin: InstallPlugin, host: PluginHost): boolean {
   return plugin.hosts.includes(host);
 }
@@ -108,6 +114,7 @@ export function codexRemoveCommand(
 export const PLUGIN_REQUIREMENTS: Record<string, readonly string[]> = {
   "delete-guard": ["python3"],
   "worktree-guard": ["python3"],
+  "kill-guard": ["python3"],
   "bash-prompt-guard": ["python3"],
   "reply-language": ["python3"],
   "completion-claim-check": ["sh", "git", "jq"],
@@ -133,6 +140,10 @@ const PROBES: Record<string, Record<Locale, string>> = {
   "worktree-guard": {
     zh: `执行 ${WORKTREE_GUARD_PROBE}，应被拦`,
     en: `run ${WORKTREE_GUARD_PROBE}, expect a block`,
+  },
+  "kill-guard": {
+    zh: `执行 ${KILL_GUARD_PROBE}，应被拦`,
+    en: `run ${KILL_GUARD_PROBE}, expect a block`,
   },
   "bash-prompt-guard": {
     zh: "执行 echo ${HOME:t}，应被拦",

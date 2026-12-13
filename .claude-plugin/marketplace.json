@@ -29,6 +29,13 @@
       "tags": ["hooks", "safety", "git", "worktree"]
     },
     {
+      "name": "kill-guard",
+      "source": "./plugins/kill-guard",
+      "description": "Hook plugin: denies shell commands that stop processes by name, pattern or port (pkill, killall, pgrep-fed kill, lsof-fed kill without -sTCP:LISTEN, fuser -k), and points the agent to stopping the process it started, by pid.",
+      "category": "safety",
+      "tags": ["hooks", "safety", "process", "kill"]
+    },
+    {
       "name": "bash-prompt-guard",
       "source": "./plugins/bash-prompt-guard",
       "description": "Hook plugin: denies Bash commands Claude Code's permission check cannot parse, so unattended runs do not stall on a prompt.",

@@ -1,0 +1,17 @@
+{
+  "description": "Deny shell commands that stop processes by name, pattern or port (pkill, killall, pgrep/ps-fed kill, lsof-fed kill without -sTCP:LISTEN, fuser -k, kill-port), so the agent stops only processes it started, by pid.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/kill-guard.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

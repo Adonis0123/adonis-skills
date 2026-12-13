@@ -1,0 +1,9 @@
+{
+  "name": "kill-guard",
+  "description": "PreToolUse hook that denies shell commands stopping processes by name, pattern or port (pkill, killall, pgrep/ps-fed kill, lsof-fed kill without -sTCP:LISTEN, fuser -k, kill-port, kill -9 -1), and points the agent to stopping the process it started, by pid. A guard against accidents, not a sandbox.",
+  "author": {
+    "name": "Adonis0123"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/Adonis0123/adonis-skills/tree/main/plugins/kill-guard"
+}
