@@ -43,6 +43,51 @@ export function descriptionProblems(rawDescription) {
   return problems;
 }
 
+const CATALOG_COPY_KEYS = [
+  "displayName",
+  "group",
+  "tags",
+  "summary_zh",
+  "use_cases",
+  "use_cases_zh",
+];
+
+/** Validate Agent Skills metadata rules (string values only; no catalog copy in SKILL.md). */
+export function frontmatterMetadataProblems(frontmatter) {
+  const problems = [];
+  const rawMeta = frontmatter.metadata;
+  const metaIsObject =
+    typeof rawMeta === "object" && rawMeta !== null && !Array.isArray(rawMeta);
+
+  for (const key of CATALOG_COPY_KEYS) {
+    if (key in frontmatter || (metaIsObject && key in rawMeta)) {
+      problems.push(
+        `frontmatter 不应包含目录字段 "${key}"；请把访客展示文案写进 apps/web/content/skill-catalog.yaml`,
+      );
+    }
+  }
+
+  if (!metaIsObject) {
+    problems.push("frontmatter.metadata 必须是一个对象");
+    return problems;
+  }
+
+  const meta = rawMeta;
+
+  if (typeof meta.author !== "string" || !meta.author.trim()) {
+    problems.push("frontmatter.metadata.author 不能为空");
+  }
+
+  for (const [key, value] of Object.entries(meta)) {
+    if (typeof value !== "string") {
+      problems.push(
+        `frontmatter.metadata.${key} 必须是字符串（当前为 ${typeof value}），Agent Skills 规范只允许字符串 metadata 值`,
+      );
+    }
+  }
+  return problems;
+}
+
 async function exists(targetPath) {
   try {
     await fs.access(targetPath);
@@ -127,17 +172,9 @@ async function main() {
         errors.push(`[${entry.name}] ${problem}`);
     }
 
-    if (
-      typeof frontmatter.metadata !== "object" ||
-      frontmatter.metadata === null ||
-      Array.isArray(frontmatter.metadata)
-    )
-      errors.push(`[${entry.name}] frontmatter.metadata 必须是一个对象`);
-    else if (
-      typeof frontmatter.metadata.author !== "string" ||
-      !frontmatter.metadata.author.trim()
-    )
-      errors.push(`[${entry.name}] frontmatter.metadata.author 不能为空`);
+    for (const problem of frontmatterMetadataProblems(frontmatter)) {
+      errors.push(`[${entry.name}] ${problem}`);
+    }
 
     // Mirror guard scope is intentionally narrow:
     // only enforce the reserved pages-router placeholder that is required by SKILL.md.

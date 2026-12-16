@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   DESCRIPTION_MAX_LENGTH,
   descriptionProblems,
+  frontmatterMetadataProblems,
 } from "../validate-skills.mjs";
 
 const ok = "Generate commit messages from staged diffs. Use when committing.";
@@ -44,4 +45,38 @@ test("XML tags are reported, plain comparisons are not", () => {
 
 test("too short descriptions keep the existing message", () => {
   assert.match(descriptionProblems("short")[0], /过短/);
+});
+
+test("frontmatterMetadataProblems requires string metadata values and forbids catalog keys", () => {
+  assert.deepEqual(
+    frontmatterMetadataProblems({
+      name: "demo",
+      description: ok,
+      metadata: { author: "adonis", version: "1.0.0" },
+    }),
+    [],
+  );
+
+  const badType = frontmatterMetadataProblems({
+    name: "demo",
+    description: ok,
+    metadata: { author: "adonis", version: 1 },
+  });
+  assert.match(badType[0], /必须是字符串/);
+
+  const badCopy = frontmatterMetadataProblems({
+    name: "demo",
+    description: ok,
+    summary_zh: "不该写这里",
+    metadata: { author: "adonis", tags: ["git"] },
+  });
+  assert.equal(badCopy.length, 3);
+  assert.match(badCopy[0], /skill-catalog\.yaml/);
+
+  const nonObjectMeta = frontmatterMetadataProblems({
+    name: "demo",
+    description: ok,
+    metadata: "bad-string",
+  });
+  assert.deepEqual(nonObjectMeta, ["frontmatter.metadata 必须是一个对象"]);
 });
