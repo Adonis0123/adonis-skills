@@ -9,6 +9,7 @@ import os
 import plistlib
 import subprocess
 import sys
+import time
 import tempfile
 import unittest
 from pathlib import Path
@@ -810,6 +811,20 @@ class Round5(TmpCase):
         # A worktree removed from disk afterwards still maps to its own checkout, by path layout.
         from audit_common import file_checkout
         self.assertEqual(file_checkout(f"{a}/.worktrees/gone/src/b.py"), f"{a}/.worktrees/gone")
+        # Branch names with a slash nest one level deeper; two of them are two checkouts, on disk or not.
+        self.assertEqual(file_checkout(f"{a}/.worktrees/feat/one/src/b.py"), f"{a}/.worktrees/feat/one")
+        self.assertEqual(EX.checkout_root(f"{a}/.worktrees/hotfix/two/src"), f"{a}/.worktrees/hotfix/two")
+        live = Path(a) / ".worktrees" / "team" / "three"
+        (live / "src").mkdir(parents=True)
+        (live / ".git").write_text(f"gitdir: {a}/.git/worktrees/three\n")
+        self.assertEqual(file_checkout(f"{live}/src/b.py"), str(live))
+        # A session that only wrote outside its project does not compete for the checkout it started in.
+        self.assertEqual(file_checkout(f"{a}/.claude/worktrees/fix/src/b.py"), f"{a}/.claude/worktrees/fix")
+        one, two = (session(i, (("Edit", {"file_path": f"{a}/.worktrees/feat/{n}/x.py"}),)) for i, n in ((5, "one"), (6, "two")))
+        p = AG.aggregate([one, two])["parallel"]
+        self.assertEqual((p["sessions"], p["isolated_worktree"], p["separate_clone"]), (2, 2, 0))
+        notes = session(4, (("Write", {"file_path": f"{self.tmp}/notes/brief.md"}),))
+        self.assertEqual(AG.aggregate([notes, partner])["parallel"]["sessions"], 0)
 
     def test_04_clones_of_one_remote_are_isolated(self):
         a, b = self.clone("app"), self.clone("app2", "https://user:pw@git.example.com/org/app")
@@ -1231,10 +1246,10 @@ class Round7(TmpCase):
                 ("Bash", {"command": "# open-code-review-delegate\ncodex exec - \"say hi\""}),
             )),
         ]
-        expected = [True, True, False, True, True, False, True, True, False, False]
+        expected = [True, True, False, True, True, False, True, False, False, False]
         self.assertEqual([bool(r.get("fresh_review")) for r in rows], expected)
         rev = AG.aggregate(rows)["hosts"]["claude"]["cohorts"]["review"]
-        self.assertEqual(rev, {"n": 10, "fresh_review": 6})
+        self.assertEqual(rev, {"n": 10, "fresh_review": 5})
 
 
 class Round8(TmpCase):
@@ -1273,14 +1288,86 @@ class Round8(TmpCase):
             "codex exec - 'say hi'; printf '%s\\n' 'ocr delegate'",
             "codex exec resume 123 'run open-code-review-delegate'",
             "claude --resume abc -p 'run open-code-review-delegate'",
-            "codex exec - <<'EOF'\nrun open-code-review-delegate\nEOF",
         ):
             r = EX.new_row("claude", "/x/s.jsonl")
             EX.tool_call(r, "Bash", {"command": cmd})
             self.assertFalse(r.get("_fresh_review"), cmd)
+        # A heredoc on stdin is the prompt itself, so this does dispatch a review.
+        r_in = EX.new_row("claude", "/x/s.jsonl")
+        EX.tool_call(r_in, "Bash", {"command": "codex exec - <<'EOF'\nrun open-code-review-delegate\nEOF"})
+        self.assertTrue(r_in.get("_fresh_review"))
         r_ok = EX.new_row("claude", "/x/s.jsonl")
         EX.tool_call(r_ok, "Bash", {"command": "codex exec - 'run open-code-review-delegate'"})
         self.assertTrue(r_ok.get("_fresh_review"))
+
+    def test_03_review_wrappers_prompt_files_and_other_jobs(self):
+        def fresh(*calls):
+            r = EX.new_row("claude", "/x/s.jsonl")
+            for name, args in calls:
+                EX.tool_call(r, name, args)
+            return bool(r.get("_fresh_review"))
+
+        def agent(title, prompt):
+            return "Agent", {"subagent_type": "general-purpose", "description": title, "prompt": prompt}
+        brief = ("Write", {"file_path": "/t/brief.md", "content": "只读，不改文件。审查未提交改动，只报问题。"})
+        loop = "node ~/.claude/skills/agentic-review-handoff/scripts/review-loop.mjs"
+        for calls in (
+            (brief, ("Bash", {"command": "zsh ~/.claude/scripts/codex-exec.zsh - < /t/brief.md > /t/out.md"})),
+            (brief, ("Bash", {"command": 'sideby run claude:main -- -p "$(cat /t/brief.md)"'})),
+            (("Bash", {"command": "cat > $S/q.md <<'EOF'\nReview the uncommitted changes, read-only.\nEOF\n"
+                                  "codex exec -s read-only - < $S/q.md"}),),
+            (("Bash", {"command": f"{loop} run --repo . --reviewer=codex"}),),
+            (("Bash", {"command": f'RL={loop[5:]}\nnode "$RL" run --repo .'}),),
+            (agent("Codex 复审改动", "只读，不改文件。看工作区 diff，列出缺陷。"),),
+            (agent("Review", "Review the diff read-only; do not fix any findings"),),
+            (brief, ("Bash", {"command": "cat /t/brief.md | codex exec -"})),
+            (("Bash", {"command": "codex exec -s read-only - <<EOF >/t/out\nReview the uncommitted diff.\nEOF"}),),
+            (("Bash", {"command": "cat > /t/long.md <<'EOF'\nReview the diff, read-only.\n" + "x" * 4100
+                                  + "\nEOF\ncodex exec - < /t/long.md"}),),
+            (("Bash", {"command": 'zsh "$HOME/.claude/scripts/codex-exec.zsh" review --uncommitted'}),),
+            (brief, ("Bash", {"command": "zsh /s/codex-exec.zsh -c model=x - < /t/brief.md"})),
+            (("Bash", {"command": 'node "/t/review-loop.mjs" run'}),),
+            (("apply_patch", {"_raw": "*** Begin Patch\n*** Add File: /t/q.md\n+Review the diff, read-only.\n*** End Patch"}),
+             ("Bash", {"command": "codex exec - < /t/q.md"})),
+            (("write_to_file", {"TargetFile": "/t/q.md", "CodeContent": "Review the diff, read-only."}),
+             ("run_command", {"CommandLine": "codex exec - < /t/q.md"})),
+            (("invoke_subagent", {"TypeName": "research", "Role": "Code Reviewer", "Prompt": "Look at the diff."}),),
+        ):
+            self.assertTrue(fresh(*calls), calls)
+        for calls in (
+            (("Bash", {"command": "codex exec - < /t/unknown.md"}),),  # prompt never seen
+            (brief, ("Bash", {"command": "codex exec - < /other/brief.md"})),  # same name, another file
+            (brief, ("Bash", {"command": "zsh /s/codex-exec.zsh resume --last - < /t/brief.md"})),
+            (agent("Story", "Review story changes read-only"),),
+            (agent("", "只读，审查视频改动"),),
+            (agent("", "Research open-code-review-delegate alternatives"),),
+            (("Agent", {"subagent_type": "story-reviewer", "prompt": "Review the story"}),),
+            (("Agent", {"subagent_type": "verifier", "prompt": "Run the tests"}),),
+            (("Agent", {"subagent_type": "code-reviewer", "prompt": "Fix the null check"}),),
+            (("Bash", {"command": f"{loop} --version"}),),
+            (("Bash", {"command": f"{loop} run -h"}),),
+            (brief, ("Bash", {"command": "cat /t/brief.md | wc -c; codex exec 'hi'"})),
+            (("Bash", {"command": "codex exec -s read-only --add-dir '/s/open-code-review-delegate' -"}),),
+            (("Bash", {"command": f"{loop} prefs"}),),
+            (("Bash", {"command": f"{loop} run --help"}),),
+            (brief, ("Bash", {"command": "cat /t/brief.md"})),
+            (agent("修 panel 审查发现", "按代码审查的发现修复 a.py，不修改测试"),),
+            (agent("Research review tools", "Read-only. Compare code review tools."),),
+            (agent("提交前审核 s01-s06", "只读，不改文件。这些镜头马上要提交视频生成，你是审核。"),),
+            (agent("Story review", "只读，不改文件。逐镜挑错。"),),
+            (agent("跑验证", "只读，不改文件。branch `feat/weekly-review` 的脚本跑一遍。"),),
+        ):
+            self.assertFalse(fresh(*calls), calls)
+        review = ("Bash", {"command": "codex exec -s read-only - < /t/brief.md"})
+        row = plain(EX.claude(write_jsonl(self.tmp / "w.jsonl", claude_session(tools=(brief, review)))))
+        self.assertTrue(row["fresh_review"])
+        self.assertNotIn("未提交改动", json.dumps(row, ensure_ascii=False))  # prompt text never reaches a row
+        r = EX.new_row("codex", "/x/s.jsonl")
+        EX.codex_code_cell(r, 'await tools.exec_command({cmd: "cat <<E\\n tools.Agent({subagent_type:\'PRIVATE\'})\\nE"})')
+        self.assertNotIn("PRIVATE", json.dumps(dict(r["tools"])))
+        began = time.monotonic()
+        EX.shell_command(EX.new_row("claude", "/x/s.jsonl"), "cat " + "a" * 200_000)
+        self.assertLess(time.monotonic() - began, 2)
 
     def test_04_codex_spawn_agent_fork_and_v2_isolation(self):
         cases = (
@@ -1290,6 +1377,7 @@ class Round8(TmpCase):
             ({"task_name": "r3", "fork_turns": "none", "message": "Review the diff read-only"}, True),
             ({"task_name": "r4", "fork_context": False, "message": "Review the diff read-only"}, False),
             ({"agent_type": "explorer", "message": "Review the diff read-only"}, True),
+            ({"task_name": "code-review", "fork_turns": "none", "message": "Read-only."}, True),
         )
         for args, want in cases:
             r = EX.new_row("codex", "/x/s.jsonl")

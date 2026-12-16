@@ -2,6 +2,15 @@
 
 Newest first. Refresh mode adds one section per run with these headings as needed: Added, Changed, 未采纳 (not adopted: each candidate with every verifier's verdict and reason), Pending (pending-consensus, too few verifiers), Flagged (dead, redirected or unreachable links; never deleted automatically), and the `check_practices.py --fetch` result line.
 
+## 2026-12-16
+
+Measurement fixes only; no practice or threshold changed. Counts are not comparable with earlier runs.
+
+- `fresh_review`: recognises reviews sent through `codex-exec.zsh`, `claude-p.zsh`, `review-loop.mjs run|consult`, prompt files, pipes and heredocs, and by subagent description; drops story/video/design reviews, fix and research calls, and calls that failed. On 163 sessions labelled blind (56 of them re-labelled with full context, mostly disagreements), the held-out half went from precision 0.90 / recall 0.70 to 0.95 / 0.90.
+- `parallel`: `.worktrees/feat/<topic>` is one checkout per topic (it was cut to `.worktrees/feat`, so every `feat/*` task looked shared), removed worktrees no longer fold into the main checkout, and sessions that only wrote outside their project are left out.
+- `agy`: single-prompt runs missing from the TUI history are headless.
+- Known limits: sessions started in a subdirectory of a repository without a remote are grouped apart from its root; two identical `agy` prompts within 30 seconds in different folders are not told apart.
+
 ## 2026-11-29
 
 Targeted `verify` refresh (`cc-best-practices`) plus cross-host measurement fixes. Verifiers: `codex` and `grok` (`basis: "live"`).

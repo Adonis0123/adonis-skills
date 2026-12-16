@@ -363,7 +363,7 @@ def parallel(hs: list[dict], max_span_hours: float, min_overlap_minutes: float) 
     its own checkout_id, so a worktree tag alone does not exempt two sessions in one worktree.
 
     Sessions longer than max_span_hours (often resumed across days), sessions in ~ and sessions that edited
-    nothing are left out.
+    nothing in the project are left out.
     """
     by_project = collections.defaultdict(list)
     missing_repo = collections.Counter()
@@ -373,7 +373,7 @@ def parallel(hs: list[dict], max_span_hours: float, min_overlap_minutes: float) 
         repo, a, b = repo_key(r), epoch(r.get("start")), epoch(r.get("end"))
         if a is None or b is None or b - a > max_span_hours * 3600:
             continue
-        if not edits_files(r):
+        if not edits_files(r) or r.get("edits_elsewhere"):
             continue
         if not repo or repo_label(r) == "~":
             missing_repo[r["host"]] += 1

@@ -72,6 +72,28 @@ def worktree_root(path) -> tuple[str, bool]:
     return p, False
 
 
+# A branch named feat/<topic> gets a nested checkout, <root>/.worktrees/feat/<topic>.
+_BRANCH_PREFIX_RX = re.compile(r"^/(?:feat|feature|fix|hotfix|bugfix|docs|chore|refactor|test|perf|style|ci|build|release"
+                               r"|spike|revert|mr|pr)/[^/]+")
+
+
+def _worktree_checkout(p: str) -> str | None:
+    """The checkout of a path inside a known worktree layout, else None. A checkout still on disk is found by its
+    `.git`; one that was removed is read from the path, one level deeper below a conventional branch prefix."""
+    for rx in WORKTREE_RX:
+        m = rx.match(p)
+        if not m:
+            continue
+        top, cur = m.group(0), p
+        while len(cur) >= len(top):
+            if os.path.exists(os.path.join(cur, ".git")):
+                return cur
+            cur = os.path.dirname(cur)
+        nested = None if not top.startswith(m.groupdict().get("root", "\0") + "/.worktrees/") else _BRANCH_PREFIX_RX.match("/" + os.path.basename(top) + p[len(top):])
+        return os.path.dirname(top) + nested.group(0) if nested else top
+    return None
+
+
 _REPO_CACHE: dict[str, str] = {}
 
 
@@ -106,6 +128,10 @@ def checkout_root(cwd) -> str:
     p = os.path.expanduser(str(cwd or "")).rstrip("/")
     if p in _CHECKOUT_CACHE:
         return _CHECKOUT_CACHE[p]
+    inside = _worktree_checkout(p)  # also keeps a removed worktree from folding into the main checkout
+    if inside:
+        _CHECKOUT_CACHE[p] = inside
+        return inside
     h, cur, found = home().rstrip(os.sep), p, p
     while cur and cur != h and cur != os.path.dirname(cur):
         if os.path.exists(os.path.join(cur, ".git")):
@@ -121,10 +147,9 @@ def file_checkout(path) -> str | None:
     known worktree layout (`.claude/worktrees/<n>`, `.worktrees/<n>`, `~/.codex/worktrees/<id>/<repo>`,
     `worktrees/<n>`) maps to that worktree even after it was removed from disk."""
     p = os.path.expanduser(str(path or "")).rstrip("/")
-    for rx in WORKTREE_RX:
-        m = rx.match(p)
-        if m:
-            return m.group(0)
+    inside = _worktree_checkout(p)
+    if inside:
+        return inside
     h, cur = home().rstrip(os.sep), os.path.dirname(p)
     while cur and cur != h and cur != os.path.dirname(cur):
         if os.path.exists(os.path.join(cur, ".git")):

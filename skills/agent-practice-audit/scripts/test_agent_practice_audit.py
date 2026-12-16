@@ -1809,8 +1809,16 @@ class AgyScriptedRuns(TmpCase):
         self.assertEqual(self.kind("s7", ["/plan", "do it"], history), "headless")
         self.assertEqual(self.kind("s8", ["/plan"], history), "headless")
 
+    def test_prompt_after_a_slash_command_is_matched(self):
+        history = [self.entry("2026-12-01T00:00:00Z"), self.entry("2026-12-01T00:10:02Z", "fix it")]
+        self.assertEqual(self.kind("s11", ["/plan", "fix it"], history), "human")
+
+    def test_same_text_typed_much_later_is_not_a_match(self):
+        history = [self.entry("2026-12-01T00:00:00Z"), self.entry("2026-12-01T00:15:00Z", "fix it")]
+        self.assertEqual(self.kind("s12", ["fix it"], history), "headless")
+
     def test_long_shared_prefix_is_not_a_match(self):
-        same = "x" * 60
+        same = "x" * 500
         history = [self.entry("2026-12-01T00:00:00Z"), self.entry("2026-12-01T00:09:58Z", same + "A")]
         self.assertEqual(self.kind("s9", [same + "B"], history), "headless")
 

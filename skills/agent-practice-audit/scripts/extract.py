@@ -14,6 +14,7 @@ Usage: extract.py OUT.jsonl [--days 60] [--hosts claude,codex,grok,workbuddy,agy
 from __future__ import annotations
 
 import argparse
+import bisect
 import collections
 import glob
 import hashlib
@@ -134,7 +135,7 @@ HEAD_TAGS = {
     "headless": re.compile(r"^(?:claude\b.*\s(?:-p|--print)\b|codex (?:exec|e)\b|gemini\b.*\s(?:-p|--prompt)\b"
                            r"|agy\b.*\s(?:-p|--prompt)\b|grok\b.*\s(?:-p|--print)\b|cursor-agent\b.*\s(?:-p|--print)\b"
                            r"|sideby\s+run\s+\S+\s+--\s+(?:exec|e|-p|--print|--prompt)\b"
-                           r"|(?:(?:zsh|bash|sh)\s+)?\S*claude-p\.zsh\b)"),
+                           r"|(?:(?:zsh|bash|sh)\s+)?\S*(?:claude-p|codex-exec)\.zsh\b)"),
     "screenshot": re.compile(r"^(?:screencapture\b|ego-browser\s+(?:screenshot|snap|capture)\b"
                              r"|(?:zsh|bash|sh)\s+\S*check-html-render\.sh\b"
                              r"|(?!(?:echo|printf|cat|grep|rg|git|sed|awk|ls|find|head|tail|open)\b)"
@@ -154,18 +155,41 @@ IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp")
 OUTPUT_FLAGS = {"-o", "--out", "--output", "--path", "--filename", "--file", ">"}
 SKILL_PATH_RX = re.compile(r"(?:^|/)(?:skills|\.agents/skills)/([A-Za-z0-9][A-Za-z0-9._-]{0,39})/SKILL\.md$")
 FILE_READ_HEAD = re.compile(r"^(?:cat|head|tail|sed -n|bat|nl)\b")
-REVIEW_AGENT_RX = re.compile(r"(?:^|[:/_ -])(?:code[- ]?review|reviewer|verifier|review)(?:$|[:/_ -])", re.I)
+REVIEW_AGENT_RX = re.compile(r"(?:^|[:/_ -])(?:code[- ]?review|reviewer|review)(?:$|[:/_ -])", re.I)
+# What is under review must be a change to code; a story, design or screenshot review is not a fresh code review.
+_REVIEW_VERB = r"(?:(?<![\w/-])(?:re-?)?review(?:ing)?\b(?!-)|审查|复审|评审|审核|挑错|代码审)"
+_REVIEW_OBJECT = (r"(?:\bdiffs?\b|\bchanges?\b|\bcommits?\b|\bcode\b|\bworkspace\b|\bworking tree\b|\buncommitted\b"
+                  r"|\bPR\b|\bbranch\b|\bpatch\b|改动|变更|代码|(?:未|已|本次|这次|几个|两个|个)提交(?!前)|分支|补丁|修复|实现)")
 REVIEW_PROMPT_RX = re.compile(
-    r"\b(?:code[- ]?review|review\s+(?:the\s+)?(?:diff|changes|code|commits?|workspace|pr)|ocr\s+delegate)\b"
-    r"|代码审查|独立复审|跨产品复审|复审.*改动",
+    rf"{_REVIEW_VERB}[^\n。；;]{{0,40}}?{_REVIEW_OBJECT}|{_REVIEW_OBJECT}[^\n。；;]{{0,20}}?{_REVIEW_VERB}"
+    r"|\bocr\s+delegate\b|\bopen-code-review-delegate\b",
     re.I,
 )
-REVIEW_RO_RX = re.compile(r"read[- ]only|只读|不改文件|不修改|open-code-review-delegate|SPEC\.md", re.I)
-HEADLESS_REVIEW_RX = re.compile(
-    r"\b(?:codex\s+review|review-loop\.mjs|open-code-review-loop|agentic-review-handoff"
-    r"|open-code-review-delegate|ocr\s+delegate|review-schema\.json)\b"
-)
-
+REVIEW_RO_RX = re.compile(
+    r"read[- ]only|只读|不要?(?:改|修改)(?:任何|仓库)?(?:文件|代码)|不动(?:文件|代码)|只(?:审|挑错|找问题|报告)"
+    r"|\b(?:do not|don't|never|without)\s+(?:\w+\s+)?(?:edit|modify|change|write|fix)|open-code-review-delegate|SPEC\.md",
+    re.I)
+# The call's own job (its description and opening words) is something other than finding problems.
+REVIEW_OTHER_JOB_RX = re.compile(
+    r"^\W*(?:(?:只读|read[- ]only)\W*)?(?:请|你来|please\s+|you\s+)?(?:修复?|改|实现|调研|研究|盘点|画|写|起草|制作|交付|诊断"
+    r"|fix|apply|address|implement|research|survey|investigate|draft|write|build|draw|update)"
+    r"|按.{0,16}(?:审查|复审|评审|review).{0,10}(?:发现|意见|结论|结果).{0,12}(?:修|改)"
+    r"|(?:修|改).{0,12}(?:审查|复审|评审|review)(?:发现|意见|结论|\s*findings?)"
+    r"|\b(?:fix|apply|address)\b.{0,30}\b(?:review|findings?)\b",
+    re.I)
+REVIEW_NEGATED_FIX_RX = re.compile(
+    r"(?:\b(?:do not|don't|never|without|no)\b|不要?|别|勿|禁止|不得)\s*(?:\w+\s+)?(?:fix(?:es|ing)?|apply(?:ing)?|修复?|改)[^\n.。;；,，)）]*", re.I)
+# Work that is not a code change, unless the same title or opening also names code.
+REVIEW_NOT_CODE_RX = re.compile(
+    r"\b(?:story|stories|storyboard|video|clips?|key ?frames?|screenshots?|design|proposal|architecture|article|copy)\b"
+    r"|故事|视频|分镜|首帧|剧本|镜头|片段|设计|方案|架构|文案|文章|截图", re.I)
+REVIEW_CODE_RX = re.compile(r"\b(?:diff|commits?|code|uncommitted|PR|worktree|working tree)\b|代码|未提交|工作区", re.I)
+REVIEW_HEAD_CHARS = 600    # a brief states its job up front; later mentions of "review" are context
+MAX_PROMPT_CHARS = 8000
+PROMPT_FILE_RX = re.compile(r"(?<!<)<\s*[\"']?([^\s\"'<>|;&()]{1,400})|\$\(\s*(?:cat|<)\s+[\"']?([^\s\"'<>|;&()]{1,400})"
+                            r"|--(?:question|prompt|brief)-file[= ]\s*[\"']?([^\s\"'<>|;&()]{1,400})")
+HEREDOC_OP_RX = re.compile(r"(?<!<)<<(?!<)-?[ \t]*['\"]?([A-Za-z0-9_.-]{1,60})['\"]?")
+WRITE_HEAD_RX = re.compile(r"(?:^|[;&|({]\s*|\s)(cat|tee)\s")
 
 def _record_skill(r: dict, slug: str) -> None:
     key = "Skill:" + slug[:40]
@@ -691,11 +715,83 @@ def _is_resumed_headless(args_only: list[tuple[str, bool]]) -> bool:
     return sub in ("resume", "fork")
 
 
-def _has_headless_review_intent(args_only: list[tuple[str, bool]], is_direct_rev: bool) -> bool:
+def _other_job(title: str, prompt: str) -> bool:
+    """The call fixes, researches or builds something, or reviews work that is not code."""
+    opening = prompt[:120]
+    if any(REVIEW_OTHER_JOB_RX.search(REVIEW_NEGATED_FIX_RX.sub("", x)) for x in (title, opening)):
+        return True
+    head = title + "\n" + opening
+    return bool(REVIEW_NOT_CODE_RX.search(head) and not REVIEW_CODE_RX.search(head))
+
+
+def is_review_request(prompt: str, title: str = "", read_only: bool = False) -> bool:
+    """A request to find problems in a code change without fixing them."""
+    return bool(not _other_job(title, prompt)
+                and REVIEW_PROMPT_RX.search(title + "\n" + prompt[:REVIEW_HEAD_CHARS])
+                and (read_only or REVIEW_RO_RX.search(prompt)))
+
+
+def _heredocs(cmd: str):
+    """(opening line without the operator, body) of each heredoc, scanning line by line."""
+    lines, i = cmd.split("\n"), 0
+    while i < len(lines):
+        line, i = lines[i], i + 1
+        for m in HEREDOC_OP_RX.finditer(line[:2000]):
+            body = []
+            while i < len(lines) and lines[i].strip() != m.group(1):
+                body.append(lines[i])
+                i += 1
+            i += 1
+            yield line[:m.start()] + " " + line[m.end():], "\n".join(body)[:MAX_PROMPT_CHARS]
+
+
+def _prompt_key(r: dict, path: str) -> str:
+    p = os.path.expanduser(path)
+    if not os.path.isabs(p) and "$" not in p and r.get("cwd"):
+        p = os.path.join(os.path.expanduser(str(r["cwd"])), p)
+    return os.path.normpath(p)
+
+
+def note_prompt_file(r: dict, path: str, body) -> None:
+    """Remember a file this session wrote, in memory, so a review sent as `codex exec - < brief.md` is recognised.
+    finish() drops it: prompt text never reaches a row."""
+    if path and isinstance(body, str):
+        r["_written"][_prompt_key(r, path)] = body[:MAX_PROMPT_CHARS]
+
+
+def _written_text(r: dict, path: str) -> str:
+    key = _prompt_key(r, path)
+    if key in r["_written"]:
+        return r["_written"][key]
+    if os.path.isabs(os.path.expanduser(path)) and "$" not in path:
+        return ""
+    # `$S/q.md` or a relative path: the directory is unknown, so the file name decides.
+    same = [v for k, v in r["_written"].items() if os.path.basename(k) == os.path.basename(key)]
+    return same[-1] if same else ""
+
+
+def _piped_prompt(r: dict, cmd: str, raw_seg: str) -> str:
+    """Prompt text the segment reads from a file, a pipe or a stdin heredoc, as far as this session wrote it."""
+    out = [_written_text(r, next(g for g in m.groups() if g)) for m in PROMPT_FILE_RX.finditer(raw_seg)]
+    words = raw_seg.split()[:2]
+    for line in cmd.split("\n"):
+        if words and all(w in line for w in words):
+            out += [_written_text(r, m) for m in re.findall(r"\bcat\s+[\"']?([^\s\"'<>|;&()]{1,400})[\"']?\s*\|[^;&|\n]*"
+                                                             + re.escape(words[0]), line[:2000])]
+    for line, body in _heredocs(cmd):
+        if words and all(w in line for w in words):
+            out.append(body)
+    return "\n".join(x for x in out if x)
+
+
+def _has_headless_review_intent(r: dict, cmd: str, raw_seg: str, args_only: list[tuple[str, bool]],
+                                is_direct_rev: bool) -> bool:
     if is_direct_rev:
         return True
     text = " ".join(tok for tok, _ in args_only)
-    return bool(HEADLESS_REVIEW_RX.search(text) or (REVIEW_PROMPT_RX.search(text) and REVIEW_RO_RX.search(text)))
+    quoted = " ".join(tok for tok, is_q in args_only if is_q and not re.match(r"[/~$.]\S*$", tok))
+    read_only = bool(re.search(r"(?:-s|--sandbox)[= ]read-only|--mode[= ]plan|review-loop\.mjs\s+consult\b", text))
+    return is_review_request("\n".join(x for x in (_piped_prompt(r, cmd, raw_seg), quoted) if x), read_only=read_only)
 
 
 def _add_rev_reason(r: dict, key: str) -> None:
@@ -739,7 +835,17 @@ def shell_command(r: dict, cmd, call_id: str | None = None) -> None:
     if not isinstance(cmd, str) or not cmd:
         return
     found = set()
-    snippet = cmd[:4000]
+    for line, body in _heredocs(cmd):
+        if WRITE_HEAD_RX.search(line):
+            m = re.search(r">\s*[\"']?([^\s\"'<>|;&]{1,400})|\btee\s+(?:-a\s+)?[\"']?([^\s\"'<>|;&]{1,400})", line)
+            if m:
+                note_prompt_file(r, m.group(1) or m.group(2), body)
+    for m in list(re.finditer(r"(?m)(?:^|[;&])\s*(\w{1,40})=[\"']?([^\s\"';&|]{1,400}review-loop\.mjs)", cmd))[:5]:
+        cmd = re.sub(rf"\$(?:{m.group(1)}\b|\{{{m.group(1)}\}})", lambda _m, v=m.group(2): v, cmd)  # RL=<path>; node "$RL"
+    # The wrappers stand for the command they run, whatever path or quotes they are called with.
+    cmd = re.sub(r"(?:\b(?:zsh|bash|sh)\s+)?[\"']?(?<![\w./~$}{-])[\w./~$}{-]{0,400}codex-exec\.zsh[\"']?(?=\s|$)", "codex exec", cmd)
+    cmd = re.sub(r"[\"']?(?<![\w./~$}{-])[\w./~$}{-]{0,400}/review-loop\.mjs[\"']?(?=\s|$)", "review-loop.mjs", cmd)
+    snippet = _strip_heredocs(cmd)[:4000]
     clean = _strip_shell_comments(snippet)
     if OWN_RUN.search(clean):
         r["self_audit"] = True
@@ -761,11 +867,15 @@ def shell_command(r: dict, cmd, call_id: str | None = None) -> None:
         args_only = _segment_args(raw_seg) if is_seg_headless else []
         idx_h = _headless_context(args_only)[0] if args_only else 0
         is_exec_review = bool(args_only and _exec_subcmd(args_only, idx_h) == "review")
-        is_seg_direct_rev = is_exec_review or bool(re.match(r"^(?:codex review|(?:\S+\s+)?review-loop\.mjs)\b", head))
-        if is_seg_headless or is_seg_direct_rev:
+        loop = re.match(r"^(?:node\s+)?review-loop\.mjs\s+(run|consult)\b", head)
+        is_consult = bool(loop and loop.group(1) == "consult")
+        is_seg_direct_rev = not re.search(r"\s(?:--help|-h)\b", head) and (
+            is_exec_review or bool(re.match(r"^codex review\b", head)) or bool(loop and not is_consult))
+        if is_seg_headless or is_seg_direct_rev or is_consult:
             if not args_only:
                 args_only = _segment_args(raw_seg)
-            if not _is_resumed_headless(args_only) and _has_headless_review_intent(args_only, is_seg_direct_rev):
+            if not _is_resumed_headless(args_only) and _has_headless_review_intent(
+                    r, cmd, raw_seg, args_only, is_seg_direct_rev):
                 _add_rev_reason(r, f"call:{call_id}" if call_id else "shell")
         if HEAD_TAGS["screenshot"].match(head) or any(t in OUTPUT_FLAGS for t in toks):
             r["_images"].update(os.path.basename(t) for t in toks if t.lower().endswith(IMAGE_EXT))
@@ -868,21 +978,28 @@ def tool_call(r: dict, name: str, args, call_id: str | None = None) -> None:
             stype = str(spec.get("subagent_type") or spec.get("TypeName") or spec.get("Role")
                         or spec.get("agent_type") or spec.get("role") or "")
             sprompt = str(spec.get("prompt") or spec.get("Prompt") or spec.get("message") or "")
-            if _is_isolated_subagent(name, spec, stype) and (
-                REVIEW_AGENT_RX.search(stype) or (REVIEW_PROMPT_RX.search(sprompt) and REVIEW_RO_RX.search(sprompt))
+            title = " ".join(str(spec[k]) for k in ("description", "Description", "Role", "task_name") if spec.get(k))
+            if _is_isolated_subagent(name, spec, stype) and not spec.get("resume") and (
+                (REVIEW_AGENT_RX.search(" ".join((stype, str(spec.get("Role") or ""), str(spec.get("task_name") or "")))) and not _other_job(title, sprompt))
+                or is_review_request(sprompt, title)
             ):
                 _add_rev_reason(r, f"call:{call_id}" if call_id else "subagent")
     if name in SHELL_TOOLS:
         shell_command(r, args.get("command") or args.get("cmd") or args.get("CommandLine") or args.get("_raw"),
                       call_id=call_id)
     elif name == "apply_patch":
-        r["_edited"].update(patch_files(str(args.get("_raw") or args.get("input") or args.get("patch") or "")))
+        patch = str(args.get("_raw") or args.get("input") or args.get("patch") or "")
+        r["_edited"].update(patch_files(patch))
+        for m in re.finditer(r"(?m)^\*\*\* Add File: (.+)\n((?:\+.*(?:\n|$))*)", patch):
+            note_prompt_file(r, m.group(1).strip(), re.sub(r"(?m)^\+", "", m.group(2)))
     if name == "EnterWorktree":
         r["tools"]["bash:worktree"] += 1
     target = str(args.get("file_path") or args.get("path") or args.get("Path") or args.get("AbsolutePath")
                  or args.get("TargetFile") or args.get("target_file") or args.get("notebook_path") or "")
     if name in EDIT_TOOLS and target:
         r["_edited"].add(target)
+        note_prompt_file(r, target, next((args[k] for k in ("content", "CodeContent", "file_text", "contents")
+                                          if isinstance(args.get(k), str)), None))
     if name in EXPLORE_TOOLS:
         r["explore"] += 1
         if name not in EDIT_TOOLS and target:
@@ -905,6 +1022,7 @@ def tool_call(r: dict, name: str, args, call_id: str | None = None) -> None:
 
 
 JS_TOOL = re.compile(r"\btools\.(\w+)\s*\(")
+JS_QUOTED = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`""", re.S)
 JS_KV = re.compile(r"""\b(\w+)\s*:\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)""")
 
 
@@ -928,7 +1046,13 @@ def js_call_args(code: str, start: int) -> dict:
 def codex_code_cell(r: dict, code: str, call_id: str | None = None) -> None:
     """Codex code mode: one `exec` call runs JS that calls tools.<name>(...). Each nested call goes through
     tool_call, so shell tags, exploration, edits and screenshots are counted as for a direct call."""
-    calls = list(JS_TOOL.finditer(code))
+    quoted = [m.span() for m in JS_QUOTED.finditer(code) if not (m[0][0] == "`" and "${" in m[0])]
+    starts = [a for a, _ in quoted]
+
+    def is_text(pos: int) -> bool:
+        k = bisect.bisect_right(starts, pos) - 1
+        return k >= 0 and pos < quoted[k][1]
+    calls = [m for m in JS_TOOL.finditer(code) if not is_text(m.start())]
     if not calls:
         r["tools"]["exec"] += 1
         return
@@ -945,7 +1069,7 @@ def new_row(host: str, path: str) -> dict:
                 denials=0, tools=collections.Counter(), cmds=collections.Counter(), efforts=collections.Counter(),
                 models=collections.Counter(), modes=collections.Counter(), corr_cats=collections.Counter(),
                 explore=0, shape=None, first_done_when=False, _edited=set(), _images=set(), _pre_edit=set(),
-                _rev_reasons=set())
+                _rev_reasons=set(), _written={})
 
 
 def add_prompt(r: dict, s: str) -> None:
@@ -995,6 +1119,7 @@ def finish(r: dict) -> dict:
     r.pop("_images", None)
     r.pop("_edit_seen", None)
     r.pop("_rev_reasons", None)
+    r.pop("_written", None)
     if r.pop("_fresh_review", False):
         r["fresh_review"] = True
     r["pre_edit"] = sorted(r.pop("_pre_edit", ()) or ())[:20]
@@ -1011,9 +1136,14 @@ def finish(r: dict) -> dict:
         if remote:
             r["remote_id"] = short_hash(remote)  # clones of one remote share it; the URL is never stored
         r["repo"] = tilde(repo)
-        edit_checkouts = checkouts_edited(edited, cwd, remote or repo)
+        edit_checkouts = checkouts_edited(norm_edited, cwd, remote or repo)
         if edit_checkouts:
             r["edit_checkouts"] = edit_checkouts
+            if not r["tools"].get("bash:worktree") and any(worktree_root(f) == (repo, True) for f in norm_edited):
+                r["tools"]["bash:worktree"] += 1  # started in the main checkout, edited in a worktree
+        elif norm_edited and not any(
+                f.startswith((cwd.rstrip("/") + "/", checkout.rstrip("/") + "/", repo.rstrip("/") + "/")) for f in norm_edited):
+            r["edits_elsewhere"] = True  # only wrote outside its project: scratch files, notes, another repository
     r["path"], r["cwd"] = tilde(r["path"]), tilde(cwd) if cwd else None
     return r
 
@@ -1405,7 +1535,10 @@ def grok(path: str) -> dict:
                     r["efforts"][x["reasoning_effort"]] += 1
                 for tc in x.get("tool_calls") or []:
                     if isinstance(tc, dict):
-                        tool_call(r, tc.get("name", ""), tc.get("arguments") or "")
+                        tool_call(r, tc.get("name", ""), tc.get("arguments") or "", call_id=tc.get("id"))
+            elif t == "tool_result":
+                if x.get("is_error"):
+                    fail_tool_call(r, x.get("tool_call_id") or x.get("id"))
             elif t == "user":
                 c = x.get("content")
                 text = "".join(b.get("text", "") for b in c if isinstance(b, dict)) if isinstance(c, list) else str(c or "")
@@ -1611,7 +1744,7 @@ def _agy_db_index(surface_dir: str) -> dict[str, tuple[list[str], str | None]]:
 
 
 def _agy_prompt_key(text) -> str:
-    return " ".join(str(text or "").split())[:400]
+    return " ".join(str(text or "").split())
 
 
 def _agy_typed_index(surface_dir: str) -> tuple[float, set[str], list[tuple[float, str]]] | None:
@@ -1649,7 +1782,7 @@ def _agy_typed_index(surface_dir: str) -> tuple[float, set[str], list[tuple[floa
     return index
 
 
-def _agy_is_scripted(r: dict, surface_dir: str, first_text: str) -> bool:
+def _agy_is_scripted(r: dict, surface_dir: str, typed: list[tuple[float, str]]) -> bool:
     """At most one counted prompt, in a session the TUI history covers in time but does not hold: an `agy -p` run.
 
     Several prompts stay human, because other front ends (Orca, ACP clients) do not write the history either."""
@@ -1662,8 +1795,8 @@ def _agy_is_scripted(r: dict, surface_dir: str, first_text: str) -> bool:
     first, ids, no_id = index
     if start < first or str(r.get("sid")) in ids:
         return False
-    key = _agy_prompt_key(first_text)
-    return not any(abs(ts - start) <= 30 and text == key for ts, text in no_id)
+    asked = [(at or start, _agy_prompt_key(x)) for at, x in typed]
+    return not any(abs(ts - at) <= 30 and text == key for ts, text in no_id for at, key in asked)
 
 
 def _is_scratchpad_path(p: str) -> bool:
@@ -1782,7 +1915,7 @@ def agy(path: str) -> dict:
     saw_user_input = False
     saw_user_request = False
     saw_finish = False
-    first_text = ""
+    typed: list[tuple[float | None, str]] = []
     known_skills = _agy_installed_skills()
     with open(path, "rb") as f:
         for raw in f:
@@ -1828,7 +1961,7 @@ def agy(path: str) -> dict:
                     s = cleaned
                 if not s:
                     continue
-                first_text = first_text or s
+                typed.append((epoch(ts), s))
                 m_cmd = AGY_SLASH_CMD.match(s)
                 token0 = s.split(None, 1)[0] if s else ""
                 cmd_cand = m_cmd.group(1) if m_cmd else ""
@@ -1884,7 +2017,7 @@ def agy(path: str) -> dict:
             stamp(r, ts)
     if not saw_user_input:
         r["kind"] = "subagent"
-    elif saw_user_request and not _agy_is_scripted(r, surface_dir, first_text):
+    elif saw_user_request and not _agy_is_scripted(r, surface_dir, typed):
         r["kind"] = "human"
     else:
         r["kind"] = "headless"
