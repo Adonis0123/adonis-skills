@@ -1773,6 +1773,61 @@ class AgyAdapter(TmpCase):
         self.assertIn("lack workspace/repo metadata", w_item["draft"]["reason"])
 
 
+class AgyScriptedRuns(TmpCase):
+    def kind(self, sid, prompts, history, start="2026-12-01T00:10:00Z"):
+        surface = self.tmp / ".gemini" / "antigravity-cli"
+        logs = surface / "brain" / sid / ".system_generated" / "logs"
+        logs.mkdir(parents=True)
+        rows = [{"type": "USER_INPUT", "created_at": start, "content": f"<USER_REQUEST>\n{p}\n</USER_REQUEST>"} for p in prompts]
+        (logs / "transcript.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
+        if history is not None:
+            (surface / "history.jsonl").write_text("\n".join(json.dumps(h) for h in history))
+        EX._AGY_HISTORY_CACHE.clear()
+        return EX.agy(str(logs / "transcript.jsonl"))["kind"]
+
+    def entry(self, ts, display="other", **extra):
+        ms = int(EX.epoch(ts) * 1000)
+        return {"timestamp": str(ms), "display": display, "workspace": "/w", **extra}
+
+    def test_single_prompt_missing_from_history_is_headless(self):
+        self.assertEqual(self.kind("s1", ["classify this"], [self.entry("2026-12-01T00:00:00Z")]), "headless")
+
+    def test_typed_by_conversation_id_is_human(self):
+        self.assertEqual(self.kind("s2", ["fix it"], [self.entry("2026-12-01T00:00:00Z", conversationId="s2")]), "human")
+
+    def test_first_prompt_logged_without_id_is_human(self):
+        history = [self.entry("2026-12-01T00:00:00Z"), self.entry("2026-12-01T00:09:58Z", "fix  it")]
+        self.assertEqual(self.kind("s3", ["fix it"], history), "human")
+
+    def test_multi_turn_and_uncovered_sessions_stay_human(self):
+        history = [self.entry("2026-12-01T00:00:00Z")]
+        self.assertEqual(self.kind("s4", ["one", "two"], history), "human")
+        self.assertEqual(self.kind("s5", ["old"], history, start="2026-11-01T00:00:00Z"), "human")
+
+    def test_slash_commands_do_not_count_as_prompts(self):
+        history = [self.entry("2026-12-01T00:00:00Z")]
+        self.assertEqual(self.kind("s7", ["/plan", "do it"], history), "headless")
+        self.assertEqual(self.kind("s8", ["/plan"], history), "headless")
+
+    def test_long_shared_prefix_is_not_a_match(self):
+        same = "x" * 60
+        history = [self.entry("2026-12-01T00:00:00Z"), self.entry("2026-12-01T00:09:58Z", same + "A")]
+        self.assertEqual(self.kind("s9", [same + "B"], history), "headless")
+
+    def test_unreadable_history_keeps_the_session(self):
+        history = [self.entry("2026-12-01T00:00:00Z")]
+        real = open
+        def deny(path, *a, **k):
+            if str(path).endswith("history.jsonl") and not (a and "w" in a[0]):
+                raise PermissionError(path)
+            return real(path, *a, **k)
+        with mock.patch.object(EX, "open", deny, create=True):
+            self.assertEqual(self.kind("s10", ["hi"], history), "human")
+
+    def test_no_history_file_stays_human(self):
+        self.assertEqual(self.kind("s6", ["hi"], None), "human")
+
+
 class AgyConfigScan(TmpCase):
     def test_agy_settings_hooks_mcp_skills_and_zero_secrets(self):
         gemini = self.tmp / ".gemini"

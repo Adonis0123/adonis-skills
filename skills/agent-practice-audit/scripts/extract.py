@@ -1527,6 +1527,7 @@ AGY_KNOWN_CMDS = {
     "boost", "teamwork", "learn", "schedule", "browser", "grill-me", "gp",
 }
 _AGY_DB_CACHE: dict[tuple[str, float], dict[str, tuple[list[str], str | None]]] = {}
+_AGY_HISTORY_CACHE: dict[tuple[str, float], tuple[float, set[str], list[tuple[float, str]]] | None] = {}
 _AGY_SKILLS_CACHE: tuple[str, set[str]] | None = None
 
 
@@ -1607,6 +1608,62 @@ def _agy_db_index(surface_dir: str) -> dict[str, tuple[list[str], str | None]]:
                 pass
     _AGY_DB_CACHE[key] = mapping
     return mapping
+
+
+def _agy_prompt_key(text) -> str:
+    return " ".join(str(text or "").split())[:400]
+
+
+def _agy_typed_index(surface_dir: str) -> tuple[float, set[str], list[tuple[float, str]]] | None:
+    """Prompts typed in the agy TUI: (first timestamp, conversation ids, entries logged before an id existed).
+
+    `agy -p` never writes history.jsonl, and its transcript looks the same as a typed one. None without a history."""
+    path = os.path.join(surface_dir, "history.jsonl") if surface_dir else ""
+    try:
+        key = (path, os.path.getmtime(path))
+    except OSError:
+        return None
+    if key in _AGY_HISTORY_CACHE:
+        return _AGY_HISTORY_CACHE[key]
+    ids: set[str] = set()
+    no_id: list[tuple[float, str]] = []
+    first: float | None = None
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = f.readlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        try:
+            d = json.loads(line)
+            ts = float(d["timestamp"]) / 1000
+        except (ValueError, TypeError, KeyError):
+            continue
+        first = ts if first is None else min(first, ts)
+        if d.get("conversationId"):
+            ids.add(str(d["conversationId"]))
+        else:
+            no_id.append((ts, _agy_prompt_key(d.get("display"))))
+    index = None if first is None else (first, ids, no_id)
+    _AGY_HISTORY_CACHE[key] = index
+    return index
+
+
+def _agy_is_scripted(r: dict, surface_dir: str, first_text: str) -> bool:
+    """At most one counted prompt, in a session the TUI history covers in time but does not hold: an `agy -p` run.
+
+    Several prompts stay human, because other front ends (Orca, ACP clients) do not write the history either."""
+    if r["prompts"] > 1:
+        return False
+    index = _agy_typed_index(surface_dir)
+    start = epoch(r.get("start"))
+    if index is None or start is None:
+        return False
+    first, ids, no_id = index
+    if start < first or str(r.get("sid")) in ids:
+        return False
+    key = _agy_prompt_key(first_text)
+    return not any(abs(ts - start) <= 30 and text == key for ts, text in no_id)
 
 
 def _is_scratchpad_path(p: str) -> bool:
@@ -1725,6 +1782,7 @@ def agy(path: str) -> dict:
     saw_user_input = False
     saw_user_request = False
     saw_finish = False
+    first_text = ""
     known_skills = _agy_installed_skills()
     with open(path, "rb") as f:
         for raw in f:
@@ -1770,6 +1828,7 @@ def agy(path: str) -> dict:
                     s = cleaned
                 if not s:
                     continue
+                first_text = first_text or s
                 m_cmd = AGY_SLASH_CMD.match(s)
                 token0 = s.split(None, 1)[0] if s else ""
                 cmd_cand = m_cmd.group(1) if m_cmd else ""
@@ -1825,7 +1884,7 @@ def agy(path: str) -> dict:
             stamp(r, ts)
     if not saw_user_input:
         r["kind"] = "subagent"
-    elif saw_user_request:
+    elif saw_user_request and not _agy_is_scripted(r, surface_dir, first_text):
         r["kind"] = "human"
     else:
         r["kind"] = "headless"
