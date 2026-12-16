@@ -23,7 +23,7 @@ if (!staged.some((file) => WATCHED.test(file))) process.exit(0);
 
 if (!run("skills:validate")) {
   console.error(
-    "\nprecommit-skills: `pnpm skills:validate` failed. Fix the catalog entry it names in apps/web/content/skill-catalog.yaml (see CLAUDE.md → Catalog entry for a new or changed public skill), then commit again.",
+    "\nprecommit-skills: `pnpm skills:validate` failed. Fix the catalog entry it names in apps/web/content/skill-catalog.yaml (see apps/web/src/lib/skill-schema.ts), then commit again.",
   );
   process.exit(1);
 }
