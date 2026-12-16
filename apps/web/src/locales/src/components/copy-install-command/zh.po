@@ -14,17 +14,17 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:151
+#: ../src/components/copy-install-command.tsx:153
 msgid "copyCommand.label.copied"
 msgstr "已复制"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:159
+#: ../src/components/copy-install-command.tsx:161
 msgid "copyCommand.live.copied"
 msgstr "已复制"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:148
+#: ../src/components/copy-install-command.tsx:150
 msgid "copyCommand.label.copy"
 msgstr "复制"
 
@@ -34,12 +34,12 @@ msgid "copyCommand.aria.copy"
 msgstr "复制命令"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:161
+#: ../src/components/copy-install-command.tsx:163
 msgid "copyCommand.live.failed"
 msgstr "复制失败，请手动选中命令并复制。"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:154
+#: ../src/components/copy-install-command.tsx:156
 msgid "copyCommand.label.failed"
 msgstr "失败"
 

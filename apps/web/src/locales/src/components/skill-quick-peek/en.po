@@ -14,46 +14,46 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:402
+#: ../src/components/skill-quick-peek.tsx:397
 msgid "quickPeek.addBatch"
 msgstr "Add to batch"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:231
+#: ../src/components/skill-quick-peek.tsx:226
 msgid "quickPeek.close"
 msgstr "Close preview"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:335
+#: ../src/components/skill-quick-peek.tsx:330
 msgid "quickPeek.fullDocs"
 msgstr "Full instructions"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:400
+#: ../src/components/skill-quick-peek.tsx:395
 msgid "quickPeek.inBatch"
 msgstr "In batch"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:194
+#: ../src/components/skill-quick-peek.tsx:189
 msgid "quickPeek.navAria"
 msgstr "Navigate skills"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:218
+#: ../src/components/skill-quick-peek.tsx:213
 msgid "quickPeek.next"
 msgstr "Next skill"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:203
+#: ../src/components/skill-quick-peek.tsx:198
 msgid "quickPeek.prev"
 msgstr "Previous skill"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:157
+#: ../src/components/skill-quick-peek.tsx:152
 msgid "quickPeek.titleFallback"
 msgstr "Skill preview"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:301
+#: ../src/components/skill-quick-peek.tsx:296
 msgid "quickPeek.useCases.title"
 msgstr "When to reach for it"

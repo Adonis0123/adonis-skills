@@ -16,122 +16,122 @@ msgstr ""
 #. js-lingui-explicit-id
 #. placeholder {0}: visibleSkills.length
 #. placeholder {1}: skills.length
-#: ../../src/components/home/home-dub-workbench.tsx:380
+#: ../../src/components/home/home-dub-workbench.tsx:374
 msgid "home.catalog.countLabel"
 msgstr "{0} / {1} 个技能"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:562
+#: ../../src/components/home/home-dub-workbench.tsx:554
 msgid "home.catalog.add"
 msgstr "加入清单"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:415
+#: ../../src/components/home/home-dub-workbench.tsx:409
 msgid "home.catalog.allGroups"
 msgstr "全部"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:482
+#: ../../src/components/home/home-dub-workbench.tsx:474
 msgid "home.catalog.clearFilter"
 msgstr "清除筛选条件"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:364
+#: ../../src/components/home/home-dub-workbench.tsx:358
 msgid "home.catalog.clearSearch"
 msgstr "清空搜索"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:184
+#: ../../src/components/home/home-dub-workbench.tsx:178
 msgid "home.hero.title"
 msgstr "我每天在用的 AI 编程技能库"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:317
+#: ../../src/components/home/home-dub-workbench.tsx:311
 msgid "home.hero.copied"
 msgstr "已复制"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:591
+#: ../../src/components/home/home-dub-workbench.tsx:583
 msgid "home.catalog.copied"
 msgstr "已复制"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:308
+#: ../../src/components/home/home-dub-workbench.tsx:302
 msgid "home.hero.copy"
 msgstr "复制"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:593
+#: ../../src/components/home/home-dub-workbench.tsx:585
 msgid "home.catalog.copy"
 msgstr "复制"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:569
+#: ../../src/components/home/home-dub-workbench.tsx:561
 msgid "home.catalog.copySkillAria"
 msgstr "复制 {displayName} 的安装命令"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: plugins.length
-#: ../../src/components/home/home-dub-workbench.tsx:618
+#: ../../src/components/home/home-dub-workbench.tsx:610
 msgid "home.plugins.title"
 msgstr "Hook 安全插件（{0}）"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:399
+#: ../../src/components/home/home-dub-workbench.tsx:393
 msgid "home.catalog.groupFilterAria"
 msgstr "按场景筛选技能"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:388
+#: ../../src/components/home/home-dub-workbench.tsx:382
 msgid "home.catalog.footerLink"
 msgstr "完整筛选工作台 →"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:560
+#: ../../src/components/home/home-dub-workbench.tsx:552
 msgid "home.catalog.inTray"
 msgstr "已在清单"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:470
+#: ../../src/components/home/home-dub-workbench.tsx:462
 msgid "home.catalog.empty"
 msgstr "没有找到符合当前条件的技能。"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:276
+#: ../../src/components/home/home-dub-workbench.tsx:270
 msgid "home.hero.reset"
 msgstr "重置"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:676
+#: ../../src/components/home/home-dub-workbench.tsx:668
 msgid "home.plugins.inspect"
 msgstr "规则"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:350
+#: ../../src/components/home/home-dub-workbench.tsx:344
 msgid "home.catalog.searchPlaceholder"
 msgstr "搜索技能名称或关键词…"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:354
+#: ../../src/components/home/home-dub-workbench.tsx:348
 msgid "home.catalog.searchAria"
 msgstr "搜索技能"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:328
+#: ../../src/components/home/home-dub-workbench.tsx:322
 msgid "home.catalog.aria"
 msgstr "技能列表"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:206
+#: ../../src/components/home/home-dub-workbench.tsx:200
 msgid "home.hero.hostGroupAria"
 msgstr "目标 AI 编程助手"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:192
+#: ../../src/components/home/home-dub-workbench.tsx:186
 msgid "home.hero.subtitle"
 msgstr "多 Agent 派工、Git worktree 清理、跨模型代码审查与浏览器验收，一条命令装进本地。"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:627
+#: ../../src/components/home/home-dub-workbench.tsx:619
 msgid "home.plugins.viewAll"
 msgstr "查看全部插件"

@@ -16,122 +16,122 @@ msgstr ""
 #. js-lingui-explicit-id
 #. placeholder {0}: visibleSkills.length
 #. placeholder {1}: skills.length
-#: ../../src/components/home/home-dub-workbench.tsx:380
+#: ../../src/components/home/home-dub-workbench.tsx:374
 msgid "home.catalog.countLabel"
 msgstr "{0} / {1} skills"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:562
+#: ../../src/components/home/home-dub-workbench.tsx:554
 msgid "home.catalog.add"
 msgstr "Add"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:415
+#: ../../src/components/home/home-dub-workbench.tsx:409
 msgid "home.catalog.allGroups"
 msgstr "All"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:482
+#: ../../src/components/home/home-dub-workbench.tsx:474
 msgid "home.catalog.clearFilter"
 msgstr "Clear filters"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:364
+#: ../../src/components/home/home-dub-workbench.tsx:358
 msgid "home.catalog.clearSearch"
 msgstr "Clear search"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:184
+#: ../../src/components/home/home-dub-workbench.tsx:178
 msgid "home.hero.title"
 msgstr "Coding agent skills I use every day"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:317
+#: ../../src/components/home/home-dub-workbench.tsx:311
 msgid "home.hero.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:591
+#: ../../src/components/home/home-dub-workbench.tsx:583
 msgid "home.catalog.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:308
+#: ../../src/components/home/home-dub-workbench.tsx:302
 msgid "home.hero.copy"
 msgstr "Copy"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:593
+#: ../../src/components/home/home-dub-workbench.tsx:585
 msgid "home.catalog.copy"
 msgstr "Copy"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:569
+#: ../../src/components/home/home-dub-workbench.tsx:561
 msgid "home.catalog.copySkillAria"
 msgstr "Copy install command for {displayName}"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: plugins.length
-#: ../../src/components/home/home-dub-workbench.tsx:618
+#: ../../src/components/home/home-dub-workbench.tsx:610
 msgid "home.plugins.title"
 msgstr "Deterministic Hook plugins ({0})"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:399
+#: ../../src/components/home/home-dub-workbench.tsx:393
 msgid "home.catalog.groupFilterAria"
 msgstr "Filter skills by scenario"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:388
+#: ../../src/components/home/home-dub-workbench.tsx:382
 msgid "home.catalog.footerLink"
 msgstr "Full filters workspace →"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:560
+#: ../../src/components/home/home-dub-workbench.tsx:552
 msgid "home.catalog.inTray"
 msgstr "In list"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:470
+#: ../../src/components/home/home-dub-workbench.tsx:462
 msgid "home.catalog.empty"
 msgstr "No skills match the current filter."
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:276
+#: ../../src/components/home/home-dub-workbench.tsx:270
 msgid "home.hero.reset"
 msgstr "Reset"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:676
+#: ../../src/components/home/home-dub-workbench.tsx:668
 msgid "home.plugins.inspect"
 msgstr "Rules"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:350
+#: ../../src/components/home/home-dub-workbench.tsx:344
 msgid "home.catalog.searchPlaceholder"
 msgstr "Search name or keyword..."
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:354
+#: ../../src/components/home/home-dub-workbench.tsx:348
 msgid "home.catalog.searchAria"
 msgstr "Search skills"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:328
+#: ../../src/components/home/home-dub-workbench.tsx:322
 msgid "home.catalog.aria"
 msgstr "Skills directory"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:206
+#: ../../src/components/home/home-dub-workbench.tsx:200
 msgid "home.hero.hostGroupAria"
 msgstr "Target AI coding agent"
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:192
+#: ../../src/components/home/home-dub-workbench.tsx:186
 msgid "home.hero.subtitle"
 msgstr "Task dispatch, Git worktree cleanup, cross-model review, and browser verification in one install command."
 
 #. js-lingui-explicit-id
-#: ../../src/components/home/home-dub-workbench.tsx:627
+#: ../../src/components/home/home-dub-workbench.tsx:619
 msgid "home.plugins.viewAll"
 msgstr "View all plugins"

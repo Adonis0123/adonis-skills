@@ -14,17 +14,17 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:151
+#: ../src/components/copy-install-command.tsx:153
 msgid "copyCommand.label.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:159
+#: ../src/components/copy-install-command.tsx:161
 msgid "copyCommand.live.copied"
 msgstr "Copied"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:148
+#: ../src/components/copy-install-command.tsx:150
 msgid "copyCommand.label.copy"
 msgstr "Copy"
 
@@ -34,12 +34,12 @@ msgid "copyCommand.aria.copy"
 msgstr "Copy command"
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:161
+#: ../src/components/copy-install-command.tsx:163
 msgid "copyCommand.live.failed"
 msgstr "Copy failed. Select the command and copy it manually."
 
 #. js-lingui-explicit-id
-#: ../src/components/copy-install-command.tsx:154
+#: ../src/components/copy-install-command.tsx:156
 msgid "copyCommand.label.failed"
 msgstr "Failed"
 

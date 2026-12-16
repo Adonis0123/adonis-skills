@@ -14,46 +14,46 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:402
+#: ../src/components/skill-quick-peek.tsx:397
 msgid "quickPeek.addBatch"
 msgstr "加入批量安装"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:231
+#: ../src/components/skill-quick-peek.tsx:226
 msgid "quickPeek.close"
 msgstr "关闭预览"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:335
+#: ../src/components/skill-quick-peek.tsx:330
 msgid "quickPeek.fullDocs"
 msgstr "查看完整说明"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:400
+#: ../src/components/skill-quick-peek.tsx:395
 msgid "quickPeek.inBatch"
 msgstr "已在批量清单"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:194
+#: ../src/components/skill-quick-peek.tsx:189
 msgid "quickPeek.navAria"
 msgstr "切换预览技能"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:218
+#: ../src/components/skill-quick-peek.tsx:213
 msgid "quickPeek.next"
 msgstr "下一个技能"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:203
+#: ../src/components/skill-quick-peek.tsx:198
 msgid "quickPeek.prev"
 msgstr "上一个技能"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:157
+#: ../src/components/skill-quick-peek.tsx:152
 msgid "quickPeek.titleFallback"
 msgstr "技能预览"
 
 #. js-lingui-explicit-id
-#: ../src/components/skill-quick-peek.tsx:301
+#: ../src/components/skill-quick-peek.tsx:296
 msgid "quickPeek.useCases.title"
 msgstr "什么时候用它"

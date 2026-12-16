@@ -14,126 +14,126 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:375
+#: ../src/components/skills-browser.tsx:381
 msgid "skills.search.countFiltered"
 msgstr "{resultCount} / {totalCount}"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:236
+#: ../src/components/skills-browser.tsx:242
 msgid "skills.search.resultCount"
 msgstr "{resultCount} of {totalCount} skills shown"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:379
+#: ../src/components/skills-browser.tsx:385
 msgid "skills.search.count"
 msgstr "{totalCount, plural, one {# skill} other {# skills}}"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:228
+#: ../src/components/skills-browser.tsx:234
 msgid "skills.intro"
 msgstr "{totalCount} skills for task dispatch, code review, Git, browser tools, frontend, docs, and media."
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:207
+#: ../src/components/skills-browser.tsx:211
 msgid "skills.sort.name"
 msgstr "A–Z"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:497
+#: ../src/components/skills-browser.tsx:503
 msgid "skills.activeFilters.label"
 msgstr "Active:"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:278
+#: ../src/components/skills-browser.tsx:284
 msgid "skills.sidebar.all"
 msgstr "All"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:221
+#: ../src/components/skills-browser.tsx:227
 msgid "skills.title"
 msgstr "All skills"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:205
+#: ../src/components/skills-browser.tsx:209
 msgid "skills.sort.group"
 msgstr "By scenario"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:182
+#: ../src/components/skills-browser.tsx:186
 msgid "skills.view.grid"
 msgstr "Cards"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:593
+#: ../src/components/skills-browser.tsx:599
 msgid "skills.activeFilters.clearAll"
 msgstr "Clear all"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:675
+#: ../src/components/skills-browser.tsx:681
 msgid "skills.empty.clear"
 msgstr "Clear filters"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:354
+#: ../src/components/skills-browser.tsx:360
 msgid "skills.search.clear"
 msgstr "Clear search"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:247
+#: ../src/components/skills-browser.tsx:253
 msgid "skills.sidebar.aria"
 msgstr "Filter by scenario"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:362
+#: ../src/components/skills-browser.tsx:368
 msgid "skills.search.placeholder"
 msgstr "Filter by task, skill name, or tag…"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:418
+#: ../src/components/skills-browser.tsx:424
 msgid "skills.view.aria"
 msgstr "Layout"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:158
+#: ../src/components/skills-browser.tsx:162
 msgid "skills.view.list"
 msgstr "List"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:662
+#: ../src/components/skills-browser.tsx:668
 msgid "skills.empty.title"
 msgstr "Nothing found"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:206
+#: ../src/components/skills-browser.tsx:210
 msgid "skills.sort.updated"
 msgstr "Recently updated"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:687
+#: ../src/components/skills-browser.tsx:693
 msgid "skills.empty.request"
 msgstr "Request a skill on GitHub"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:244
+#: ../src/components/skills-browser.tsx:250
 msgid "skills.sidebar.title"
 msgstr "Scenarios"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:358
+#: ../src/components/skills-browser.tsx:364
 msgid "skills.search.aria"
 msgstr "Search skills"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:436
+#: ../src/components/skills-browser.tsx:442
 msgid "skills.sort.label"
 msgstr "Sort"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:402
+#: ../src/components/skills-browser.tsx:408
 msgid "skills.cycleHost.title"
 msgstr "Switch copy command host"
 
 #. js-lingui-explicit-id
-#: ../src/components/skills-browser.tsx:398
+#: ../src/components/skills-browser.tsx:404
 msgid "skills.cycleHost.aria"
 msgstr "Switch copy command host (current: {activeHostLabel})"
