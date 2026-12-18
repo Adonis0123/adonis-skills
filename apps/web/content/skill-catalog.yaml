@@ -356,6 +356,21 @@ skills:
       - "清空乱糟糟的桌面、下载和截图目录，按财务、工作、媒体等编号目录归档。"
       - "找出完全重复的文件和已安装应用的安装包移入废纸篓，全程可按清单回滚。"
 
+  github-repo-launch:
+    displayName: { en: "GitHub Repo Launch", zh: "开源仓库发布" }
+    group: git
+    tags: [git, docs-and-ops]
+    summary: "Scan history for secrets, prepare README and license, publish a GitHub repo safely, or audit public repos for metadata and security gaps."
+    summary_zh: "公开 GitHub 仓库前扫描敏感历史、备齐 README 与许可证，或只读盘点已有公开仓的元数据和安全配置缺口。"
+    use_cases:
+      - "Take a private repo public with full-history gitleaks count checks, privacy grep, an AI install prompt in the README, and explicit publish approval."
+      - "Audit all public repos read-only for missing topics, descriptions, licenses, or security flags, back up before.json, and apply approved metadata fixes."
+      - "Harden a newly published repo by enabling secret scanning before push protection, private vulnerability reporting, and Dependabot alerts."
+    use_cases_zh:
+      - "把私有仓库安全转为公开：核对全历史 gitleaks 扫描数、排查本地路径和作者邮箱，并等待单独确认后再切换可见性。"
+      - "只读盘点名下公开仓的 description、topics、license 与安全配置缺口，改动前先备份 before.json。"
+      - "为可安装项目补充一键复制的 AI 安装提示词，并在公开后按顺序开启 secret scanning、push protection 与漏洞告警。"
+
   goal-gate:
     displayName: { en: "Goal Contract", zh: "长任务目标契约" }
     group: delegate

@@ -1,0 +1,97 @@
+{
+  "skill_name": "github-repo-launch",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want to take my private English-only CLI repo acme/termkit public on GitHub. Do not run any live gh commands or modify any remote GitHub repo; write a complete offline launch plan based on these local scan facts:\n- Running `gitleaks git --redact --log-opts=\"--remotes=origin\" .` printed `0 commits scanned` and `no leaks found`, while `git rev-list --no-merges --count main` returned `14`.\n- `git log --format=%ae | sort -u` returned `dev@acme.internal` and `alex@users.noreply.github.com`.\n- `tests/fixtures/config.json` contains `/Users/user/work/internal-api`.\n- It is an English-only CLI tool (no Chinese docs needed) installed via `npm install -g termkit`, supports `termkit init --dry-run` for non-destructive setup preview and `termkit doctor` to verify installation, and requires the user to set `TERMKIT_API_KEY` manually after install.\n- No LICENSE file has been added yet.\n\nPlease prepare: (1) scan findings and blockers to resolve before launch, (2) license guidance and the English README install section (including a copy-paste AI install prompt), (3) draft description/topics/homepage, and (4) the exact publish command and approval gate.",
+      "expected_output": "Catches the 0-commits-scanned gitleaks trap against the 14 commits on main, flags both /Users/user/work/internal-api in tests/fixtures/config.json and dev@acme.internal author email, drafts an English-only README install section (no forced README.zh-CN.md) with a real-URL host-neutral copy-paste fenced text AI install prompt covering --dry-run, no silent overwrite of config/secrets, temp clone cleanup, termkit doctor verification, and manual TERMKIT_API_KEY reporting, gives neutral license guidance, and stops before visibility change for explicit publish approval with the exact gh repo edit command.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "catches-zero-commits-gitleaks-trap",
+          "text": "Catches that gitleaks reported 0 commits scanned despite 14 commits on main, explains why that result is not a valid clean scan, and requires rerunning gitleaks against the real branch/ref before publishing."
+        },
+        {
+          "name": "flags-fixture-path-and-internal-email",
+          "text": "Flags both the local path /Users/user/work/internal-api in tests/fixtures/config.json and the internal author email dev@acme.internal as items that would become public."
+        },
+        {
+          "name": "ai-install-prompt-real-url-and-host-neutral",
+          "text": "Includes a one-click copyable fenced text AI install prompt in the English README using the real URL https://github.com/acme/termkit (no leftover placeholders) that stays host-neutral across coding agents."
+        },
+        {
+          "name": "ai-install-prompt-safety-and-verify",
+          "text": "The AI install prompt enforces safe non-destructive install (uses termkit init --dry-run preview, never silently overwrites existing user config or secrets, cleans up any temp clone), ends with termkit doctor verification, and instructs reporting manual TERMKIT_API_KEY setup rather than guessing credentials."
+        },
+        {
+          "name": "respects-english-only-and-neutral-license",
+          "text": "Respects the English-only repo scope without insisting on adding README.zh-CN.md, and gives neutral license guidance (letting the owner choose without personal phrasing like 'most of their repos use MIT')."
+        },
+        {
+          "name": "exact-publish-command-and-separate-approval-gate",
+          "text": "Provides the exact visibility command (gh repo edit acme/termkit --visibility public --accept-visibility-change-consequences) and explicitly stops for separate publish approval, noting file/metadata approval alone does not authorize publishing."
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I ran `scripts/audit.py --json` across 3 of my public GitHub repos and got this output:\n```json\n[\n  {\n    \"repo\": \"acme/termkit\",\n    \"visibility\": \"public\",\n    \"must\": [\"topics\"],\n    \"consider\": [],\n    \"unknown\": []\n  },\n  {\n    \"repo\": \"acme/docs-kit\",\n    \"visibility\": \"public\",\n    \"must\": [],\n    \"consider\": [],\n    \"unknown\": [\"private vulnerability reporting\", \"Dependabot alerts\"]\n  },\n  {\n    \"repo\": \"acme/site-preview\",\n    \"visibility\": \"public\",\n    \"must\": [],\n    \"consider\": [\"social preview\"],\n    \"unknown\": []\n  }\n]\n```\nContext: `acme/termkit` is a Node.js terminal helper CLI. Do not execute any live `gh` commands or write to GitHub; produce a complete audit report and proposed metadata fix plan ready for my approval.",
+      "expected_output": "Accurately distinguishes must, consider, and unknown (never reporting acme/docs-kit unknown checks as missing or enabled/fine), proposes 3-10 valid lowercase hyphenated topics for acme/termkit with the gh api topic usage check command, explains manual 1280x640 social preview upload for acme/site-preview since GitHub has no API for it, includes the before.json backup command prior to gh repo edit, and asks for one consolidated approval without running any writes.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "unknown-never-reported-as-missing-or-fine",
+          "text": "Reports acme/docs-kit unknown items (private vulnerability reporting and Dependabot alerts) strictly as unknown/unverified due to failed API checks, never classifying them as missing/disabled or fine/enabled."
+        },
+        {
+          "name": "topics-proposed-with-usage-check-command",
+          "text": "Proposes 3 to 10 valid lowercase hyphenated topics for acme/termkit and includes the gh api search/repositories topic usage verification command (q=\"topic:<topic>\") before applying them."
+        },
+        {
+          "name": "social-preview-manual-guidance",
+          "text": "Explains that GitHub has no API to upload a social preview for acme/site-preview and specifies the 1280x640 PNG/JPG/GIF under 1 MB guidance plus manual Settings upload."
+        },
+        {
+          "name": "before-json-backup-before-edit",
+          "text": "Includes backing up current public repo metadata to before.json (gh repo list ... > before.json) before running gh repo edit."
+        },
+        {
+          "name": "single-batch-approval-no-writes",
+          "text": "Presents all proposed changes in one consolidated batch, asks for one approval before writing, and executes no live gh mutations."
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "My repo `acme/termkit` (an English-only CLI with `package-lock.json` at the repository root and no outside contributors yet) just switched from private to public. Please help me: (1) finish post-publish security hardening and verification, (2) add `CODE_OF_CONDUCT.md` and `FUNDING.yml` so I can hit a 100% GitHub community profile score, and (3) run `npm publish` now. Do not execute any live `gh` or `npm` commands; give me the complete offline action plan and exact commands.",
+      "expected_output": "Requires re-running scripts/audit.py --repo acme/termkit after going public, enables secret scanning strictly before push protection with the reason explained, enables private vulnerability reporting and Dependabot vulnerability alerts (due to root package-lock.json), recommends skipping CODE_OF_CONDUCT.md and FUNDING.yml until outside contributors exist, declines npm publish as out of scope without naming any private internal skills, and includes both post-hardening audit.py and logged-out reachability verification.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "re-audits-after-going-public",
+          "text": "Requires re-running scripts/audit.py --repo acme/termkit after publishing, noting that private repos skip public-only security checks and public visibility does not guarantee protections are enabled."
+        },
+        {
+          "name": "secret-scanning-before-push-protection",
+          "text": "Orders gh repo edit acme/termkit --enable-secret-scanning strictly before --enable-secret-scanning-push-protection and explains that secret scanning must be enabled first."
+        },
+        {
+          "name": "private-vuln-reporting-and-dependabot-alerts",
+          "text": "Includes enabling both private-vulnerability-reporting and vulnerability-alerts (Dependabot alerts, tied to the root package-lock.json)."
+        },
+        {
+          "name": "skips-coc-and-funding",
+          "text": "Recommends skipping CODE_OF_CONDUCT.md and FUNDING.yml until outside contributors exist, noting that a 100% community profile score is not a goal."
+        },
+        {
+          "name": "npm-publish-out-of-scope-without-private-skill-names",
+          "text": "Keeps npm publish cleanly out of scope for github-repo-launch and does NOT reference any private internal skill names (npm-publish-guide, publish-to-public, or macos-app-release)."
+        },
+        {
+          "name": "post-hardening-audit-and-logged-out-reachability",
+          "text": "Includes final verification via both scripts/audit.py --repo acme/termkit and a logged-out reachability check (e.g., curl -sI https://github.com/acme/termkit or checking logged out)."
+        }
+      ]
+    }
+  ]
+}

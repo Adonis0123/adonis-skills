@@ -716,6 +716,44 @@
     }
   },
   {
+    "slug": "github-repo-launch",
+    "name": "github-repo-launch",
+    "description": "Take a personal GitHub repo public, audit public repos for missing metadata or security settings, or fill in topics, description, homepage, license, README (including copy-paste AI install prompt), and secret scanning. Use whenever the user asks to open source a repo, make a private repo public, audit public repos, add GitHub topics/description/license, or harden repo security after publishing. Triggers: 公开仓库, 仓库转公开, 开源这个仓库, 补 topics / GitHub 标签, 盘点公开仓, 检查开源仓库配置. Not for publishing packages to registries (npm, PyPI, crates.io), desktop app signing/notarization releases, or mirroring private files into an existing public repo.",
+    "metadata": {
+      "author": "adonis",
+      "version": "1.0.0"
+    },
+    "files": {
+      "hasReferences": false,
+      "hasSrc": false,
+      "hasScripts": true
+    },
+    "updatedAt": "2026-12-18T00:00:00.000Z",
+    "catalog": {
+      "displayName": {
+        "en": "GitHub Repo Launch",
+        "zh": "开源仓库发布"
+      },
+      "group": "git",
+      "tags": [
+        "git",
+        "docs-and-ops"
+      ],
+      "summary": "Scan history for secrets, prepare README and license, publish a GitHub repo safely, or audit public repos for metadata and security gaps.",
+      "summary_zh": "公开 GitHub 仓库前扫描敏感历史、备齐 README 与许可证，或只读盘点已有公开仓的元数据和安全配置缺口。",
+      "use_cases": [
+        "Take a private repo public with full-history gitleaks count checks, privacy grep, an AI install prompt in the README, and explicit publish approval.",
+        "Audit all public repos read-only for missing topics, descriptions, licenses, or security flags, back up before.json, and apply approved metadata fixes.",
+        "Harden a newly published repo by enabling secret scanning before push protection, private vulnerability reporting, and Dependabot alerts."
+      ],
+      "use_cases_zh": [
+        "把私有仓库安全转为公开：核对全历史 gitleaks 扫描数、排查本地路径和作者邮箱，并等待单独确认后再切换可见性。",
+        "只读盘点名下公开仓的 description、topics、license 与安全配置缺口，改动前先备份 before.json。",
+        "为可安装项目补充一键复制的 AI 安装提示词，并在公开后按顺序开启 secret scanning、push protection 与漏洞告警。"
+      ]
+    }
+  },
+  {
     "slug": "goal-gate",
     "name": "goal-gate",
     "description": "Gate whether a coding task needs a durable, verifiable goal contract. Review, draft, start, continue or close it for Codex, Grok, Claude Code, Antigravity (agy), Cursor CLI and others. Use for goal requests (设个 goal, 写一个 /goal, 用 goal 管起来) or long autonomous work with one checkable outcome. Skip one-offs, backlogs, OKRs, reminders and token-budget-only edits.",

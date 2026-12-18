@@ -74,6 +74,7 @@ codex plugin add delete-guard@adonis-skills
 | [`commit`](./skills/commit)                                                     | 生成 emoji Conventional Commit 信息，或创建聚焦的本地提交。                                                                     |
 | [`commit-push`](./skills/commit-push)                                           | 提交并推送一组已检查的改动，并核实远端已收到。                                                                                  |
 | [`branch-creator`](./skills/branch-creator)                                     | 用简洁名称安全地创建 feature 或 hotfix 分支。                                                                                   |
+| [`github-repo-launch`](./skills/github-repo-launch)                             | 安全将个人 GitHub 仓库转公开、补齐 AI 一键安装说明与元数据，或只读盘点公开仓安全缺口。                                          |
 | **MCP 与工具配置**                                                              |                                                                                                                                 |
 | [`chrome-dev-mcp`](./skills/chrome-dev-mcp)                                     | 在各 agent 宿主上配置、恢复并验证 Chrome DevTools MCP 连接。                                                                    |
 | [`figma-mcp`](./skills/figma-mcp)                                               | 按宿主安装、认证并验证官方 Figma MCP server。                                                                                   |

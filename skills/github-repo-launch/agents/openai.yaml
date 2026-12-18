@@ -1,0 +1,4 @@
+interface:
+  display_name: "GitHub Repo Launch"
+  short_description: "Open-source a GitHub repo or audit and fix public repo metadata and security"
+  default_prompt: "Use $github-repo-launch to scan and prepare this GitHub repo for going public, or audit public repos for missing metadata and security settings."
