@@ -19,14 +19,14 @@ Needs tracker wiring from `setup-matt-pocock-skills` (not installed; must not ru
 
 ## Why B
 
-- Local **`discuss-before-plan` + `grilling` + `workflow-gate` + `writing-plans` / host `plan` + the primary tracker** already covers decide → plan → queue.
+- Local **`workflow-gate` + `grilling` + `writing-plans` / host `plan` + the primary tracker** already covers decide → plan → queue.
 - Hard dual-track: GitHub/`.scratch` maps vs the existing tracker / chat intake / code host.
 - Downstream `to-tickets` / `implement` / `prototype` / Matt `research` not installed — map has nowhere to hand off in this stack.
 - Real exercise: an internal-beta feedback sink map, 4 tickets, resolved research 04 + grilling 01, frontier → 02. **Usable ≠ gap** (same job is one Decision Summary).
 
 ## Use instead
 
-1. `discuss-before-plan`
+1. `workflow-gate`
 2. `grilling` / `grill-with-docs`
 3. Primary tracker + `writing-plans` / `to-spec`
 

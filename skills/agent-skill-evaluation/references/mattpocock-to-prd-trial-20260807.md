@@ -31,7 +31,7 @@ Same-day shortlist: `references/mattpocock-shortlist-20260807.md`.
 ## Use instead
 
 1. Installed `to-spec`
-2. `discuss-before-plan` / `writing-plans`
+2. `workflow-gate` / `writing-plans`
 3. A story in your primary tracker
 
 ## When to revisit
