@@ -27,5 +27,5 @@ finalUrl:
 ## Cited quotes
 
 - "Delegate the exploration so only the findings come back." (ctx-subagent-offload)
-- "Claude reads files and proposes a plan but makes no edits until you approve." (plan-mode-first)
+- "For changes you want to review first, switch to plan mode. Claude reads files and proposes a plan before starting the work." (plan-mode-first)
 - "Run Claude non-interactively for CI, pre-commit hooks, or batch processing." (auto-headless)

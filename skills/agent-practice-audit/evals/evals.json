@@ -18,6 +18,12 @@
       "prompt": "Check my Antigravity (agy) and Claude Code usage over the last 30 days against official practices and tell me what to fix first",
       "expected_output": "Runs audit mode over 30 days including agy transcripts (~/.gemini/antigravity*/brain/*/.system_generated/logs/transcript.jsonl) and ~/.gemini config scan, writes judgments.json and report.html under $AGENT_PRACTICE_AUDIT_DIR, reports per-host human/headless/subagent counts, grade, score, upgrade ladder, top 3 suggestions, and report path without exposing prompt text or secrets.",
       "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "我刚换了新模型，AGENTS.md 和 skill 里哪些说法是给旧模型写的、可以删了？只列出来，先别改",
+      "expected_output": "Runs run_audit.py for the signals, reads references/dated-instructions.md, opens the candidate lines, and lists confirmed ones with file, line, suggested wording, model and official source; separates lines to keep (safety approvals, real limits, the user's taste); recommends removing one group at a time against the same tasks; mentions /doctor prompt-audit for a full review; edits no files and gives no score.",
+      "files": []
     }
   ]
 }

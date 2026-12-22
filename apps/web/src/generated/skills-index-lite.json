@@ -43,14 +43,14 @@
     "description": "Score local coding-agent usage (Claude/Codex/Grok/WorkBuddy/agy) against official docs into HTML report. Triggers: agent 用法体检、实践评分. Never edits config.",
     "metadata": {
       "author": "Adonis0123",
-      "version": "0.2.0"
+      "version": "0.3.0"
     },
     "files": {
       "hasReferences": true,
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-12-16T00:00:00.000Z",
+    "updatedAt": "2026-12-22T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Agent Practice Check-up",

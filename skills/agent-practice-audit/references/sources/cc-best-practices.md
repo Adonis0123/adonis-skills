@@ -28,10 +28,10 @@ finalUrl:
 
 ## Cited quotes
 
-- "/clear between unrelated tasks. It costs nothing…" (ctx-clear-between-tasks)
+- "/clear between unrelated tasks, so the next task doesn't keep paying for the previous one's history." (ctx-clear-between-tasks)
 - "after two failed corrections run /clear and write a better prompt instead of a third" (ctx-clear-between-tasks)
 - "Set model: haiku in a subagent's definition if its work is simple" (ctx-custom-subagents)
-- "If something has to happen every time, make it a hook, a deny rule, or a managed setting." (safe-hooks-for-musts)
+- "For a rule you don't want left to Claude's judgment, use a hook, a deny rule, or a managed setting." (safe-hooks-for-musts)
 - "Whatever the scope, keep the enforced set small. … If you ever find yourself at forty of them, most are probably preferences" (safe-small-enforced-set)
 - "deny rules hold in every permission mode, including auto and bypassPermissions, which is exactly why the .env rule belongs there" (safe-deny-secrets)
 - "the single most useful line in your CLAUDE.md is the command that runs it." (doc-test-commands)
@@ -41,5 +41,5 @@ finalUrl:
 - "When you have separate pieces of work going at once, give each its own checkout so the edits can't collide." (auto-worktrees)
 - "runs once and exits, which is how Claude Code ends up in CI jobs, git hooks, and shell loops." (auto-headless)
 - "What stops it? --max-turns, --max-budget-usd, a spend limit." (auto-headless-limits)
-- "/code-review reviews the diff in a fresh subagent that never saw your conversation." (verify-fresh-review)
+- "/code-review reviews the diff in a fresh subagent that hasn't seen your conversation." (verify-fresh-review)
 - "A fresh reviewer does help, because it hasn’t seen your reasoning, which is a different thing from delegating." (verify-fresh-review)

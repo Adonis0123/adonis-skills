@@ -236,6 +236,10 @@ def claude_setups(config: dict, key: str = "claude", active: set | None = None) 
     return sorted(groups.values(), key=lambda g: -g["roots"]), no_settings
 
 
+def as_dict(v) -> dict:
+    return v if isinstance(v, dict) else {}
+
+
 def instruction_files(config: dict) -> list[dict]:
     """Instruction files deduplicated by realpath; `codex` marks files Codex reads. Subdirectory files
     (`subdir`) are left out: only doc-test-commands reads them, straight from repo_instructions."""
@@ -584,6 +588,24 @@ def p_doc_update(ctx: Ctx):
     return m, None, "semantic: compare correction category counts with rules in the instruction files"
 
 
+def dated_candidates(config: dict) -> dict:
+    """Unscored extra: lines that may be left over from older models. Candidates only; a word match cannot tell a
+    leftover from a tested fix or a real limit, so there is no draft (references/dated-instructions.md)."""
+    files: dict[str, dict] = {}  # subdirectory files count here, unlike instruction_files()
+    for scope in ("global_instructions", "repo_instructions"):
+        for f in config.get(scope) if isinstance(config.get(scope), list) else []:
+            f = as_dict(f)
+            real = str(f.get("realpath") or f.get("path") or "")
+            if real:
+                files.setdefault(real, as_dict(f.get("dated_signals")))
+    hits = [{"path": tilde_only(p), "signals": d} for p, d in files.items() if d]
+    hits.sort(key=lambda h: -sum(num(as_dict(e).get("lines")) for e in h["signals"].values()))
+    skills = as_dict(config.get("skill_signals"))
+    top = skills.get("top") if isinstance(skills.get("top"), list) else []
+    return {"files": len(files), "files_with_signals": len(hits), "top": hits[:3], "skills": num(skills.get("skills")),
+            "skills_with_signals": num(skills.get("with_signals")), "top_skills": [as_dict(x).get("skill") for x in top[:3]]}
+
+
 def p_doc_skills(ctx: Ctx):
     r = ctx.p("doc-skills-on-demand")
     setups, _ = claude_setups(ctx.config, active=ctx.active)
@@ -863,7 +885,7 @@ def prejudge(summary: dict, config: dict, practices: list[dict], days: int | Non
     out = {"window_days": days, "lang": lang_hint(), "low_sample_below": LOW_SAMPLE, "counts": counts(ctx),
            "headless_total": (ctx.summary.get("headless") or {}).get("sessions", 0),
            "subagent_total": (ctx.summary.get("subagent") or {}).get("sessions", 0),
-           "practices": items}
+           "unscored": {"dated_instructions": dated_candidates(ctx.config)}, "practices": items}
     if days is None:
         del out["window_days"]
     return out

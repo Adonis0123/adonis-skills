@@ -120,6 +120,28 @@ RE_COMPACT_NOTE = re.compile(
     r"|(?:自动|上下文|会话|对话)压缩[^。\n]{0,40}(?:账本|保留|恢复|先读|重读)"
     r"|\b(?:after|before|during|across|when)\s+(?:an?\s+|the\s+)?(?:compaction|compacting|/compact|auto-?compact)\b"
     r"|(?:\bcompaction|/compact)\b[^.\n]{0,60}\b(?:preserve|retain|survive|re-?read)", re.I)
+# Wording that vendors say was written for older models (references/dated-instructions.md). A match is a candidate to
+# read in place, never a verdict: the same words can be a tested fix, a real limit or an example of what to avoid.
+DATED_SIGNALS = {
+    "emphasis": re.compile(r"\b(?:CRITICAL|IMPORTANT|MUST|NEVER|ALWAYS)\b"),  # case-sensitive: capitals are the signal
+    "think_scaffold": re.compile(r"think step[- ]by[- ]step|take a deep breath|think hard(?:er)?\b|<scratchpad>"
+                                 r"|一步一步(?:地)?(?:思考|想)|逐步思考", re.I),
+    "effort_booster": re.compile(r"\bbe thorough\b|(?:do not|don['’]t) be lazy|(?:do not|don['’]t) stop early"
+                                 r"|(?:不要|别|不许)偷懒", re.I),
+    "tool_push": re.compile(r"\b(?:if|when) in doubt,? (?:use|call|search)\b|拿不准就(?:用|调用|搜索)", re.I),
+    "self_check": re.compile(r"double[- ]check (?:your|the) (?:work|answers?)|re-?verify before (?:responding|answering)"
+                             r"|(?:反复|再三)(?:检查|确认|核对)", re.I),
+    "update_cadence": re.compile(r"\bevery \d+ (?:tool calls|messages|steps)\b"
+                                 r"|每\s?\d+\s?(?:次|轮|步)[^。\n]{0,10}(?:汇报|总结|更新)", re.I),
+    "word_cap": re.compile(r"(?:\bat most|\bunder|\bno more than|≤)\s?\d+ (?:words|sentences)\b"
+                           r"|(?:不超过|控制在|约)\s?\d+\s?字", re.I),
+    "terse_grammar": re.compile(r"sacrifice grammar|drop (?:the )?(?:grammar|articles)|(?:牺牲|省略)语法", re.I),
+    "read_before_every_edit": re.compile(r"before (?:every|each|any) (?:edit|change),? (?:always )?read"
+                                         r"|每次(?:编辑|修改|改动)前[^。\n]{0,6}(?:先)?读", re.I),
+    "retired_model": re.compile(r"\bclaude[- ](?:instant|[23](?:\.\d)?\b)|\bclaude-(?:opus|sonnet)-4\b"
+                                r"|\bgpt-(?:3\.5|4o?)\b", re.I),
+}
+RE_FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 HEADLESS_INVOKE = re.compile(r"\bclaude\b[^\n]*\s(?:-p|--print)\b|\bcodex\s+(?:exec|e)\b|\bgemini\b[^\n]*\s-p\b"
                              r"|\bagy\b[^\n]*\s(?:-p|--prompt)\b"
                              r"|\bgrok\b[^\n]*\s(?:-p|--print)\b|cursor-agent\b[^\n]*\s-p\b|claude-code-action"
@@ -142,6 +164,45 @@ def read_text(path: str, limit: int = 1 << 20) -> str | None:
         return None
 
 
+def dated_signals(text: str) -> dict:
+    """Per signal: matching line count and the first three line numbers. Fenced code is skipped; no text is returned."""
+    out: dict[str, dict] = {}
+    fence = ""  # the opening run; only the same character, at least as long and with nothing after it, closes it
+    for n, line in enumerate(text.splitlines(), 1):
+        m = RE_FENCE.match(line)
+        if fence:
+            if m and m[1].startswith(fence) and not m[2].strip():
+                fence = ""
+            continue
+        if m:
+            fence = m[1]
+            continue
+        for name, rx in DATED_SIGNALS.items():
+            if rx.search(line):
+                e = out.setdefault(name, {"lines": 0, "at": []})
+                e["lines"] += 1
+                if len(e["at"]) < 3:
+                    e["at"].append(n)
+    return out
+
+
+def skill_signals(dirs: list[str], extra=()) -> dict:
+    """Dated-wording candidates over installed SKILL.md files (`extra` adds single files), deduplicated by realpath;
+    the five with most signal hits, each with line numbers."""
+    seen, hits = set(), []
+    for p in [p for d in dirs for p in sorted(glob.glob(os.path.join(d, "*", "SKILL.md")))] + sorted(extra):
+        real = os.path.realpath(p)
+        if real in seen:
+            continue
+        seen.add(real)
+        found = dated_signals(read_text(real) or "")
+        if found:
+            hits.append({"skill": os.path.basename(os.path.dirname(real)),
+                         "hits": sum(e["lines"] for e in found.values()), "signals": found})
+    hits.sort(key=lambda h: (-h["hits"], h["skill"]))
+    return {"skills": len(seen), "with_signals": len(hits), "top": hits[:5]}
+
+
 def instruction_file(path: str) -> dict:
     text = read_text(path, 1 << 22) or ""
     lines = text.splitlines()
@@ -159,6 +220,7 @@ def instruction_file(path: str) -> dict:
                         if (n := sum(1 for x in lines if RE_MUST.search(x) and rx.search(x)))},
         "compact_instructions": bool(RE_COMPACT.search(text)),
         "compact_notes": bool(RE_COMPACT_NOTE.search(text)),
+        "dated_signals": dated_signals(text),
         "over_200_lines": len(lines) > CLAUDE_LINE_TARGET,
         "over_32KiB": len(text.encode("utf-8")) > CODEX_DOC_DEFAULT,
     }
@@ -811,6 +873,9 @@ def scan(repos: list[str], crontab: bool = True) -> dict:
         "repo_instructions": repo_instruction_files(repos),
         "claude": claude,
         "other_skills": other_skills,
+        "skill_signals": skill_signals([os.path.join(HOME, ".agents", "skills")]
+                                       + [os.path.join(r, "skills") for r in claude_roots + codex_roots],
+                                       audit_common.agy_personal_skills(gemini).values() if os.path.isdir(gemini) else ()),
         "claude_projects": claude_projects,
         "codex": [codex_config(r, repos) for r in codex_roots],
         "agy": agy,

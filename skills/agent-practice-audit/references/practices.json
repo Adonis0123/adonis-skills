@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updatedAt": "2026-11-29",
+  "updatedAt": "2026-12-22",
   "dimensions": {
     "ctx": {
       "en": "Context management",
@@ -62,8 +62,8 @@
           "source": "cc-best-practices",
           "page": "Claude Code best practices",
           "url": "https://code.claude.com/docs/en/best-practices",
-          "quote": "/clear between unrelated tasks. It costs nothing…",
-          "fragment": "between unrelated tasks"
+          "quote": "/clear between unrelated tasks, so the next task doesn't keep paying for the previous one's history.",
+          "fragment": "so the next task doesn't keep paying for the previous one's history"
         },
         {
           "source": "cc-best-practices",
@@ -93,7 +93,7 @@
         }
       },
       "fix_kind": "habit",
-      "verifiedAt": "2026-10-31",
+      "verifiedAt": "2026-12-22",
       "basis": "live",
       "consensus": {
         "verifiers": ["claude (manual quote check)"],
@@ -283,8 +283,8 @@
           "source": "cc-best-practices",
           "page": "Claude Code best practices",
           "url": "https://code.claude.com/docs/en/best-practices",
-          "quote": "If something has to happen every time, make it a hook, a deny rule, or a managed setting.",
-          "fragment": "If something has to happen every time"
+          "quote": "For a rule you don't want left to Claude's judgment, use a hook, a deny rule, or a managed setting.",
+          "fragment": "use a hook, a deny rule, or a managed setting"
         }
       ],
       "detect": "Config: instruction files' must_rules, must_topics; claude[] / claude_projects[] hook_topics (every hook, by matcher and command), deny_topics. Managed settings are not scanned.",
@@ -293,7 +293,7 @@
         "params": {}
       },
       "fix_kind": "config",
-      "verifiedAt": "2026-10-31",
+      "verifiedAt": "2026-12-22",
       "basis": "live",
       "consensus": {
         "verifiers": ["claude (manual quote check)"],
@@ -540,8 +540,8 @@
           "source": "cc-common-workflows",
           "page": "Claude Code common workflows",
           "url": "https://code.claude.com/docs/en/common-workflows",
-          "quote": "Claude reads files and proposes a plan but makes no edits until you approve.",
-          "fragment": "Claude reads files and proposes a plan but makes no edits until you approve"
+          "quote": "For changes you want to review first, switch to plan mode. Claude reads files and proposes a plan before starting the work.",
+          "fragment": "For changes you want to review first, switch to plan mode"
         },
         {
           "source": "codex-best-practices",
@@ -577,7 +577,7 @@
         }
       },
       "fix_kind": "habit",
-      "verifiedAt": "2026-10-31",
+      "verifiedAt": "2026-12-22",
       "basis": "live",
       "consensus": {
         "verifiers": ["claude (manual quote check)"],
@@ -900,8 +900,8 @@
           "source": "cc-best-practices",
           "page": "Claude Code best practices",
           "url": "https://code.claude.com/docs/en/best-practices",
-          "quote": "/code-review reviews the diff in a fresh subagent that never saw your conversation.",
-          "fragment": "/code-review reviews the diff in a fresh subagent"
+          "quote": "/code-review reviews the diff in a fresh subagent that hasn't seen your conversation.",
+          "fragment": "in a fresh subagent that hasn't seen your conversation"
         },
         {
           "source": "cc-best-practices",
@@ -922,14 +922,15 @@
         }
       },
       "fix_kind": "habit",
-      "verifiedAt": "2026-11-29",
+      "verifiedAt": "2026-12-22",
       "basis": "live",
       "consensus": {
         "verifiers": ["codex", "grok"],
         "agree": 2,
         "total": 2,
         "checkedAt": "2026-11-29"
-      }
+      },
+      "needs-consensus": true
     }
   ],
   "pending": []

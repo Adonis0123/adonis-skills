@@ -2,6 +2,19 @@
 
 Newest first. Refresh mode adds one section per run with these headings as needed: Added, Changed, 未采纳 (not adopted: each candidate with every verifier's verdict and reason), Pending (pending-consensus, too few verifiers), Flagged (dead, redirected or unreachable links; never deleted automatically), and the `check_practices.py --fetch` result line.
 
+## 2026-12-22
+
+Unscored extra: lines left over from older models. The scored list stays at 22 practices.
+
+- Added: `references/dated-instructions.md`, before/after wording from Anthropic and OpenAI pages with a keep list and a removal method. `config_scan.py` reports `dated_signals` (instruction files) and `skill_signals` (installed skills) as counts, line numbers and skill names, never text; `prejudge.py` passes them on as `unscored.dated_instructions`.
+- Changed: four quotes that no longer matched the live pages now use the current wording: `ctx-clear-between-tasks`, `safe-hooks-for-musts`, `plan-mode-first`, `verify-fresh-review`. Rules and thresholds are unchanged. The first three were already `needs-consensus`.
+- 待用户决定: `verify-fresh-review` got 1/2 with the new wording, so it is `needs-consensus` again and stays active. codex: accept. grok: reject, because the page offers `/code-review` as one optional check and the title recommends it.
+- `check_practices.py --fetch`: `live: 47/47 ok, digest-verified: 0, failed: 0`, awaiting consensus: 12.
+- Sources: two OpenAI seed URLs (`latest-model`, `rethinking-skills-and-prompts-for-gpt-6-astra`).
+- 未采纳 (`codex` + `grok`, three rounds, no quote vetoed; the first round fell back to digests, the other two read the live pages):
+  - `doc-prune-dated` 0/2: the title covered every instruction written for older models, while the quotes covered emphasis, test reminders and a few broad rule types.
+  - `doc-audit-outdated` 0/2, then 0/2 after a rewrite. codex: an outdated line shows a problem in the file, not whether an audit took place, so it cannot earn `part`. grok: the title joins "regularly" from one page with "outdated or conflicting" from the other.
+
 ## 2026-12-16
 
 Measurement fixes only; no practice or threshold changed. Counts are not comparable with earlier runs.

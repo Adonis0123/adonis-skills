@@ -249,6 +249,39 @@ class D_ConfigScan(TmpCase):
         self.assertEqual((info["mentions_test"], info["mentions_lint"], info["must_rules"]), (True, True, 1))
         self.assertTrue(info["compact_instructions"])
 
+    def test_dated_signals_are_positions_without_text(self):
+        got = CS.dated_signals("CRITICAL: You MUST run it.\nThis is important and must stay.\n"
+                               "If in doubt, use the search tool.\n```\nThink step by step\n```\n"
+                               "不要偷懒，反复检查。\n每 3 次工具调用汇报一次\nRun `pnpm test`.\n")
+        self.assertEqual(got, {"emphasis": {"lines": 1, "at": [1]}, "tool_push": {"lines": 1, "at": [3]},
+                               "effort_booster": {"lines": 1, "at": [7]}, "self_check": {"lines": 1, "at": [7]},
+                               "update_cadence": {"lines": 1, "at": [8]}})
+        nested = "````md\n```\nBe thorough\n```\n````\nBe thorough\n"
+        self.assertEqual(CS.dated_signals(nested), {"effort_booster": {"lines": 1, "at": [6]}})
+        self.assertEqual(CS.dated_signals("claude-opus-5-6, gpt-5.6 and gpt-6 stay\n"), {})
+        self.assertEqual(set(CS.dated_signals("Written for claude-3.5 and gpt-4o\n")), {"retired_model"})
+
+    def test_skill_signals_dedupe_links_and_reach_the_judge(self):
+        real = self.tmp / "hub" / "loud"
+        real.mkdir(parents=True)
+        (real / "SKILL.md").write_text("ALWAYS do this.\nBe thorough.\n")
+        (self.tmp / "view").mkdir()
+        (self.tmp / "view" / "loud").symlink_to(real)
+        got = CS.skill_signals([str(self.tmp / "hub"), str(self.tmp / "view")])
+        self.assertEqual(got, {"skills": 1, "with_signals": 1, "top": [
+            {"skill": "loud", "hits": 2, "signals": {"emphasis": {"lines": 1, "at": [1]},
+                                                 "effort_booster": {"lines": 1, "at": [2]}}}]})
+        f = self.tmp / "AGENTS.md"
+        f.write_text("NEVER push.\n")
+        doc = PJ.prejudge({}, {"global_instructions": [CS.instruction_file(str(f))], "skill_signals": got}, PRACTICES)
+        extra = json.loads(PJ.render(doc))["unscored"]["dated_instructions"]
+        self.assertEqual((extra["files_with_signals"], extra["top_skills"]), (1, ["loud"]))
+        self.assertEqual(len(doc["practices"]), len(PRACTICES))  # never a scored practice
+        sub = {"path": "~/r/pkg/AGENTS.md", "subdir": True, "bytes": "unknown",
+               "dated_signals": {"emphasis": {"lines": 1, "at": [3]}}}
+        bad = PJ.dated_candidates({"skill_signals": {"top": "x"}, "repo_instructions": [sub, "x"]})
+        self.assertEqual((bad["files"], bad["files_with_signals"], bad["top_skills"]), (1, 1, []))
+
     def test_enforcing_hooks_and_project_settings(self):
         deny = "echo '{\"hookSpecificOutput\":{\"permissionDecision\":\"deny\"}}'"
         hooks = {"SessionStart": [{"hooks": [{}, {"type": "command", "command": deny}]}], "Notification": [{"hooks": [{}]}],
