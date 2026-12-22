@@ -129,10 +129,20 @@ allows 'orca worktree ps'
 allows 'orca search worktree'
 allows 'orca search worktree rm'
 allows 'orca search worktree create'
-# worktree create and move are allowed: agent-dispatch's Orca mode and sideby create worktrees with them
-allows 'orca worktree create --name x'
-allows 'orca-ide worktree create --name x'
-allows '"$ORCA_CLI_COMMAND" worktree create --name x --base-branch main'
+# worktree create passes only when the same command also titles the card (agent-dispatch's Orca mode does)
+denies 'orca worktree create --name x'
+denies 'orca-ide worktree create --name x'
+denies '"$ORCA_CLI_COMMAND" worktree create --name x --base-branch main'
+denies 'OUT=$(orca worktree create --name x --json); echo "$OUT"'
+denies 'orca worktree create --name x && orca worktree set --worktree name:x --workspace-status todo'
+denies 'orca worktree create --name x && orca worktree set --worktree name:x --display-name ""'
+denies 'orca worktree create --name x; orca worktree create --name y; orca worktree set --worktree name:x --display-name "X task"'
+allows 'orca worktree create --name x && orca worktree set --worktree name:x --display-name "X task"'
+allows 'W=$(orca worktree create --name x --json | jq -r .result.worktree.path); orca worktree set --worktree "path:$W" --display-name="X task" --json'
+denies 'orca worktree set --worktree path:/old --display-name "Keep"; orca worktree create --name x'
+allows 'orca worktree set --worktree "path:$(orca worktree create --name x --json | jq -r .result.worktree.path)" --display-name "X task"'
+allows 'orca worktree create --help'
+allows 'grep -rn "orca worktree create" docs'
 allows 'git worktree move .worktrees/x ../y'
 allows 'git -C ~/repo worktree move ../x ../y'
 allows 'orca --json search worktree rm'
@@ -183,6 +193,8 @@ allows 'command -v git'
 (( count++ )); [[ "$(reason 'git branch -D x')" == *'`worktree-flow remove --branch <分支>`'* ]] || fail "branch reason must name remove --branch for a branch without a worktree"
 (( count++ )); [[ "$(reason 'git branch -D x')" == *'`worktree-flow abandon`'* ]] || fail "branch reason must name abandon for unmerged work"
 (( count++ )); [[ "$(reason 'orca worktree rm --worktree x')" == '[worktree-guard] `orca worktree rm` '*'`remove` 子命令'*'abandon'* ]] || fail "orca rm reason must point to remove and abandon"
+(( count++ )); [[ "$(reason 'orca worktree create --name x')" == '[worktree-guard] `orca worktree create` '*'--display-name'* ]] || fail "orca create reason must ask for a title"
+(( count++ )); [[ "$(decision agy run_command 'orca worktree create --name x')" == deny ]] || fail "agy untitled create must deny"
 (( count++ )); [[ "$(reason 'git worktree add ../x')" == *'worktree-flow 技能文档'* ]] || fail "reason must name the skill's docs"
 (( count++ )); [[ "$(reason 'git worktree add ../x')" != *WORKTREE_GUARD* ]] || fail "reason must not reveal the off switch"
 (( count++ )); [[ "$(reason 'git worktree add ../x')" != *$'\n'* ]] || fail "reason must be one line"

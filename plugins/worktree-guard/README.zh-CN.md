@@ -44,14 +44,15 @@ git 没有在 `git worktree add` 或 `git branch -D` 之前触发的 hook，agen
 | `EnterWorktree` 工具（Claude Code）                           | 拦下，提示用 worktree-flow 的 `new`    |
 | 在 linked worktree 里 `git switch main` / `git checkout main` | 拦下，提示回主 worktree 做             |
 | `git worktree list`、`git worktree prune`、`git branch -d`    | 放行                                   |
-| `orca worktree create`、`git worktree move`                   | 放行                                   |
+| 没设标题的 `orca worktree create`                             | 拦下，提示同时设卡片标题               |
+| `git worktree move`                                           | 放行                                   |
 
 以下也会拦：
 
 - 任意顺序的 `git branch -d -f`、`-df`、`--delete --force`。
 - 经 `orca-dev`、`orca-ide` 或 `$ORCA_CLI_COMMAND` 调用的 `orca worktree rm`。
 
-`git branch -f <分支> <起点>` 只是移动分支，放行。`orca worktree create` 和 `git worktree move` 也放行，因为在 Orca 里启动 agent 的工具要用它们建 worktree、挪位置。`EnterWorktree` 照样拦，它和 `git worktree add` 是同一种操作。
+`git branch -f <分支> <起点>` 只是移动分支，放行。`git worktree move` 也放行。`orca worktree create` 没有标题参数，只有同一条命令里还跑了 `orca worktree set --display-name <标题>` 才放行，否则侧边栏卡片只会显示文件夹名。`EnterWorktree` 照样拦，它和 `git worktree add` 是同一种操作。
 
 linked worktree 检出默认分支（`main`、`master` 或 `origin/HEAD` 指向的分支）后会占住它，主 worktree 就切不回去了。所以在 linked worktree 里运行的 `git switch main`、`git checkout main`、`switch -C main`、`checkout -B main` 会被拦。目录依次取 `git -C <目录>`、同一条命令里前面的 `cd <目录>`、payload 里的 cwd（Cursor 取 `workspace_roots[0]`）、hook 自己的 cwd。取文件（`checkout main -- path`）、`--detach`、`-c/-b <新分支> main`、`origin/main`、别的分支，以及在主 worktree 里运行的命令都放行。
 

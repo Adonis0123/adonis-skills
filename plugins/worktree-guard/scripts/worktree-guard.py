@@ -16,14 +16,15 @@ assignments and wrappers such as sudo, env, command, xargs are skipped):
   - git worktree add | remove, also after git's global options (`git -C <dir>`, `-c k=v`)
   - git branch -D, git branch -d/--delete together with -f/--force (any order or cluster: -df, -fd)
   - orca worktree rm, also through orca-dev, orca-ide or $ORCA_CLI_COMMAND
+  - orca worktree create without an `orca worktree set --display-name <title>` after it in the same command: create
+    has no title option, so the board card would show the folder name
   - Claude Code's EnterWorktree tool (the same operation as git worktree add)
   - git switch | checkout of the default branch (main, master, origin/HEAD's target) inside a linked
     worktree: it would hold that branch, so the main worktree can no longer go back to it. The folder
     is `git -C <dir>`, else a `cd <dir>` earlier in the same command, else the payload's cwd
     (tool_input.cwd/workdir, cwd, Cursor's workspace_roots[0]), else the hook's own cwd. Taking files
     (`checkout main -- path`), `--detach`, `-c/-b <new> main` and `origin/main` are allowed.
-Allowed: git worktree list | prune | move | lock | unlock | repair, orca worktree create (tools that
-start agents in Orca create their worktrees with it), git branch -d (refuses unmerged branches),
+Allowed: git worktree list | prune | move | lock | unlock | repair, git branch -d (refuses unmerged branches),
 git branch -f <name> <start> (moves a branch, deletes nothing), and anything that is only text (grep,
 echo, a quoted heredoc, a commit message).
 
@@ -64,10 +65,16 @@ REASON_TAG = "[worktree-guard] "
 REASON = "`{target}` 绕过了 worktree-flow 技能，会漏记 base/parent 或跳过删除前的检查。{how}用法见 worktree-flow 技能文档。"
 REASON_MAIN = "`{target}` 会让这个 worktree 占住主分支，主 worktree 就切不回去了。{how}收尾规则见 worktree-flow 技能文档的 Wrap-up 一节。"
 HOW_NEW = "新建改用 worktree-flow 的 `new` 子命令。"
+REASON_TITLE = ("`orca worktree create` 不会设标题，Orca 侧边栏只会显示文件夹代号。{how}用法见 worktree-flow 技能文档。")
+HOW_TITLE = ("一般任务改用 worktree-flow 的 `new` 子命令并带 `--display-name \"<任务短标题>\"`；确实要用 Orca 自带终端时，"
+             "在同一条命令里用返回的路径接着设标题：`W=$(orca worktree create ... --json | jq -r .result.worktree.path); orca worktree set --worktree \"path:$W\" --display-name \"<任务短标题>\"`。")
 HOW_MAIN = ("要在主分支上做的事（发版、快进、pull）回主 worktree 做；主 worktree 不在主分支就停下报告，"
             "不用 --detach 绕开，也不借用别的 worktree。")
 HOW_REMOVE = ("删 worktree 改用 worktree-flow 的 `remove` 子命令：先空跑，用户确认后加 `--yes`，加 `--delete-branch` 才删已合入的分支；"
               "删没有 worktree 的分支用 `worktree-flow remove --branch <分支>`；放弃没合入的工作用 `worktree-flow abandon`。")
+
+# orca worktree create calls in this command not yet followed by a titled set (one process per command)
+CARDS = {"untitled": 0}
 
 
 class Deny(Exception):
@@ -632,6 +639,14 @@ def check_orca(args):
     action = next((t for t in words[i + 1:] if not t.startswith("-")), None)
     if action in ("rm", "remove"):
         deny("orca worktree rm", HOW_REMOVE)
+    if action == "create" and not {"--help", "-h"} & set(words):
+        CARDS["untitled"] += 1
+    if action == "set":
+        for k, t in enumerate(words):
+            if t.startswith("--display-name=") and t.split("=", 1)[1].strip() \
+                    or t == "--display-name" and k + 1 < len(words) and words[k + 1].strip():
+                CARDS["untitled"] = max(0, CARDS["untitled"] - 1)  # a set before the create titles another card
+                break
 
 
 def check_command(words, depth, cwd=None):
@@ -682,6 +697,8 @@ def deny_reason(tool, command, cwd=None):
         if tool in WORKTREE_TOOLS:
             deny(tool + " 工具", HOW_NEW)
         check_text(command, 0, cwd)
+        if CARDS["untitled"]:
+            raise Deny(REASON_TITLE.format(how=HOW_TITLE))
     except Deny as d:
         return d.reason
     return None

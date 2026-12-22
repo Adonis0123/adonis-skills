@@ -1250,6 +1250,56 @@ class OrcaLocationTests(Base):
         self.assertEqual(WT.cfg_get(self.repo.path, "branch.feat/kept.base"), "refs/heads/main")  # never overwritten
 
 
+class CardTitleTests(Base):
+    def test_code_title_tells_task_titles_from_branch_and_folder_names(self):
+        for title in (None, "", "  ", "feat/space-browse", "space-browse", "lane-sp-space-browse", "oss-release", "folder"):
+            self.assertTrue(WT.code_title(title, "feat/space-browse", "/r/folder"), title)
+        for title in ("MCP shell", "Topic › api", "try: canvas", "资源库卡片 › 分类补满", "sideby 100★ 推广", "修复 re-render"):
+            self.assertFalse(WT.code_title(title, "feat/space-browse", "/r/folder"), title)
+
+    def new(self, title, where, tab="[cc1 · Fix cards · ab12]"):
+        calls = []
+
+        def fake_json(args, timeout=30):
+            calls.append(args)
+            return {"terminal": {"worktreePath": where, "title": tab}} if args[:2] == ["terminal", "show"] else {}
+
+        with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), \
+                mock.patch.object(WT, "orca_json", side_effect=fake_json), \
+                mock.patch.dict(os.environ, {"ORCA_TERMINAL_HANDLE": "term_1"}):
+            res = WT.new_worktree(self.repo.path, "feat/cards", None, None, title, use_orca=True)
+        return res, next((a for a in calls if a[:2] == ["worktree", "set"]), [])
+
+    def test_new_refuses_a_missing_or_coded_title_before_creating_anything(self):
+        for title in (None, "feat/cards", "lane-a-cards"):
+            res, _ = self.new(title, self.repo.path)
+            self.assertIn("--display-name", res["error"])
+            self.assertFalse(res["created"])
+        self.assertFalse(Path(self.repo.path, ".worktrees").exists())
+        self.assertFalse(WT.ref_exists(self.repo.path, "refs/heads/feat/cards"))
+
+    def test_new_writes_title_and_where_the_conversation_is(self):
+        res, args = self.new("Cards › fix", self.repo.path)
+        self.assertTrue(res["created"], res)
+        self.assertEqual(args[args.index("--display-name") + 1], "Cards › fix")
+        self.assertEqual(args[args.index("--comment") + 1], "对话在 app › cc1 · Fix cards · ab12")
+
+    def test_new_leaves_the_comment_alone_when_the_session_runs_in_the_card(self):
+        _, args = self.new("Cards › fix", str(Path(self.repo.path, ".worktrees", "feat/cards")))
+        self.assertIn("--display-name", args)
+        self.assertNotIn("--comment", args)
+
+    def test_sync_lists_cards_without_a_task_title(self):
+        bad, good = self.repo.worktree("feat/bad"), self.repo.worktree("feat/good")
+        cards = {os.path.realpath(p): {"status": "in-progress", "displayName": n}
+                 for p, n in ((bad, "feat/bad"), (good, "Good task"))}
+        with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), \
+                mock.patch.object(WT, "orca_worktrees", return_value=cards), \
+                mock.patch.object(WT, "orca_set_status", return_value=None):
+            res = WT.sync([self.repo.path], dry_run=True, fetch=False, overdue_days=7, archive_days=30, use_orca=True)
+        self.assertEqual([u["branch"] for u in res["repos"][0]["untitled"]], ["feat/bad"])
+
+
 class NewAndInUseTests(Base):
     def test_new_creates_worktree_with_lineage_and_refuses_conflicts(self):
         res = WT.new_worktree(self.repo.path, "feat/topic", None, None, None, use_orca=False)

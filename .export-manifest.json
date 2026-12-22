@@ -4,11 +4,11 @@
   "repo": "Adonis0123/adonis-skills",
   "sources": [
     {
-      "source": "Adonis0123/dotagents@e30ebae706c26602fdbced1a401d5a8162d679d5",
-      "dirty": false
+      "source": "Adonis0123/dotagents@55b9ceb2531f5edc9dece47a97dd13049e6cfe00",
+      "dirty": true
     },
     {
-      "source": "Adonis0123/dothermes@98526b0ac4ee5c0b0b46565d238a929a408c3d56",
+      "source": "Adonis0123/dothermes@466d85af4e905a09833465b01ac6b5b907f17f31",
       "dirty": false
     }
   ],
@@ -153,11 +153,11 @@
     },
     {
       "path": "skills/agent-dispatch/references/run-board.md",
-      "sha256": "af393dc0290915c1b157b0d15f03a469d55408211e6bf7dcdde6e6d5b73a8cd1"
+      "sha256": "2207f666ddc8cd651993c742e33880bf4391980b25f8cb034796b0a6d29b7380"
     },
     {
       "path": "skills/agent-dispatch/references/side-sessions.md",
-      "sha256": "eb01f97dfc2a9056e3f2f6ba3962e4f415aeb87320b3e652e6ef41884c9c5cfd"
+      "sha256": "767059cb35e4094f10f3e7b3b69d79208a15d7d4013230b170503929967130b2"
     },
     {
       "path": "skills/agent-dispatch/references/task-spec.md",
@@ -365,7 +365,7 @@
     },
     {
       "path": "skills/worktree-flow/SKILL.md",
-      "sha256": "d00fb1819e89e477ec17dcb0fbd714a3de0ec738e7c61bc24fd7508cb8acc3a0"
+      "sha256": "a8a3c719d1220a203cc17759c88c8cd95e8101a4c882b68ef81339667712ae2a"
     },
     {
       "path": "skills/worktree-flow/agents/openai.yaml",
@@ -401,11 +401,11 @@
     },
     {
       "path": "skills/worktree-flow/scripts/test_worktree_flow.py",
-      "sha256": "e934cfeb209de75a862529f153d6363f2ae2f470b0d1c0a5be6f3976d3f28d8f"
+      "sha256": "005d86434e12d909c663cc7205c884f7f294e8590dd3ac15018f5ef6afa28011"
     },
     {
       "path": "skills/worktree-flow/scripts/worktree_flow.py",
-      "sha256": "bf23440efb5927d3deb884f3616f3172eadf5855393bff535c5bedf225acc130"
+      "sha256": "458b1ce67f9c8ae607110c9b845e4f4e1aeef17f47127d9b90754132da1697f0"
     }
   ]
 }

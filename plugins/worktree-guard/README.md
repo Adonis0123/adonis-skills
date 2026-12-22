@@ -42,9 +42,10 @@ Every error, missing field or other tool allows the call (exit 0, no output). St
 | `EnterWorktree` tool (Claude Code)                           | Denied: points to worktree-flow `new`    |
 | `git switch main` / `git checkout main` in a linked worktree | Denied: do it in the main worktree       |
 | `git worktree list`, `git worktree prune`, `git branch -d`   | Allowed                                  |
-| `orca worktree create`, `git worktree move`                  | Allowed                                  |
+| `orca worktree create` without a title                       | Denied: set the card title too           |
+| `git worktree move`                                          | Allowed                                  |
 
-Also denied: `git branch -d -f` / `-df` / `--delete --force` in any order, and `orca worktree rm` through `orca-dev`, `orca-ide` or `$ORCA_CLI_COMMAND`. `git branch -f <name> <start>` (moves a branch) is allowed. `orca worktree create` and `git worktree move` are allowed because tools that start agents in Orca create and place their worktrees with them; `EnterWorktree` is denied because it does the same as `git worktree add`.
+Also denied: `git branch -d -f` / `-df` / `--delete --force` in any order, and `orca worktree rm` through `orca-dev`, `orca-ide` or `$ORCA_CLI_COMMAND`. `git branch -f <name> <start>` (moves a branch) is allowed. `orca worktree create` has no title option, so it is allowed only when the same command then runs `orca worktree set --display-name <title>`; otherwise the board card would show the folder name. `git worktree move` is allowed; `EnterWorktree` is denied because it does the same as `git worktree add`.
 
 A linked worktree that checks out the default branch (`main`, `master`, or what `origin/HEAD` names) holds it, and the main worktree can no longer switch back to it. So `git switch main`, `git checkout main`, `switch -C main` and `checkout -B main` are denied when they run in a linked worktree. The folder comes from `git -C <dir>`, a `cd <dir>` earlier in the same command, the payload's cwd (Cursor: `workspace_roots[0]`), or the hook's own cwd. Taking files (`checkout main -- path`), `--detach`, `-c/-b <new> main`, `origin/main`, other branches, and anything in the main worktree are allowed.
 

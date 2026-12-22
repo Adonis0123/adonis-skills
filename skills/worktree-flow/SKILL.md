@@ -39,14 +39,16 @@ metadata:
 - **看 PR 先核对来源和目标提交。** 要用 `new` 检出已有分支，先确认本地有该分支或匹配的 `origin/<branch>` 跟踪引用。`new` 不 fetch，两者都缺时会新建同名分支。先取得匹配的引用，缺证据或权限就停。已有本地分支优先，只有远端跟踪引用时会建立跟踪它的本地分支。已有分支只记录显式给的 `--base` / `--parent`，不改提交。
 
 ```bash
-python3 "$FLOW" new feat/topic
-python3 "$FLOW" new feat/topic-api --parent feat/topic --display-name "Topic › api"
-python3 "$FLOW" new feat/someone-pr
+python3 "$FLOW" new feat/topic --display-name "主题 › 要做的事"
+python3 "$FLOW" new feat/topic-api --parent feat/topic --display-name "主题 › 接口"
+python3 "$FLOW" new feat/someone-pr --display-name "看 PR › 改了什么"
 ```
 
 三行分别是新分支、Sub-branch 和已有分支。新分支从 `--base`、本地 `--parent`、本地 trunk/default 依次选起点，用 `--no-track`，记录完整 `branch.<b>.base` 和给定的 `.parent`。Sub-branch 用 `feat/<topic>-<part>`，父分支必须在本地。拆分任务时仅 Integration branch 走交付，不擅自带入他人提交。
 
 只用 `new` 创建 `<repo>/.worktrees/<branch>/`，临时 PR 也一样。目录占用或 `feat/a` 与 `feat/a/b` 冲突时，新任务改名，指定分支则报冲突。不要换目录、裸跑 `git worktree add` 或用宿主另建。脚本尝试在 `info/exclude` 添加一次 `/.worktrees/`，有 Orca 时显示外部目录并同步给定的显示名和父目录。看返回路径和警告，别因看板失败重复建。
+
+有 Orca 时 `--display-name` 必填，写用户一眼能懂的任务短标题。缺了，或只是分支名、目录名、不含空格的英文连字符词（`lane-x-y`、`re-render`），`new` 会报错且什么都不建，补上标题重跑。`new` 还会在卡片备注写「对话在 <工作区> › <标签>」，因为 Orca 按终端打开的位置归类对话，也没有移动终端的命令。`sync` 末尾的 `untitled card` 行是漏网的卡片，照行内命令补标题。
 
 ## 判断合入
 

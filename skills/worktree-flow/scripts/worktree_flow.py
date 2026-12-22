@@ -368,6 +368,30 @@ def orca_worktrees() -> Dict[str, dict]:
     return found
 
 
+CODE_TITLE = re.compile(r"[A-Za-z0-9._/]*[-_/][A-Za-z0-9._/-]*")
+
+
+def code_title(title: Optional[str], branch: str, path: str) -> bool:
+    """True when a board title does not say what the task is: empty, the branch or folder name again
+    (Orca already shows the branch under the title), or a slug such as lane-sp-space-browse."""
+    t = (title or "").strip()
+    return not t or t in (branch, branch.rsplit("/", 1)[-1], os.path.basename(path.rstrip(os.sep))) \
+        or bool(CODE_TITLE.fullmatch(t))
+
+
+def session_note(folder: str) -> Optional[str]:
+    """Card comment naming the workspace and tab this session runs in. Orca files a conversation under
+    the workspace its terminal was opened in and cannot move it, so a card made from another
+    workspace would otherwise show no conversation. None outside Orca or when it runs in folder."""
+    handle = os.environ.get("ORCA_TERMINAL_HANDLE")
+    term = ((orca_json(["terminal", "show", "--terminal", handle]) or {}).get("terminal") if handle else None)
+    where = term.get("worktreePath") if isinstance(term, dict) else None
+    if not where or os.path.realpath(where) == os.path.realpath(folder):
+        return None
+    tab = (term.get("title") or "").strip().strip("[]")
+    return f"对话在 {os.path.basename(where.rstrip(os.sep))}" + (f" › {tab}" if tab else "")
+
+
 def orca_status(path: str, orca: Dict[str, dict]) -> Tuple[bool, Optional[str]]:
     """(known to Orca, workspaceStatus). Falls back to `worktree show` for worktrees `list` omits."""
     row = orca.get(os.path.realpath(path))
@@ -1676,6 +1700,12 @@ def new_worktree(repo_arg: Optional[str], branch: str, parent: Optional[str], ba
         res["error"] = f"branch {branch} conflicts with {clash} (git cannot hold both; use e.g. feat/<topic>-<part>)"
         return res
     folder = Path(repo, ".worktrees", branch)
+    if use_orca and orca_cli() and code_title(display_name, branch, str(folder)):
+        # Refused before anything is created: callers cut the output, so a warning is never read.
+        res["error"] = (f"--display-name is missing or is only a branch/folder name ({display_name or 'none'}); nothing "
+                        "was created. Run again with a short title that says what the task does, e.g. "
+                        "--display-name \"MCP 卡片 › 修复发布来源\" (--no-orca skips the board)")
+        return res
     res["path"] = str(folder)
     if os.path.lexists(folder):
         res["error"] = f"{folder} is occupied; choose another branch name (worktrees are never re-routed)"
@@ -1716,7 +1746,10 @@ def new_worktree(repo_arg: Optional[str], branch: str, parent: Optional[str], ba
             res["warnings"].append("orca repo set --external-worktree-visibility show failed (repo not added to Orca?)")
         args = ["worktree", "set", "--worktree", "path:" + str(folder)]
         if display_name:
-            args += ["--display-name", display_name]
+            args += ["--display-name", display_name.strip()]
+        note = session_note(str(folder))
+        if note:
+            args += ["--comment", note]
         if parent:
             ppath = worktree_branches(repo).get(parent)
             if ppath:
@@ -1724,7 +1757,7 @@ def new_worktree(repo_arg: Optional[str], branch: str, parent: Optional[str], ba
             else:
                 res["warnings"].append(f"parent {parent} has no worktree; Orca lineage not set")
         if len(args) > 4 and orca_json(args) is None:
-            res["warnings"].append("orca worktree set failed; display name/parent not mirrored")
+            res["warnings"].append("orca worktree set failed; display name/parent/comment not mirrored")
         res["orca"] = True
     else:
         res["orca"] = False
@@ -1859,6 +1892,12 @@ def sync(repos: List[str], dry_run: bool, fetch: bool, overdue_days: int, archiv
                 row = sync_status(ctx, w["path"], w["branch"], want, orca, state, dry_run)
                 row["landing"] = land["state"]
                 statuses.append(row)
+        untitled = []
+        for w in wts:
+            card = orca.get(os.path.realpath(w["path"])) or {}
+            if not w.get("main") and card.get("displayName") is not None \
+                    and code_title(card["displayName"], w.get("branch") or "", w["path"]):
+                untitled.append({"path": w["path"], "branch": w.get("branch"), "title": card["displayName"]})
         overdue = []
         for b, d in sorted(lands.items()):
             since = d.get("inTestSince")
@@ -1871,7 +1910,7 @@ def sync(repos: List[str], dry_run: bool, fetch: bool, overdue_days: int, archiv
         out.append({"path": repo, "mode": ctx.mode, "fetch": info, "branches": len(lands),
                     "states": {s: sum(1 for d in lands.values() if d["state"] == s)
                                for s in sorted({d["state"] for d in lands.values()})},
-                    "status": statuses, "baseImported": imported, "overdue": overdue, "offTrunk": off, "archives": archives})
+                    "status": statuses, "untitled": untitled, "baseImported": imported, "overdue": overdue, "offTrunk": off, "archives": archives})
     primaries = sync_primaries(orca, state, dry_run, now) if use_orca and orca_cli() else []
     if not dry_run and use_orca:
         save_state(state)
@@ -2381,7 +2420,7 @@ def build_parser() -> argparse.ArgumentParser:
     n.add_argument("--repo", help="repository (default: the current folder's)")
     n.add_argument("--parent", help="Integration branch this Sub-branch lands back in")
     n.add_argument("--base", help="start point (default: --parent, else the trunk/default branch)")
-    n.add_argument("--display-name", help="Orca display name")
+    n.add_argument("--display-name", help="Orca card title: what the task does, not the branch name (required with Orca)")
     # SUPPRESS: an absent subcommand flag must not reset the global --no-orca.
     n.add_argument("--no-orca", action="store_true", default=argparse.SUPPRESS, help="skip Orca")
     l = sub.add_parser("landed", help="Landing state of branches (targeted fetch first)")
@@ -2542,6 +2581,10 @@ def main(argv: Optional[List[str]] = None) -> int:
                 parts = [f"{k} {lab[k]['from']!r} -> {lab[k]['to']!r} ({lab[k]['action']})" for k in ("name", "comment")
                          if lab[k]["action"] not in ("unchanged", "left")]
                 lines.append(f"  orca {lab['action']:<12} label {row['path']}  " + "; ".join(parts))
+        # Last, because callers often keep only the tail of this output.
+        for u in (u for r in res["repos"] for u in r["untitled"]):
+            lines.append(f"  untitled card {u['title']!r}: give it a short task title with "
+                         f"orca worktree set --worktree {shlex.quote('path:' + u['path'])} --display-name \"<title>\"")
         if res["dryRun"]:
             lines.append("dry run: nothing fetched, changed or deleted"
                          + ("; the --report file was still written" if args.report else ""))
