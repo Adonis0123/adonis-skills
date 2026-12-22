@@ -11,15 +11,15 @@ An extra checkout of a Repository (a git linked worktree). It belongs to its Rep
 _Avoid_: sub-project, branch folder, clone
 
 **Activity**:
-The newest of: the last commit, the last checkout or commit recorded in the worktree's HEAD log, the modification time of any uncommitted file, and the last activity a tool (Orca) recorded. Opening a folder or running `git status` is not Activity.
+The latest of the commit time, the worktree's HEAD log modification time, modification times of up to 200 uncommitted paths and the last activity Orca recorded. Opening a folder or running `git status` is not Activity.
 _Avoid_: last used, last opened
 
 **Stale worktree**:
-A Worktree with no Activity for the threshold (default 7 days), no uncommitted changes or non-regenerable ignored files, not locked, not pinned in a tool, and whose HEAD is reachable from some ref. Only Stale worktrees are removed by default. For explicit hand-removal, `--allow-recent` also permits a Worktree whose only Blocker is `recent`; it does not make that Worktree Stale. All other Blockers, re-checks before removal, and branch deletion rules still apply.
+A Worktree with no Blocker at assessment time, including no Activity for the threshold (default 7 days). Explicitly allowing hand-removal of a recent Worktree does not make it Stale.
 _Avoid_: expired, dead, abandoned
 
 **Blocker**:
-A reason a Worktree is kept: `main`, `locked`, `missing`, `unreadable`, `dirty`, `ignored` (non-regenerable ignored paths), `pinned`, `unsaved-head` (detached HEAD on no ref), `recent`, `in-use` (another agent is working in it, or a process runs inside it; nothing overrides this).
+A reason to keep a Worktree during ordinary cleanup. Values are `main`, `locked`, `missing`, `unreadable`, `dirty`, `ignored` (non-regenerable ignored paths), `pinned`, `unsaved-head` (detached HEAD on no ref), `recent` and `in-use` (an Orca live terminal or a process with its current directory inside). Nothing overrides `in-use`.
 _Avoid_: error, warning
 
 **Request**:
@@ -27,7 +27,7 @@ The pull or merge request for a Worktree's branch on its host (GitHub, cnb.cool,
 _Avoid_: PR status, MR status
 
 **Prune**:
-Dropping git's record of a Worktree whose folder no longer exists. It never touches a folder that exists, so it runs on every scan.
+Dropping Git's record of a Worktree whose folder no longer exists. A default scan prunes these records. With `--no-prune` the scan only lists candidates.
 _Avoid_: cleanup, gc
 
 **Landed**:
@@ -35,7 +35,7 @@ A branch is Landed in a target branch when every change it carries is already in
 _Avoid_: merged (when you mean content), done
 
 **Landing state**:
-Where a branch's changes stand: `in-progress` (Landed nowhere), `in-test` (Landed in a pre-default branch such as test or prerelease, but not in the default branch; it can move back when such a branch is reset), `in-default` (Landed in the default branch, e.g. `master` or `main`), `in-parent` (a Sub-branch Landed in its Integration branch), `needs-review` (the evidence conflicts, e.g. a revert or a partial match; a person decides), or `stray` (no Worktree left and Landed nowhere). A branch is finished when it is `in-default`, or `in-parent` for a Sub-branch. A Repository without pre-default branches skips `in-test`.
+Where a branch's changes stand. `in-progress` includes branches with no own commits. `in-test` means Landed in test or prerelease and can change after a reset. `in-default` means Landed in the default target, `in-parent` in the local Integration branch. `needs-review` means a person must resolve conflicting evidence. `stray` means no Worktree and no Landing. `unknown` indicates missing evidence such as a missing branch or target. A branch is finished when it is `in-default`, or `in-parent` for a Sub-branch.
 _Avoid_: merge status, finished/unfinished
 
 **Integration branch**:
@@ -51,13 +51,13 @@ A branch in `stray` Landing state: its Worktree is gone but its changes are Land
 _Avoid_: orphan branch, lost branch
 
 **Archive ref**:
-A ref under `refs/archive/<date>/<branch>-<short-sha>` written just before a branch is deleted, so its commits stay reachable. After 30 days it is removed only if its commit is still Landed in the default branch (a Sub-branch's archive expires once its Integration branch has landed there); the Archive ref of an abandoned branch never expires. Work given up on purpose (`abandon`) is archived under `refs/archive/abandoned/<date>/<branch>-<short-sha>` (uncommitted changes as `<branch>-dirty-<short-sha>`), which never expires either.
+A ref keeping commits reachable after branch deletion. Regular deletion archives commits that are not Saved under `refs/archive/<date>/<branch>-<short-sha>`. Expiry requires both age (over 30 days by default) and Landing in the default target. Refs under `refs/archive/abandoned/`, including separate dirty commits, never expire.
 _Avoid_: backup branch, snapshot
 
 **Saved**:
-A commit is Saved when a ref other than its local branch still reaches it: the default, test or prerelease branch, any non-`mr/*` remote branch (the branch's own remote-tracking branch included), or an Archive ref. A `mr/*` remote branch never counts, because CI deletes it.
+A commit is Saved when another qualifying ref reaches it. The default, trunk, test or prerelease branch, any non-`mr/*` remote branch (including its own remote-tracking branch) or an Archive ref qualifies. The local branch itself does not count. CI deletes `mr/*` remote branches, so those never count.
 _Avoid_: backed up, pushed
 
 **Repository mode**:
-How a Repository delivers work. `trunk`: the user's own repository with no test or prerelease branch; small work happens on the default branch in the main worktree, and a Worktree is opened only for parallel or experimental work. `branch`: every task gets its own Worktree and lands through branches. When in doubt a Repository is `branch`.
+How a Repository delivers work. In `trunk` mode small changes normally happen on the local trunk in the main worktree. In `branch` mode each task gets its own Worktree and lands through branches. When in doubt a Repository is `branch`. See [mode detection](facts.md#配置与仓库模式).
 _Avoid_: workflow type, repo style

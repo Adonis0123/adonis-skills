@@ -4,7 +4,7 @@
 
 ## After every Run
 
-Before `close`, read `show` and record one decision:
+When wrapping up, even if closing is blocked, read `B show` first. Use `B show --line` for known totals when there is an API budget. Record one decision before `close`. Avoid duplicating it on an unchanged retry.
 
 ```bash
 B decision add --what "派活是否值得" --choice "值得|不值得|说不清" \
@@ -12,13 +12,14 @@ B decision add --what "派活是否值得" --choice "值得|不值得|说不清"
   --options "自己做（L1）"
 ```
 
-- Cost and time come from `show` (Lane costs add up across rounds; unknown costs are unknown, never zero). Keep API money and subscription 折算 apart: only API money was charged.
+- `show` lists active Lane durations and known finished costs. If needed, filter `show --json` locally to just `lanes[].id, elapsed, cost, cost_api, cost_folded, round` and Wait start times. It includes full results, so do not read it unfiltered. Use Run wall time from known start and finish times. Never sum parallel durations, infer activity from copied files or treat missing figures as zero. Report coverage, incomplete timing and unverified billing explicitly.
+- Lane totals already account for archived rounds and cumulative Claude resumes. Count each Lane once. Separate API money from subscription 折算. A shared account window is not a per-Run quota measurement. Only attribute a percentage to this Run with evidence.
 - "集成出问题" counts merge conflicts, merges that broke a build or test, and Lanes re-dispatched because the split was wrong.
 - "复审抓到摘要未报的问题" counts reviewer findings the Worker's summary did not mention: the main evidence that a cross-product review paid for itself.
 - The solo estimate is a guess; label it 估计. Never present it as measured.
 - `close` archives the ledger under `archive/<run-id>/`, so these decisions can be collected later without a separate log.
 
-Say the same numbers in one line of the final report.
+Give the same figures in one line of the final report. Follow [quick-card rule 11](quick-card.md#rules-for-every-reply-while-a-run-is-open) to check for blockers before archiving.
 
 ## Paired benchmark (before changing tier rules)
 

@@ -1,6 +1,6 @@
 # Worker task spec
 
-Copy this template into one file per worker. Every field is required; write `none` rather than deleting a field.
+Use for writing or implementation Workers. Use the [research brief](research-brief.md) for independent research and [reviewer prompts](launch.md#reviewer-prompts) for review. Check each attachment yourself. Give each Worker one independent part of the Coordinator's plan, the delivery boundary and a self-contained copy of the template. Write `none` for an empty field.
 
 ```markdown
 # <task title>
@@ -32,12 +32,14 @@ Runtime resources this Lane may use, because a worktree separates files, not por
 - May edit: <exact files or globs> (register the same list with `lane add --owns`)
 - Must not edit: <files other workers own, shared packages, generated files>
 - Pick one, delete the other: "No commit" (the default) or "Local commits on <short-branch> only, hooks must pass" (only when the user authorized commits for this Run; a worktree alone is not that authorization).
-- No push, merge into other branches, deploy, publish, or messages to other sessions.
+- No push, merge into other branches, deploy, publish or messages to other sessions except required reports back to the Coordinator.
 - Scope does not widen: when the work needs a file outside May edit, or a review asks for a change beyond the Objective, stop and return `OUTCOME: handback` with the reason; the Coordinator starts a new Lane or rewrites this spec.
 
 ## Acceptance
 
-The tests, commands, or page evidence that prove completion. Run only affected tests; no full suite unless listed here. No type check (`typecheck`, `tsc --noEmit`) in a Worker's acceptance: the session that pushes runs it once before the push, and a Worker that does not push reports it as `UNVERIFIED`. Examples in the request are a floor, not the spec: also test boundaries the examples skip (empty, zero, negative, NaN, rounding of halves, binary floating point). Never run a dev or preview server or a watch mode in the foreground: start it in the background, note its pid, stop it by pid when done, and give every command a timeout. Redirect long command output to a file and read back only its last 30 lines. Wait for a child task with one wait that has a timeout, not by polling with short `sleep` or `write_stdin` cycles.
+The tests, commands, or page evidence that prove completion. Run only affected tests. A full suite belongs to the Coordinator unless explicitly assigned here as the one batch run. No type check (`typecheck`, `tsc --noEmit`) in a Worker's acceptance: the session that pushes runs it once before the push, and a Worker that does not push reports it as `UNVERIFIED`. Examples in the request are a floor, not the spec: also test boundaries the examples skip (empty, zero, negative, NaN, rounding of halves, binary floating point). Never run a dev or preview server or a watch mode in the foreground: start it in the background, note its pid, stop it by pid when done, and give every command a timeout. Redirect long command output to a file and read back only its last 30 lines. Wait for a child task with one wait that has a timeout, not by polling with short `sleep` or `write_stdin` cycles. Cap test parallelism (`vitest`/`jest` with `--maxWorkers=2`) because other sessions share the machine, and run the affected tests once per round, not repeatedly.
+
+UI work fills one more line here, or writes `UI: none`: the states to check (empty, loading, error, slow, narrow width), the interaction and performance checks (the same motion for the same kind of interaction; hover, pressed, disabled and selected states; load time, response time and idle CPU measured), whether a transition needs frame-by-frame or recording evidence, and the design skill to load (`impeccable` by default). The Coordinator has a reviewer that did not write the change look at the screenshots and frame data; the Worker does not grade its own UI. When the Worker is Codex or Cursor, paste the five states as a numbered list it answers one by one in its report (entry, normal flow, empty data, error, slow load: what the user sees, and what was added if it was missing); in rule evals these hosts left the empty state blank in every run when the brief only pointed at the global rules.
 
 ## Progress
 
@@ -50,7 +52,7 @@ The user can open this session in Orca and type into it at any time. Their words
 
     orca orchestration send --type status --subject "User input" --body "<the user's exact words>"
 
-Then carry on. If the user types after you reported done, treat it as new work: do it, send the same message, overwrite your summary and report files, and send the new summary with `orca orchestration send --type status --subject "<lane> new round" --body-file <run dir>/<lane>-summary.md`.
+Then carry on. If the user types after you reported done, treat it as new work within ownership and the three-round limit. Hand back anything beyond those limits. Otherwise do it, send the same message, overwrite your summary and report files, and send the new summary with `orca orchestration send --type status --subject "<lane> new round" --body-file <run dir>/<lane>-summary.md`.
 
 ## Return
 
@@ -63,13 +65,21 @@ Your final message is that summary plus both paths, nothing else.
 
 The full report has:
 
-1. One machine line on its own: `OUTCOME: succeeded`, `OUTCOME: failed`, `OUTCOME: blocked` (waits on the `Question:` in the summary) or `OUTCOME: handback` (the work is beyond this spec's scope; say why).
+1. One machine line on its own: `OUTCOME: succeeded`, `OUTCOME: failed`, `OUTCOME: blocked` (waits on the `Question:` in the summary) or `OUTCOME: handback` (scope, quota or context requires the Coordinator to take over, say why).
 2. Touched-file list and `git diff --stat`.
 3. Evidence: each command run and its result.
 4. Open questions or decisions you made, one line each.
 5. Confirmation that no test runner, type checker, or server you started is still running.
 ```
 
-Keep the spec self-contained: the worker cannot see the coordinator's conversation. For a follow-up round, resume the writer's session and send only the delta (review findings, the coordinator's decisions, what to change) plus the original spec path.
+## Integration
 
-Register both files with `lane set --summary-file <lane>-summary.md --result-file <lane>-report.md`. The Coordinator reads the whole summary (both parts), not the full report; the full report goes to the Board's report page, or to a subagent when a detail must be checked (see `context-budget.md`).
+For the Coordinator only. State in the plan who integrates and who delivers. Use [launch](launch.md) for starts and follow-up rounds. A Worker cannot see your conversation.
+
+1. **Before parallel work**, check both the edit lists and the contracts Workers rely on. Give each repository writer its own worktree on a unique short branch using the repository's workflow. When B depends on A, settle A's contract first and branch B from A's branch. For live files or non-repo targets follow Target above.
+2. **Before launch**, register the May edit list as `--owns <files or globs>` (comma-separated, relative to the worktree). The Board checks active writers for overlap. `*` and `?` stay within one path segment, `**` crosses directories and literal directories cover their descendants. `src/*.ts` leaves `src/x/y.ts` free. `src/*/foo.ts` leaves `src/main.ts` free and conflicts with `src/x` because both cover `src/x/foo.ts`. Add a trailing slash to directories that look like files (e.g. `pkg.js/` or `LICENSE/`) so the Board recognizes them inside a glob. Set `--reviews <writer>` and the reviewer's own `--session` to detect self-review. Capture the id as soon as it exists. Verify independence even when the script cannot.
+3. **At each handback**, register `lane set --summary-file <lane>-summary.md --result-file <lane>-report.md` with absolute file paths. Read every line of the summary, including deviations. Relay `Question:`, record decisions and user input, verify claims and resolve missing evidence. Delegate full-report details and screenshot review for text findings. Handback goes to the Coordinator. A blocked outcome needs the user's answer.
+4. **Before integrating each writer**, run `B check-owns --id <lane> [--base <lane base>]`. Supply the original base whenever commits are allowed. Without it only staged, unstaged and untracked changes count. Exit 1 lists out-of-scope files. Treat any check failure as unresolved. For native work check the actual diff and untracked files against the same scope.
+5. **One integration line per batch.** Bring in one Lane at a time on the current integration head. A shared package and its consumer ship together, integrated once. Run the affected checks before taking the next Lane. Return conflicts or failures to the responsible writer with conflicting hunks and the other change. Apply the [three-round rule](../SKILL.md#dispatching-workers), including Coordinator take-back only at the stated limit. Never assume permission for Git operations or delivery.
+6. **Test limits.** Use `vitest run <files>` or `--related` for affected tests. L2/L3 get one full run per batch, before delivery and only when no other session runs one. Cap concurrency (Vitest/Jest `--maxWorkers=2`, Node `--test-concurrency=2`, pytest `-n 2` where supported). Register long tests as Waits in a Run. Check a silent test or review log at 5 min even if the live session warning comes later.
+7. **After integration**, immediately reuse the Worker, keep it with a stated reason or remove its worktree. Visible Orca Lanes stay until [Run close](run-board.md#orca-mode). First confirm the Coordinator's checkout contains the Lane's changes (`git diff --stat` over the Lane's files, plus contents and any committed or untracked files). Preserve unrelated or unintegrated work. Then run `worktree-flow abandon <path> --include-dirty --yes` to archive the branch and dirty files before removal. Finally delete the merged short branch with `git branch -d`.

@@ -185,7 +185,10 @@ def render_sections(view, board_file=None, reports=None):
         produced += f'<div class="commit-list"><h3>已提交</h3><ul>{commits}</ul></div>'
     decisions = ''
     for i, row in enumerate(run.get('decisions', [])):  # decisions only append, so the index stays a stable id
-        decisions += f'<div class="dec"><span>◆</span><div>{e(row.get("what", ""))}：{e(row.get("choice", ""))}<div class="d">因为：{e(row.get("why", ""))}</div>{f'<details id="decision-{i}"><summary>没选的方案</summary><pre>{e(row.get("options", ""))}</pre></details>' if str(row.get("options") or "").strip() else ""}</div></div>'
+        options = row.get("options", "")
+        details = (f'<details id="decision-{i}"><summary>没选的方案</summary><pre>{e(options)}</pre></details>'
+                   if str(options or "").strip() else "")
+        decisions += f'<div class="dec"><span>◆</span><div>{e(row.get("what", ""))}：{e(row.get("choice", ""))}<div class="d">因为：{e(row.get("why", ""))}</div>{details}</div></div>'
     if decisions:
         decisions = '<div class="row meta">AI 按常规替你拿了主意。有不同想法，可在页尾复制进度回主对话说明。</div>' + decisions
     waits = ''.join(f'<div class="row">{e(w.get("title") or w["id"])} · 正在做<div class="meta">{e(w.get("stage") or "等待外部结果")}</div><details id="wait-{e(w["id"])}"><summary>查看运行日志（主人不用看）</summary><pre>{e(w.get("last_line") or "")}\n{e(w.get("log") or "")}</pre></details></div>' for w in view['running_waits'])

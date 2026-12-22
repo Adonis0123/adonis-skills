@@ -43,7 +43,7 @@ import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Set, Tuple, Union
 
 DEFAULT_DAYS = 7
 NAME = "worktree-flow"
@@ -1660,6 +1660,10 @@ def new_worktree(repo_arg: Optional[str], branch: str, parent: Optional[str], ba
     if git(repo, "check-ref-format", "--branch", branch)[0] != 0 or branch.startswith("-"):
         res["error"] = f"invalid branch name: {branch}"
         return res
+    if branch in ("main", "master", default_branch(repo), tool_cfg(repo, "trunk")):
+        # A linked worktree holding the default branch leaves the main worktree unable to return to it.
+        res["error"] = f"{branch} is the default branch; work on it in the main worktree {repo}, not in a new worktree"
+        return res
     existing = "local" if ref_exists(repo, "refs/heads/" + branch) else \
         "remote" if ref_exists(repo, "refs/remotes/origin/" + branch) else None
     if existing == "local":
@@ -1863,10 +1867,11 @@ def sync(repos: List[str], dry_run: bool, fetch: bool, overdue_days: int, archiv
                                 "exact": d.get("inTestSinceExact", False), "worktree": on_wt.get(b),
                                 "url": branch_url(repo, b)})
         archives = expire_archives(ctx, archive_days, dry_run, now) if ctx.target else {}
+        off = off_trunk(repo, ctx, wts, on_wt)
         out.append({"path": repo, "mode": ctx.mode, "fetch": info, "branches": len(lands),
                     "states": {s: sum(1 for d in lands.values() if d["state"] == s)
                                for s in sorted({d["state"] for d in lands.values()})},
-                    "status": statuses, "baseImported": imported, "overdue": overdue, "archives": archives})
+                    "status": statuses, "baseImported": imported, "overdue": overdue, "offTrunk": off, "archives": archives})
     primaries = sync_primaries(orca, state, dry_run, now) if use_orca and orca_cli() else []
     if not dry_run and use_orca:
         save_state(state)
@@ -1970,19 +1975,62 @@ def sync_label(path: str, row: dict, state: dict, dry_run: bool) -> dict:
     return out
 
 
+def off_trunk(repo: str, ctx: "RepoCtx", wts: List[dict], on_wt: Dict[str, str]) -> Optional[dict]:
+    """The main worktree when it is not on the trunk (default) branch, else None: a session that
+    left it on a pull request branch or detached never wrapped up."""
+    main = next((w for w in wts if w.get("main")), None)
+    want = tool_cfg(repo, "home")
+    if not want:
+        rc, remotes = git(repo, "remote")
+        if rc == 0 and {"upstream", "fork"} & set(remotes.split()):
+            return None  # a fork's main worktree often sits on the owner's own branch on purpose
+        want = ctx.trunk
+    if not main or not want or main.get("branch") == want:
+        return None
+    rc, out = git(main["path"], "status", "--porcelain", "--untracked-files=no")
+    return {"path": main["path"], "branch": main.get("branch"), "head": (main.get("head") or "")[:7],
+            "want": want, "dirty": rc == 0 and bool(out.strip()), "holder": on_wt.get(want)}
+
+
+def off_trunk_line(o: dict) -> str:
+    where = f"停在 {o['branch']}" if o["branch"] else f"是游离 HEAD {o['head']}"
+    extra = []
+    if o.get("holder"):
+        extra.append(f"{o['want']} 被 worktree {o['holder']} 占着")
+    if o.get("dirty"):
+        extra.append("有未提交改动")
+    return f"主目录{where}，不在 {o['want']}" + (f"（{'；'.join(extra)}）" if extra else "")
+
+
+def has_reminder(repo: dict) -> bool:
+    return bool(repo.get("overdue") or repo.get("offTrunk"))
+
+
+def reminder_title(result: dict) -> str:
+    n_over = sum(len(r.get("overdue") or []) for r in result["repos"])
+    n_off = sum(1 for r in result["repos"] if r.get("offTrunk"))
+    parts = []
+    if n_over:
+        parts.append(f"{n_over} 个分支进 test 超过 {result['overdueDays']} 天")
+    if n_off:
+        parts.append(f"{n_off} 个仓库主目录不在主分支")
+    return "，".join(parts)
+
+
 def reminder_text(result: dict) -> str:
-    """Short plain text for the owner; empty when nothing is overdue."""
-    rows = [(r, o) for r in result["repos"] for o in r["overdue"]]
-    if not rows:
+    """Short plain text for the owner; empty when nothing is overdue and every main worktree is on its trunk."""
+    if not any(has_reminder(r) for r in result["repos"]):
         return ""
-    lines = [f"{NAME}：{len(rows)} 个分支进 test 超过 {result['overdueDays']} 天，还没进主分支"]
+    lines = [f"{NAME}：{reminder_title(result)}"]
     for repo in result["repos"]:
-        if not repo["overdue"]:
+        if not has_reminder(repo):
             continue
         lines.append(Path(repo["path"]).name)
-        for o in sorted(repo["overdue"], key=lambda o: -o["days"]):
+        if repo.get("offTrunk"):
+            lines.append("  " + off_trunk_line(repo["offTrunk"]))
+        for o in sorted(repo.get("overdue") or [], key=lambda o: -o["days"]):
             approx = "" if o["exact"] else "（约）"
-            lines.append(f"  {o['branch']}  已在 test {o['days']} 天{approx}")
+            lines.append(f"  {o['branch']}  已在 test {o['days']} 天{approx}，还没进主分支")
     lines.append("核对：worktree_flow.py landed --repo <仓库> <分支>")
     return "\n".join(lines) + "\n"
 
@@ -1992,31 +2040,38 @@ def md_escape(text: str) -> str:
     return "".join(f"&#{ord(c)};" if c in "*_~[]()<>#:`\\" else c for c in text)
 
 
-def reminder_card(result: dict, links: Optional[Dict[str, str]] = None) -> dict:
+def reminder_card(result: dict, links: Optional[Dict[str, Union[str, dict]]] = None) -> dict:
     """Feishu interactive card (schema 2.0) with the same facts as reminder_text(); {} when nothing is
     overdue. One accent colour, in the header; the body is black and grey only. `links` maps a repo
-    path to a URL that opens a coding agent on it: that repo's block gets an open_url button."""
-    rows = [o for r in result["repos"] for o in r["overdue"]]
-    if not rows:
+    path to its button: a URL (open_url) or a callback value (dict) the sending bot handles."""
+    if not any(has_reminder(r) for r in result["repos"]):
         return {}
-    title = f"worktree 提醒：{len(rows)} 个分支进 test 超过 {result['overdueDays']} 天"
+    title = f"worktree 提醒：{reminder_title(result)}"
     elements = []
-    for repo in sorted((r for r in result["repos"] if r["overdue"]), key=lambda r: Path(r["path"]).name):
+    for repo in sorted((r for r in result["repos"] if has_reminder(r)), key=lambda r: Path(r["path"]).name):
         lines = [f"**{md_escape(Path(repo['path']).name)}**"]
-        for o in sorted(repo["overdue"], key=lambda o: (-o["days"], o["branch"])):
+        if repo.get("offTrunk"):
+            lines.append(f"- {md_escape(off_trunk_line(repo['offTrunk']))}")
+        for o in sorted(repo.get("overdue") or [], key=lambda o: (-o["days"], o["branch"])):
             name = md_escape(o["branch"])
             link = f"[{name}]({o['url']})" if o.get("url") else name
             days = f"{o['days']} 天" if o["exact"] else f"约 {o['days']} 天"
             lines.append(f"- {link}　<font color='grey'>已在 test {days}</font>")
         elements.append({"tag": "markdown", "content": "\n".join(lines)})
-        url = (links or {}).get(repo["path"])
-        if url:
+        link = (links or {}).get(repo["path"])
+        if isinstance(link, dict):  # one callback button per session agent, the first primary
+            elements += [{"tag": "button", "text": {"tag": "plain_text", "content": f"Orca · {name}"},
+                          "type": "primary" if i == 0 else "default", "size": "small",
+                          "behaviors": [{"type": "callback", "value": {**link, "agent": agent}}]}
+                         for i, (agent, name) in enumerate(ORCA_AGENTS)]
+        elif link:
             elements.append({"tag": "button", "text": {"tag": "plain_text", "content": LAUNCH_LABEL},
                              "type": "primary", "size": "small",
-                             "behaviors": [{"type": "open_url", "default_url": url}]})
+                             "behaviors": [{"type": "open_url", "default_url": link}]})
     check = md_escape("worktree_flow.py landed --repo <仓库> <分支>")
+    note = "test 里的分支都还没进主分支。" if any(r.get("overdue") for r in result["repos"]) else ""
     elements.append({"tag": "markdown", "text_size": "notation",
-                     "content": f"<font color='grey'>都还没进主分支。核对：{check}</font>"})
+                     "content": f"<font color='grey'>{note}核对：{check}</font>"})
     return {
         "schema": "2.0",
         "config": {"update_multi": True, "summary": {"content": title}},
@@ -2035,22 +2090,51 @@ def write_card(report: Path, reminder: str, result: dict) -> Path:
     path = card_path(report)
     card = reminder_card(result) if reminder else {}
     facts = {"overdueDays": result.get("overdueDays"),
-             "repos": [{"path": r["path"], "overdue": r["overdue"]} for r in result["repos"] if r["overdue"]]}
+             "repos": [{"path": r["path"], "overdue": r.get("overdue") or [], "offTrunk": r.get("offTrunk")}
+                       for r in result["repos"] if has_reminder(r)]}
     path.write_text(json.dumps({"digest": reminder_digest(reminder), "card": card,
                                 "result": facts if reminder else None}, ensure_ascii=False), encoding="utf-8")
     return path
 
 
 LAUNCH_LABEL = "在 Orca 处理"
+# The session agents a callback button offers: (Orca's --agent id, name on the card). The Hermes
+# work-assistant plugin keeps the same pairs (wa_core/config.py ORCA_AGENTS) and checks the id.
+ORCA_AGENTS = (("antigravity", "agy"), ("claude", "Claude"))
 
 
-def launch_prompt(repo: str, overdue: List[dict], flow: str, days: int = 7) -> str:
-    """The task a launch link hands the agent: check each overdue branch, recommend, wait for the user."""
+def off_trunk_prompt(repo: str, o: dict, flow: str) -> List[str]:
+    """Steps for a main worktree left off its trunk branch. Switching it back is reversible, so the
+    agent may do it when nothing would be lost; removing worktrees still waits for the user."""
+    return [
+        f"仓库 {Path(repo).name}（{repo}）：{off_trunk_line(o)}。上一个会话没有收尾。",
+        "",
+        "请按顺序处理：",
+        f"1. 先确认没有会话还在用主目录：`orca worktree ps` 看 {repo} 有没有正在工作的 agent 或终端；有就停下告诉我。",
+        f"2. 主目录有未提交改动就停下，列出文件等我决定，不要 stash、reset 或丢弃。",
+        f"3. {o['want']} 被别的 worktree 占着时，用 `python3 {flow} --json landed --repo {repo}` 看那个 worktree 的分支合没合，"
+        "给出 `remove` 的 dry run 结果，等我确认再删；不要用 `git checkout --detach` 绕开。",
+        f"4. 以上都没问题，就在主目录 `git switch {o['want']}`，再 `git pull --ff-only`（远端没有超前就跳过）。",
+        f"5. 主目录原来所在的分支，用 `landed` 看合没合，告诉我能不能删，不要自己删。",
+        "最后报告主目录当前所在分支。",
+    ]
+
+
+def launch_prompt(repo: str, overdue: List[dict], flow: str, days: int = 7,
+                  off: Optional[dict] = None) -> str:
+    """The task a launch link hands the agent: put the main worktree back on its trunk branch, check
+    each overdue branch and recommend, then wait for the user."""
+    head = off_trunk_prompt(repo, off, flow) if off else []
+    if not overdue:
+        return "\n".join(head) + "\n"
+    if head:
+        head.append("")
     name = Path(repo).name
     rows = [f"- {o['branch']}：已在 test {'' if o['exact'] else '约 '}{o['days']} 天"
             for o in sorted(overdue, key=lambda o: (-o["days"], o["branch"]))]
     branches = " ".join(o["branch"] for o in sorted(overdue, key=lambda o: o["branch"]))
     return "\n".join([
+        *head,
         f"仓库 {name}（{repo}）有 {len(overdue)} 个分支进 test 超过 {days} 天，还没进主分支：",
         *rows,
         "",
@@ -2074,38 +2158,63 @@ def launch_link(cmd: List[str], repo: str, prompt_file: Path, title: str) -> Opt
     return url if isinstance(url, str) and re.match(r"https?://", url) else None
 
 
-def launch_links(result: dict, cmd: List[str], prompt_dir: Path, flow: str) -> Dict[str, str]:
-    """One launch link per repo with overdue branches; prompts older than 8 days are cleared first."""
+def write_prompts(result: dict, prompt_dir: Path, flow: str) -> List[Tuple[str, Path]]:
+    """(repo, prompt file) per repo with overdue branches; files older than 8 days are cleared first."""
     prompt_dir.mkdir(parents=True, exist_ok=True)
-    for old in prompt_dir.glob("*.md"):
+    for old in [*prompt_dir.glob("*.md"), *prompt_dir.glob("*.json")]:
         if time.time() - mtime(old) > 8 * 86400:
             old.unlink(missing_ok=True)
-    links = {}
+    out = []
     day = time.strftime("%Y-%m-%d")
     for r in result.get("repos", []):
-        if not r.get("overdue"):
+        if not has_reminder(r):
             continue
-        name = Path(r["path"]).name
-        text = launch_prompt(r["path"], r["overdue"], flow, result.get("overdueDays") or 7)
+        name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(r["path"]).name)[:100] or "repo"
+        text = launch_prompt(r["path"], r.get("overdue") or [], flow, result.get("overdueDays") or 7,
+                             r.get("offTrunk"))
         f = prompt_dir / f"{day}-{name}-{hashlib.sha256(text.encode()).hexdigest()[:8]}.md"
         f.write_text(text, encoding="utf-8")
-        url = launch_link(cmd, r["path"], f, f"{name} 超期分支")
+        out.append((r["path"], f))
+    return out
+
+
+def launch_links(result: dict, cmd: List[str], prompt_dir: Path, flow: str) -> Dict[str, str]:
+    """One launch link per repo with overdue branches."""
+    links = {}
+    for repo, f in write_prompts(result, prompt_dir, flow):
+        url = launch_link(cmd, repo, f, f"{Path(repo).name} worktree 收尾")
         if url:
-            links[r["path"]] = url
+            links[repo] = url
     return links
+
+
+def callback_buttons(result: dict, key: str, prompt_dir: Path, flow: str) -> Dict[str, dict]:
+    """One callback value per repo, `{"wa": key, "task": <file stem>}`, for the bot that sends the card
+    (the Hermes work-assistant plugin answers `worktree_orca`). The value holds only the stem: the
+    repo and prompt go to <stem>.json beside the prompt, so a click carries no text into the prompt."""
+    buttons = {}
+    for repo, f in write_prompts(result, prompt_dir, flow):
+        f.with_suffix(".json").write_text(json.dumps({"repo": repo, "prompt": f.read_text(encoding="utf-8")},
+                                                     ensure_ascii=False), encoding="utf-8")
+        buttons[repo] = {"wa": key, "task": f.stem}
+    return buttons
 
 
 def notify_plan(report: str, cfg: dict, buttons: bool = False) -> dict:
     """Where notify.zsh sends `report`: the group chat in config `notify.chat` with the app credentials
     file `notify.appEnv` (FEISHU_APP_ID / FEISHU_APP_SECRET lines), else the DM. `card` is the card
     JSON text when <report>.json belongs to this report text, else null (notify sends plain text).
-    With `buttons` and config `notify.launchLink` (a command, list or string), each repo block gets a
-    button from that command (see launch_link); without them, or when it fails, the card has none."""
+    With `buttons` and config `notify.callbackButton` (the callback key, e.g. "worktree_orca"), each repo
+    block gets a callback button the sending bot handles (see callback_buttons); else with config
+    `notify.launchLink` (a command, list or string) an open_url button from that command (see
+    launch_link); without them, or when it fails, the card has none."""
     path = Path(report).expanduser()
     out: dict = {"target": "dm", "chat": None, "appEnv": None, "card": None, "cardPlain": None, "buttons": 0,
                  "notes": []}
     n = cfg.get("notify")
-    out["launchLink"] = bool(isinstance(n, dict) and n.get("launchLink"))
+    callback = n.get("callbackButton") if isinstance(n, dict) else None
+    callback = callback if isinstance(callback, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,40}", callback) else None
+    out["launchLink"] = bool(isinstance(n, dict) and (callback or n.get("launchLink")))
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as e:
@@ -2117,15 +2226,17 @@ def notify_plan(report: str, cfg: dict, buttons: bool = False) -> dict:
             out["card"] = json.dumps(saved["card"], ensure_ascii=False)
             cmd = n.get("launchLink") if isinstance(n, dict) else None
             cmd = shlex.split(cmd) if isinstance(cmd, str) else cmd
-            if (buttons and isinstance(cmd, list) and cmd and all(isinstance(c, str) for c in cmd)
-                    and isinstance(saved.get("result"), dict)):
+            if buttons and isinstance(saved.get("result"), dict) and (
+                    callback or (isinstance(cmd, list) and cmd and all(isinstance(c, str) for c in cmd))):
+                prompts, flow = state_path().parent / "prompts", str(Path(__file__).resolve())
                 try:
-                    links = launch_links(saved["result"], cmd, state_path().parent / "prompts",
-                                         str(Path(__file__).resolve()))
+                    links = (callback_buttons(saved["result"], callback, prompts, flow) if callback
+                             else launch_links(saved["result"], cmd, prompts, flow))
                 except Exception as e:  # buttons are optional: any failure keeps the plain card
                     links = {}
-                    out["notes"].append(f"notify.launchLink failed: {e}")
+                    out["notes"].append(f"notify.{'callbackButton' if callback else 'launchLink'} failed: {e}")
                 if links:
+                    out["callback"] = bool(callback)  # only the chat's app answers a click: no buttons in the DM
                     out["cardPlain"] = out["card"]
                     out["card"] = json.dumps(reminder_card(saved["result"], links), ensure_ascii=False)
                     out["buttons"] = len(links)
@@ -2162,7 +2273,9 @@ def only_if_changed(result: dict, reminder: str, save: bool) -> str:
     the same list daily. A new set is only recorded as pending: ack_reminder() marks it delivered after
     notify.zsh sent it, so a failed send comes back on the next run. An empty set has nothing to send
     and counts as delivered at once, so a branch that becomes overdue again is reported again."""
-    current = sorted(f"{r['path']}::{o['branch']}" for r in result["repos"] for o in r["overdue"])
+    current = sorted([f"{r['path']}::{o['branch']}" for r in result["repos"] for o in r.get("overdue") or []]
+                     + [f"{r['path']}::@main:{r['offTrunk']['branch'] or r['offTrunk']['head']}"
+                        for r in result["repos"] if r.get("offTrunk")])
     state = load_state()
     before = dict(state)
     if state.get("overdueReported") == current:

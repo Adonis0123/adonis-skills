@@ -11,6 +11,14 @@ import dispatch_board as board
 from test_dispatch_board import BoardTestCase
 
 
+SHALLOW_SIBLINGS = (
+    ("src/*/index.ts", "src/main.ts"),
+    ("packages/*/package.json", "packages/README.md"),
+    ("*/README.md", "README.md"),
+    ("*/README.md", "LICENSE"),
+)
+
+
 class TestHarnessLimits(BoardTestCase):
     def init(self, *extra: str) -> str:
         code, out, err = self.run_cli("init", "--objective", "o", "--run-id", "h", *extra)
@@ -170,11 +178,78 @@ class TestHarnessLimits(BoardTestCase):
 
     def test_owns_overlap_rules(self):
         cases = [("a/**", "a/b.ts", True), ("a/*.ts", "a/b.ts", True), ("a/b.ts", "a/c.ts", False),
-                 ("a/**", "ab/c.ts", False), ("**", "x.ts", True), ("src/*.ts", "src/x/y.ts", True), ("a/b", "a/b", True)]
+                 ("a/**", "ab/c.ts", False), ("**", "x.ts", True), ("a/b", "a/b", True),
+                 ("src/*.ts", "src/x/y.ts", False), ("*.md", "docs/a.md", False),
+                 ("src/*.test.ts", "src/x/y.test.ts", False)]
         for left, right, expected in cases:
             with self.subTest(left=left, right=right):
                 self.assertEqual(board.owns_overlap(left, right), expected)
                 self.assertEqual(board.owns_overlap(right, left), expected)
+
+    def test_shallow_files_do_not_overlap_nested_globs(self):
+        for pattern, path in SHALLOW_SIBLINGS:
+            with self.subTest(pattern=pattern, path=path):
+                self.assertFalse(board.owns_covers(pattern, path))
+                self.assertFalse(board.owns_covers(path, pattern.replace("*", "x")))
+                self.assertFalse(board.owns_overlap(pattern, path))
+                self.assertFalse(board.owns_overlap(path, pattern))
+
+    def test_file_name_hint_only_applies_to_inferred_directories(self):
+        self.assertTrue(board.owns_covers("api/v1.2", "api/v1.2/index.ts"))
+        self.assertTrue(board.owns_overlap("api/v1.2", "api/v1.2/index.ts"))
+        self.assertTrue(board.owns_overlap("api/v1.2", "api/v1.2/*.ts"))
+        self.assertTrue(board.owns_overlap("src/*/index.ts", "src/x/index.ts"))
+        for directory in ("pkg.js/", "LICENSE/", ".github", "API"):
+            with self.subTest(directory=directory):
+                shared = directory.rstrip("/") + "/README.md"
+                self.assertTrue(board.owns_covers("*/README.md", shared))
+                self.assertTrue(board.owns_covers(directory, shared))
+                self.assertTrue(board.owns_overlap("*/README.md", directory))
+                self.assertTrue(board.owns_overlap(directory, "*/README.md"))
+                self.assertTrue(board.owns_overlap(directory, shared))
+
+    def test_lane_set_on_board_with_shallow_siblings(self):
+        # Freeze the v1 ledger from 47ec2186 after both lane adds. A moving
+        # Git HEAD or the current add validator would mask upgrade regressions.
+        stamp = "2026-12-12T13:12:45Z"
+        for i, (pattern, path) in enumerate(SHALLOW_SIBLINGS):
+            with self.subTest(pattern=pattern, path=path):
+                run = {
+                    "version": 1, "id": f"legacy-{i}", "objective": "o", "state": "active",
+                    "created_at": stamp, "updated_at": stamp, "orca_run": None, "coordinator": None,
+                    "coordinator_session": "test", "waits": [], "asks": [], "grants": [],
+                    "lanes": [
+                        {"kind": "lane", "round": 1, "id": key, "role": "write", "state": "working",
+                         "started_at": stamp, "updated_at": stamp, "owns": [entry]}
+                        for key, entry in (("A", pattern), ("B", path))
+                    ],
+                }
+                run_dir = os.path.join(board.state_dir(), "runs", run["id"])
+                board.atomic_write(os.path.join(run_dir, board.LEDGER), json.dumps(run))
+                code, _, err = self.run_cli("--run", run_dir, "lane", "set", "--id", "B", "--note", "updated")
+                self.assertEqual(code, 0, err)
+                a, b = board.load_run(run_dir)["lanes"]
+                self.assertEqual((a["owns"], b["owns"], b["note"]), ([pattern], [path], "updated"))
+
+    def test_directory_inside_glob_cannot_get_a_second_writer(self):
+        pattern, directory, shared = "src/*/foo.ts", "src/x", "src/x/foo.ts"
+        self.assertTrue(board.owns_covers(pattern, shared))
+        self.assertTrue(board.owns_covers(directory, shared))
+        self.assertFalse(board.owns_covers("src/*.ts", shared))
+        self.assertFalse(board.owns_overlap(pattern, "src/x/bar.ts"))
+        self.assertFalse(board.owns_overlap("src/x*/foo.ts", "src/y"))
+        self.assertFalse(board.owns_overlap(pattern, "src/x/y/foo.ts"))
+        self.assertFalse(board.owns_overlap("src/core/title*", "src/core/title/en/text.ts"))
+        self.assertFalse(board.owns_overlap("src/x?foo.ts", shared))
+        self.assertFalse(board.owns_overlap("src/a*b?foo.ts", "src/ab/foo.ts"))
+        self.assertTrue(board.owns_overlap("src/*.ts", "src/line\nbreak.ts"))
+        run_dir = self.init()
+        for key, entry in (("A", pattern), ("B", directory)):
+            code, _, err = self.run_cli("--run", run_dir, "lane", "add", "--id", key,
+                                        "--role", "write", "--owns", entry, "--state", "working")
+            self.assertEqual(code, 0 if key == "A" else 2, err)
+        self.assertIn("overlaps", err)
+        self.assertTrue(board.owns_overlap(directory, pattern))
 
     def test_reviewer_in_the_writers_session_is_refused(self):
         run_dir = self.init()

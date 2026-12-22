@@ -2,17 +2,17 @@
   {
     "slug": "agent-dispatch",
     "name": "agent-dispatch",
-    "description": "Pick the lightest agent setup for coding, review, drafting or design research: do it yourself, fan out 2-3 workers across local CLIs and accounts (Claude Code, Codex, Grok, Cursor), run a scoped architecture loop, or brief independent researchers; choose a cross-model reviewer and track dispatched work on a Run Board. Use when work may need delegation, or the user asks to dispatch, parallelize, run several agents or accounts, get another AI's review or independent design opinions, or check dispatched work. 中文触发：派活、并行、多开几个 agent、分给多个账号 / codex / grok、找另一个 AI 审、多方意见、派出的任务进行到哪了。Not for trivial edits, a single diff review (agentic-review-handoff) or the session list (sideby sessions); inside another named workflow, only size its workers.",
+    "description": "Pick the lightest agent setup for coding, review, drafting or design research: do it yourself, fan out 2-3 workers across local CLIs and accounts (Claude Code, Codex, Grok, Cursor), run a scoped architecture loop or brief independent researchers. Choose a cross-model reviewer and track dispatched work on a Run Board. Use when work may need delegation (dispatch, parallelize, run several agents or accounts, get another AI's review or independent design opinions, or check dispatched work). 中文触发：派活、并行、多开几个 agent、分给多个账号 / codex / grok、找另一个 AI 审、多方意见、派出的任务进行到哪了。Not for trivial edits, a single diff review (agentic-review-handoff) or the session list (sideby sessions). Inside another named workflow, only size its workers. 单看本机会话或 Orca 图标不触发。",
     "metadata": {
       "author": "adonis",
-      "version": "1.17.0"
+      "version": "1.17.1"
     },
     "files": {
       "hasReferences": true,
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-12-06T00:00:00.000Z",
+    "updatedAt": "2026-12-22T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Agent Dispatcher",
@@ -1231,7 +1231,7 @@
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-12-06T00:00:00.000Z",
+    "updatedAt": "2026-12-22T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Worktree Flow",

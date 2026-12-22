@@ -11,11 +11,11 @@ One dispatch of a task: the set of Lanes started by one Coordinator decision.
 _Avoid_: job, batch (a batch is a group of Lanes integrated together inside a Run)
 
 **Lane**:
-One independent piece of work inside a Run, with its own task; write Lanes also get their own branch and worktree.
+One independent piece of work inside a Run, with its own task; repository writers get their own worktree and short branch. See [Target](references/task-spec.md) for live files.
 _Avoid_: task, part, slot
 
 **Worker**:
-A session (one product on one account) that carries out one Lane. A review is its own Lane that names the Lane it reviews.
+A session (one product on one account) that carries out one Lane. A dispatched review in a Run names its target Lane when present.
 _Avoid_: agent (too broad), peer
 
 **Subagent**:
@@ -31,7 +31,7 @@ A separate session the Coordinator opens for a request unrelated to the current 
 _Avoid_: Lane, Worker, background task
 
 **Board**:
-The milestone report of one Run, written only at milestones and served by no process: what each Lane produced, decisions, outputs and open Asks. Live status belongs to sideby's Panel, not the Board.
+The milestone report of one Run, showing results, decisions, outputs and open Asks. Milestones and changed `watch` readings refresh the static page. `open` can also select sideby’s live Run view. Machine-wide status belongs to the Panel.
 _Avoid_: dashboard, monitor, status page
 
 **Wait**:

@@ -38,7 +38,6 @@ import argparse
 import contextlib
 import copy
 import datetime as dt
-import fnmatch
 import hashlib
 import html
 import http.client
@@ -459,8 +458,18 @@ def _literal_prefix(pattern: str) -> str:
     return pattern[: m.start()] if m else pattern
 
 
+def _looks_like_file(entry: str) -> bool:
+    # The Lane's worktree may not exist yet. An explicit directory like pkg.js/
+    # has an empty last segment. A leading dot alone can name a directory (.github).
+    leaf = entry.strip().rsplit("/", 1)[-1]
+    return bool(os.path.splitext(leaf)[1]) or leaf in {
+        ".env", ".gitignore", "CHANGELOG", "COPYING", "Dockerfile", "LICENSE", "Makefile", "NOTICE", "README",
+    }
+
+
 def owns_overlap(a: str, b: str) -> bool:
     """Conservative: two ownership entries overlap when one could match a file the other also covers."""
+    raw_a, raw_b = a, b
     a, b = _strip_dot_slash(a), _strip_dot_slash(b)
     if not a or not b:
         return False
@@ -477,7 +486,15 @@ def owns_overlap(a: str, b: str) -> bool:
     if owns_covers(glob, plain) or prefix.startswith(plain + "/"):
         return True
     # `**` can reach any depth below its prefix, so a directory there may hold a match.
-    return "**" in glob and plain.startswith(prefix)
+    if "**" in glob and plain.startswith(prefix):
+        return True
+    # Only infer a directory for a strict glob prefix like src/x in src/*/foo.ts.
+    # A shallower file like src/main.ts matches src/* too, but has no children.
+    parts = glob.split("/")
+    depth = plain.count("/") + 1
+    if depth >= len(parts) or _looks_like_file(raw_b if a_glob else raw_a):
+        return False
+    return owns_covers("/".join(parts[:depth]), plain)
 
 
 def _glob_regex(pattern: str) -> re.Pattern:
@@ -2100,7 +2117,7 @@ def existing_board(run_dir: str) -> str | None:
 
 
 
-# What the hints tell the Coordinator to run: a 10-minute cap, so it can send the progress line (run-board.md rule 9).
+# The hints cap each wait at 10 minutes for the progress update in quick-card.md rule 9.
 # The parser default stays 3600 for callers that pass no --timeout.
 WATCH_AGAIN = "watch --timeout 600"
 

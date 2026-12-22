@@ -1099,6 +1099,33 @@ class ExistingBranchAndAbandonTests(Base):
         Path(self.repo.path, ".worktrees", "feat/busy").mkdir(parents=True)
         self.assertIn("occupied", WT.new_worktree(self.repo.path, "feat/busy", None, None, None, False)["error"])
 
+    def test_new_refuses_the_default_branch_even_when_the_main_worktree_left_it(self):
+        sh("git", "switch", "-q", "-c", "pr-1", cwd=self.repo.path)
+        res = WT.new_worktree(self.repo.path, "main", None, None, None, use_orca=False)
+        self.assertFalse(res["created"], res)
+        self.assertIn("default branch", res["error"])
+        self.assertFalse(Path(self.repo.path, ".worktrees", "main").exists())
+
+    def test_sync_reports_a_main_worktree_left_off_main_and_who_holds_main(self):
+        sync = lambda: WT.sync([self.repo.path], dry_run=True, fetch=False, overdue_days=7, archive_days=30,
+                               use_orca=False)["repos"][0]["offTrunk"]
+        self.assertIsNone(sync())
+        sh("git", "switch", "-q", "-c", "pr-1", cwd=self.repo.path)
+        wt = str(Path(self.repo.path, ".worktrees", "fix"))
+        sh("git", "worktree", "add", "-q", wt, "main", cwd=self.repo.path)
+        Path(self.repo.path, "a.txt").write_text("changed")
+        off = sync()
+        self.assertEqual((off["branch"], off["want"], off["holder"], off["dirty"]), ("pr-1", "main", wt, True))
+        text = WT.reminder_text({"overdueDays": 7, "repos": [{"path": self.repo.path, "overdue": [], "offTrunk": off}]})
+        self.assertIn("1 个仓库主目录不在主分支", text)
+        sh("git", "remote", "add", "upstream", "https://example.com/u/app.git", cwd=self.repo.path)
+        self.assertIsNone(sync())  # forks are skipped
+        sh("git", "config", "worktree-flow.home", "pr-1", cwd=self.repo.path)
+        self.assertIsNone(sync())  # unless a home branch is set, and then only when off it
+        sh("git", "config", "worktree-flow.home", "dev", cwd=self.repo.path)
+        self.assertEqual(sync()["want"], "dev")
+        self.assertIn(f"主目录停在 pr-1，不在 main（main 被 worktree {wt} 占着；有未提交改动）", text)
+
     def test_new_checks_out_a_branch_that_exists_only_on_origin(self):
         remote = str(self.base / "remote.git")
         sh("git", "init", "--bare", "-q", remote, cwd=self.repo.path)
@@ -1565,7 +1592,7 @@ class ReminderCardTests(unittest.TestCase):
             alpha = [a for a in calls.read_text().splitlines() if "--repo /w/alpha " in a]
             self.assertEqual(len(alpha), 1)
             self.assertTrue(alpha[0].startswith("--agent claude --repo /w/alpha --prompt-file "))
-            self.assertIn("--title alpha 超期分支 --ttl-days 7 --json", alpha[0])
+            self.assertIn("--title alpha worktree 收尾 --ttl-days 7 --json", alpha[0])
             prompt = Path(alpha[0].split("--prompt-file ")[1].split(" ")[0]).read_text(encoding="utf-8")
             self.assertIn("--json landed --repo /w/alpha fix/x fix/y", prompt)
             self.assertIn("不要自己合并", prompt)
@@ -1576,6 +1603,67 @@ class ReminderCardTests(unittest.TestCase):
                 self.assertEqual(plan["buttons"], 0, broken)
                 self.assertNotIn('"button"', plan["card"], broken)
                 self.assertTrue(plan["card"])  # the card still goes out
+
+
+    def test_main_worktree_off_main_gets_a_card_line_and_orca_buttons(self):
+        off = {"path": "/w/solo", "branch": None, "head": "8651e79", "want": "main", "dirty": False, "holder": None}
+        res = {"overdueDays": 7, "repos": [{"path": "/w/solo", "overdue": [], "offTrunk": off}]}
+        card = WT.reminder_card(res)
+        self.assertEqual(card["header"]["title"]["content"], "worktree 提醒：1 个仓库主目录不在主分支")
+        self.assertIn("主目录是游离 HEAD 8651e79，不在 main", card["body"]["elements"][0]["content"])
+        self.assertNotIn("test 里的分支", card["body"]["elements"][-1]["content"])
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"XDG_STATE_HOME": d}):
+            report = Path(d) / "r.txt"
+            text = WT.reminder_text(res)
+            report.write_text(text, encoding="utf-8")
+            WT.write_card(report, text, res)
+            env = Path(d) / "app.env"
+            env.write_text("", encoding="utf-8")
+            cfg = {"notify": {"chat": "oc_abc", "appEnv": str(env), "callbackButton": "worktree_orca"}}
+            plan = WT.notify_plan(str(report), cfg, buttons=True)
+            self.assertEqual(plan["buttons"], 1)
+            elements = json.loads(plan["card"])["body"]["elements"]
+            self.assertEqual([e["text"]["content"] for e in elements if e["tag"] == "button"],
+                             ["Orca · agy", "Orca · Claude"])
+            task = elements[1]["behaviors"][0]["value"]["task"]
+            prompt = json.loads((Path(d) / "worktree-flow" / "prompts" / f"{task}.json").read_text())["prompt"]
+            self.assertIn("git switch main", prompt)
+            self.assertIn("orca worktree ps", prompt)
+            self.assertIn("不要用 `git checkout --detach` 绕开", prompt)
+        self.assertEqual(WT.only_if_changed(res, text, save=False), text)
+
+    def test_callback_button_carries_only_the_task_stem(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"XDG_STATE_HOME": d}):
+            report = Path(d) / "r.txt"
+            text = WT.reminder_text(self.RES)
+            report.write_text(text, encoding="utf-8")
+            WT.write_card(report, text, self.RES)
+            env = Path(d) / "app.env"
+            env.write_text("", encoding="utf-8")
+            cfg = {"notify": {"chat": "oc_abc", "appEnv": str(env), "callbackButton": "worktree_orca",
+                              "launchLink": ["false"]}}  # callbackButton wins; launchLink is never run
+            plan = WT.notify_plan(str(report), cfg, buttons=True)
+            self.assertEqual(plan["buttons"], 2)
+            self.assertTrue(plan["callback"])
+            self.assertNotIn('"button"', plan["cardPlain"])  # what the DM fallback sends
+            elements = json.loads(plan["card"])["body"]["elements"]
+            agy, claude = elements[1], elements[2]
+            self.assertEqual([(agy["text"]["content"], agy["type"]), (claude["text"]["content"], claude["type"])],
+                             [("Orca · agy", "primary"), ("Orca · Claude", "default")])
+            self.assertEqual(claude["behaviors"][0]["value"]["agent"], "claude")
+            behavior = agy["behaviors"][0]
+            self.assertEqual(behavior["type"], "callback")
+            self.assertEqual(set(behavior["value"]), {"wa", "task", "agent"})
+            self.assertEqual(behavior["value"]["agent"], "antigravity")
+            self.assertEqual(behavior["value"]["wa"], "worktree_orca")
+            self.assertRegex(behavior["value"]["task"], r"^\d{4}-\d{2}-\d{2}-alpha-[0-9a-f]{8}$")
+            task = json.loads((Path(d) / "worktree-flow" / "prompts" / f"{behavior['value']['task']}.json")
+                              .read_text(encoding="utf-8"))
+            self.assertEqual(task["repo"], "/w/alpha")
+            self.assertIn("--json landed --repo /w/alpha fix/x fix/y", task["prompt"])
+            self.assertEqual(WT.notify_plan(str(report), cfg)["buttons"], 0)  # no --buttons (dry run)
+            cfg["notify"]["callbackButton"] = "Bad Key!"  # an odd key falls back to launchLink
+            self.assertEqual(WT.notify_plan(str(report), cfg, buttons=True)["buttons"], 0)
 
 
 if __name__ == "__main__":

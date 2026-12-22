@@ -219,8 +219,8 @@ if [ "$dry" = "1" ]; then
   if dm_prepare; then echo "DM fallback: self (open_id $masked), lark-cli dry-run ok, receive_id == logged-in user"
   else echo "DM fallback: unavailable: $dm_err"; fi
   echo "idempotency key: $idem"
-  if [ "$(pget launchLink)" = "True" ]; then echo "buttons: a real run adds one per repository from notify.launchLink (left out when it fails)"
-  else echo "buttons: none (no notify.launchLink in the config)"; fi
+  if [ "$(pget launchLink)" = "True" ]; then echo "buttons: a real run adds one per repository from notify.callbackButton or notify.launchLink (left out when it fails)"
+  else echo "buttons: none (no notify.callbackButton or notify.launchLink in the config)"; fi
   if [ "$empty" = "1" ]; then
     echo "report is empty: nothing overdue, a real run sends nothing"
   elif [ -n "$card" ]; then
@@ -252,6 +252,8 @@ if [ "$target" = "chat" ]; then
     echo "notify: group send failed ($chat_res); falling back to the DM" >&2
   fi
 fi
+# A callback button is answered only by the chat's app; the DM may come from another one, so drop it there.
+[ "$sent" = "0" ] && [ "$(pget callback)" = "True" ] && [ -n "$card_plain" ] && card="$card_plain"
 if [ "$sent" = "0" ] && send_dm; then
   sent=1
 fi

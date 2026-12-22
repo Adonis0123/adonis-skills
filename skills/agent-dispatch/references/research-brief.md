@@ -1,5 +1,15 @@
 # Research brief
 
+## One independent round
+
+1. Before anyone answers, state the adoption rule below. For visual work plan mockups before implementation. Inspect every input (including dialogs that may hide the subject of a screenshot).
+2. Use two independent researchers. Use three only for an expensive-to-reverse decision, since headless sessions load all skills. Prefer different allowed products from the probe (e.g. Codex, Grok Build, fresh Claude). Otherwise use fresh sessions of one product. Isolated read-only subagents are fine.
+3. Give everyone the **same file**. For a design question assign different angles separately in the Role instruction only. One covers procedure (flow, tools, failure handling, context cost), another domain practice. Never include your conclusion or another researcher's answer. Dispatch in parallel for one round. No edits or tests.
+4. Merge in a table with finding, proposed fix, supporting researchers and evidence. Act on agreement by two, or one finding backed by first-hand evidence you verified (source opened or reproduction checked). For unsettled taste questions ask the user with your recommendation, evidence and what it blocks.
+5. Get an image-capable product to draw mockups from agreed visual findings within the user's permissions. Implement from those mockups only if implementation is requested. Choose L1/L2 after synthesis and say which findings changed your earlier plan.
+
+## Shared template
+
 One file, given unchanged to every researcher. Every field is required; write `none` rather than deleting a field.
 
 ```markdown
@@ -29,5 +39,3 @@ At least N real sources with URLs (for design: GitHub projects of the same kind 
 
 Language, format, word limit, ranking (P0 / P1 / P2 with effort S / M / L), and what is out of scope (for example new backend features).
 ```
-
-Keep the brief free of the coordinator's own conclusions; they would make the answers agree for the wrong reason.
