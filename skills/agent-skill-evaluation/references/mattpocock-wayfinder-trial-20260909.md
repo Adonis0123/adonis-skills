@@ -28,7 +28,7 @@ Needs tracker wiring from `setup-matt-pocock-skills` (not installed; must not ru
 
 1. `workflow-gate`
 2. `grilling` / `grill-with-docs`
-3. Primary tracker + `writing-plans` / `to-spec`
+3. Primary tracker + `writing-plans`
 
 ## When to revisit A
 

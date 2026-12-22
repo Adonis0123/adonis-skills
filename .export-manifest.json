@@ -8,7 +8,7 @@
       "dirty": false
     },
     {
-      "source": "Adonis0123/dothermes@9f6d8f594c142e1df297562fec2ee4da0fe0402c",
+      "source": "Adonis0123/dothermes@98526b0ac4ee5c0b0b46565d238a929a408c3d56",
       "dirty": false
     }
   ],
@@ -281,11 +281,11 @@
     },
     {
       "path": "skills/agent-skill-evaluation/references/mattpocock-skills-screening.md",
-      "sha256": "603cd443dd329c651b8b2ddc5c416564c00f50b48660e5d797156f91c6e4d75d"
+      "sha256": "ceffb99ec03b4db613eaef0e8ece107c76513bd97200c0dd49d199e367f5e506"
     },
     {
       "path": "skills/agent-skill-evaluation/references/mattpocock-tdd-trial-20260807.md",
-      "sha256": "a0759a65491f15c415659779d3b71e42695a95e92bce29bfebc77e23b64e7d56"
+      "sha256": "ab3111eebc6401aeabe59122df93a736334e8ea511cacc3974481e154ecd78cc"
     },
     {
       "path": "skills/agent-skill-evaluation/references/mattpocock-tdd-trial-20260908.md",
@@ -293,11 +293,11 @@
     },
     {
       "path": "skills/agent-skill-evaluation/references/mattpocock-to-prd-trial-20260807.md",
-      "sha256": "723f4a1da3beaac6acf0b798456cd794c270fdd51a8171ebe2b60d16dacea81d"
+      "sha256": "c188df2eac3fe7dbc3c3ce59a7aded50933fdc8849ec0c708836e5943d959fcf"
     },
     {
       "path": "skills/agent-skill-evaluation/references/mattpocock-wayfinder-trial-20260909.md",
-      "sha256": "17669aeee84f261962a5d7c5ad423fab8bff9270ef92968c40c293256db37c5f"
+      "sha256": "3cf059b149d2fe935e114b64b20284a0c1ef23152dec53444602dc9ed03aaf96"
     },
     {
       "path": "skills/agent-skill-evaluation/references/output-style-skill-screening.md",
@@ -309,7 +309,7 @@
     },
     {
       "path": "skills/agent-skill-evaluation/references/single-skill-temp-trial.md",
-      "sha256": "3df2d99105fe85314293ca5efb72d98e5554d5f10de1ade96f4532b47ee38e79"
+      "sha256": "55c5082c789f6d3df0fe220ea47cc62a12a928e26a4645e61430a2e5dd2b2a79"
     },
     {
       "path": "skills/agent-skill-evaluation/references/skill-eval-harness-trial.md",

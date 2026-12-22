@@ -543,14 +543,14 @@
     "description": "Analyze site theme palettes, wire sites/plugins to shared accent semantic tokens, and lint hard-coded colors. Skip one-off CSS tweaks or illustrations.",
     "metadata": {
       "author": "adonis",
-      "version": "0.3.0"
+      "version": "0.3.1"
     },
     "files": {
       "hasReferences": true,
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-10-25T00:00:00.000Z",
+    "updatedAt": "2026-12-22T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Shared Design System",
@@ -620,7 +620,7 @@
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-12-06T00:00:00.000Z",
+    "updatedAt": "2026-12-22T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Disk Space Cleanup",
@@ -907,7 +907,7 @@
       "hasReferences": false,
       "hasSrc": false
     },
-    "updatedAt": "2026-12-03T00:00:00.000Z",
+    "updatedAt": "2026-12-22T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Local Web Portal",

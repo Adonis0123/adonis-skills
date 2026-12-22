@@ -3,7 +3,7 @@ name: design-system
 description: "Analyze site theme palettes, wire sites/plugins to shared accent semantic tokens, and lint hard-coded colors. Skip one-off CSS tweaks or illustrations."
 metadata:
   author: adonis
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 # Design System

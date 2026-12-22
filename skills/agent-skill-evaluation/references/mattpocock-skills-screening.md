@@ -133,7 +133,7 @@ User asked: `npx skills add … --skill loop-me` + 值不值得装. **Did not ad
 | Size             | 32-line wrapper around `/grilling` + vocab Trigger / Checkpoint / Push-right / Brief; workspace `workflows/*.md` + `NOTES.md`; slash-only        |
 | Drift            | Tip 2026-11-12: zero commits on this file. SHA256 `e44d1cc3e760fb86ac42964c2a5f1fcac511715db50fb375f3f7be814de1eaa7` matches the 2026-08-15 text |
 | Coupling         | Zero setup/tracker/CONTEXT. High process coupling to already-installed `grilling`                                                                |
-| Local overlap    | `grilling`/`grill-me`/`grill-with-docs`/`grill-autopilot` + `workflow-gate` + `goal-gate` + Hermes cron + `work-assistant` + `ai-hotspot-digest` |
+| Local overlap    | `grilling`/`grill-with-docs`/`grill-autopilot` + `workflow-gate` + `goal-gate` + Hermes cron + `work-assistant` + `ai-hotspot-digest`            |
 | Trial            | `/tmp/loop-me-eval-20261116/` — respecified the live 09:00 digest; failure/dedupe/retry/shortfall already live in that skill                     |
 | Peers            | Claude (Opus) / Codex / Grok all **B**                                                                                                           |
 | Install decision | **B** — no permanent install. Package A still out of scope                                                                                       |
@@ -157,7 +157,7 @@ A short category checklist is not a skill slot when the host can paste those cat
 
 ```bash
 rm -rf /tmp/mp-research-trial /tmp/mattpocock-skills-eval /tmp/mattpocock-skills-peer-review /tmp/mp-trial /tmp/loop-me-eval-20260815
-# leave installed grill-me, to-spec, ... alone unless user asks uninstall
+# leave installed skills alone unless user asks uninstall
 ```
 
 ## Peer-review note

@@ -44,6 +44,13 @@ def palette(theme, mode):
     p.update({f"accent-{i + 1}": v for i, v in enumerate(t["scale"][mode])})
     pick = lambda v: v[mode] if isinstance(v, dict) else v  # 按钮色可深浅共用，也可写 {"light": …, "dark": …}
     p["accent-solid"], p["accent-solid-foreground"] = pick(t["solid"]), pick(t["solid-foreground"])
+    # Older palettes omit button states. Leave absent values unresolved so only actual references fail.
+    for key in ("solid-hover", "solid-active"):
+        value = t.get(key)
+        if isinstance(value, dict):
+            value = value.get(mode)
+        if isinstance(value, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+            p[f"accent-{key}"] = value
     return p
 
 

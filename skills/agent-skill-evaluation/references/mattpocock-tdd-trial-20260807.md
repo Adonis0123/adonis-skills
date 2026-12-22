@@ -59,4 +59,4 @@ For any TDD-law candidate:
 cd / && rm -rf /tmp/tdd-eval-20260807
 ```
 
-Do not uninstall adopted mattpocock subset (`grill-me`, `to-spec`, `codebase-design`, …).
+Do not uninstall adopted mattpocock subset (`grilling`, `codebase-design`, …).

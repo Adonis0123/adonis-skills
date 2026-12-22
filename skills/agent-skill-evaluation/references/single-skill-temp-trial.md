@@ -79,7 +79,7 @@ If `npx skills add -g` / enable already happened mid-eval:
 | Job                                | Design-before-code; one Q at a time; 2–3 approaches; spec path; handoff only to `writing-plans`                                                                       |
 | Unique                             | Browser visual companion (`scripts/start-server.sh`, key-gated URL)                                                                                                   |
 | Already from same pkg (hash match) | `systematic-debugging`, `test-driven-development`, `writing-plans`                                                                                                    |
-| Local overlap                      | `grilling`/`grill-me`/`grill-with-docs`, `workflow-gate` creative→Brainstorm pointer, a lightweight surgical-change path                                              |
+| Local overlap                      | `grilling`/`grill-with-docs`, `workflow-gate` creative→Brainstorm pointer, a lightweight surgical-change path                                                         |
 | Friction                           | HARD-GATE on every creative/behavior change; default `docs/superpowers/specs/` + commit; dual-track with `workflow-gate`                                              |
 | Trial verdict                      | **B** (not worth permanent install for daily surgical product work). Package full add rejected. Optional later **C**/single A only if visual companion gap is proven. |
 
