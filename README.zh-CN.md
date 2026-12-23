@@ -80,6 +80,7 @@ codex plugin add delete-guard@adonis-skills
 | [`figma-mcp`](./skills/figma-mcp)                                               | 按宿主安装、认证并验证官方 Figma MCP server。                                                                                   |
 | [`kimi-computer-use`](./skills/kimi-computer-use)                               | 安装、注册或诊断 Kimi Computer Use MCP。                                                                                        |
 | [`ardot-mcp`](./skills/ardot-mcp)                                               | 通过 UXC 封装 Ardot MCP 并完成 OAuth 配置。                                                                                     |
+| [`grokbot-dispatch`](./skills/grokbot-dispatch)                                 | 用 webhook 把公网调研派给云端 Grok Bot，再从 App 本地缓存只读收回结果，每个请求编号只发一次。                                   |
 | [`uxc-facade`](./skills/uxc-facade)                                             | 把 MCP、OpenAPI、GraphQL、gRPC 或 JSON-RPC 接口封装成稳定的 UXC CLI。                                                           |
 | **Web 与前端**                                                                  |                                                                                                                                 |
 | [`web-performance-audit`](./skills/web-performance-audit)                       | 对真实 Web 应用做只读、以证据为准的运行时性能审计。                                                                             |

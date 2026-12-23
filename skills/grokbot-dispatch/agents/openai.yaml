@@ -1,0 +1,4 @@
+interface:
+  display_name: "Grok Bot Dispatch"
+  short_description: "Send research to a Grok Bot and collect the reply"
+  default_prompt: "Use $grokbot-dispatch to send this public-web research task to my Grok Bot and collect the reply."

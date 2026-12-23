@@ -371,6 +371,19 @@ skills:
       - "只读盘点名下公开仓的 description、topics、license 与安全配置缺口，改动前先备份 before.json。"
       - "为可安装项目补充一键复制的 AI 安装提示词，并在公开后按顺序开启 secret scanning、push protection 与漏洞告警。"
 
+  grokbot-dispatch:
+    displayName: { en: "Grok Bot Dispatch", zh: "Grok Bot 派活" }
+    group: delegate
+    tags: [agent-workflow, tool-setup]
+    summary: "Send public-web research from any coding agent to a cloud Grok Bot by webhook, then read the reply from the app's local cache."
+    summary_zh: "在任意编程 Agent 里把公网调研派给云端 Grok Bot，再从 App 本地缓存只读收回结果。"
+    use_cases:
+      - "Hand off a long X, Hacker News or Reddit survey, keep working, and collect the full multi-part report when it is ready."
+      - "Retry safely: each request id sends once, and an unclear network result is reported instead of sent again."
+    use_cases_zh:
+      - "把耗时的 X、HN、Reddit 或竞品调研交出去，自己继续干活，写完后一次收回完整的分段长报告。"
+      - "每个请求编号只发一次；网络结果不明时直接说明，不会重复发送浪费额度。"
+
   goal-gate:
     displayName: { en: "Goal Contract", zh: "长任务目标契约" }
     group: delegate

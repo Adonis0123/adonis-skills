@@ -826,6 +826,42 @@
     }
   },
   {
+    "slug": "grokbot-dispatch",
+    "name": "grokbot-dispatch",
+    "description": "Send one task from any coding agent to a cloud Grok Bot through its official webhook, then read the answer back from the Grok Bot app's local cache. Use for deep public-web research, X, Hacker News, Reddit or competitor tracking, long web-browsing jobs, image generation with a configured media Bot, or collecting an earlier reply. Triggers: 派给 Grok Bot, 让 Grok Bot 调研, 用 grokbot 查, 让 Grok Bot 生图, 收回 Grok Bot 结果, grokbot-dispatch. Not for editing local repositories, private code or data, quick lookups that need an answer in seconds, or the Grok Build CLI.",
+    "metadata": {
+      "author": "adonis",
+      "version": "1.0.0"
+    },
+    "files": {
+      "hasReferences": false,
+      "hasSrc": false,
+      "hasScripts": true
+    },
+    "updatedAt": "2026-12-23T00:00:00.000Z",
+    "catalog": {
+      "displayName": {
+        "en": "Grok Bot Dispatch",
+        "zh": "Grok Bot 派活"
+      },
+      "group": "delegate",
+      "tags": [
+        "agent-workflow",
+        "tool-setup"
+      ],
+      "summary": "Send public-web research from any coding agent to a cloud Grok Bot by webhook, then read the reply from the app's local cache.",
+      "summary_zh": "在任意编程 Agent 里把公网调研派给云端 Grok Bot，再从 App 本地缓存只读收回结果。",
+      "use_cases": [
+        "Hand off a long X, Hacker News or Reddit survey, keep working, and collect the full multi-part report when it is ready.",
+        "Retry safely: each request id sends once, and an unclear network result is reported instead of sent again."
+      ],
+      "use_cases_zh": [
+        "把耗时的 X、HN、Reddit 或竞品调研交出去，自己继续干活，写完后一次收回完整的分段长报告。",
+        "每个请求编号只发一次；网络结果不明时直接说明，不会重复发送浪费额度。"
+      ]
+    }
+  },
+  {
     "slug": "kimi-computer-use",
     "name": "kimi-computer-use",
     "description": "Install, register, diagnose, or upgrade Kimi Computer Use (kimi-cu) MCP for Cursor CLI, Grok, Antigravity (agy), WorkBuddy, Claude Code, Codex, or Hermes. Fix kimi-cu tool-call errors like 'no target app' or 'mode must be full, image, or ax'. Look at and verify a running macOS app UI through kimi-cu, e.g. checking whether a window matches a design. Not for general desktop automation, messaging, or purchasing, and not a replacement for a host's native Computer Use.",
