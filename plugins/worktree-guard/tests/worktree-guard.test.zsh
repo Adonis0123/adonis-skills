@@ -181,21 +181,21 @@ allows 'command -v git'
 (( count++ )); [[ "$(decision cursor - "bash -c 'git branch -D x'")" == deny ]] || fail "cursor nested shell must deny"
 (( count++ )); [[ -z "$(decision cursor - 'git worktree list')" ]] || fail "cursor list must allow"
 (( count++ )); out=$(payload cursor - 'git worktree remove ../x' | python3 "$hook")
-[[ "$(print -rn -- "$out" | jq -r '.agent_message')" == '[worktree-guard] '*'`remove` 子命令'* ]] || fail "cursor agent_message must carry the reason"
-[[ "$(print -rn -- "$out" | jq -r '.user_message')" == '[worktree-guard] '* ]] || fail "cursor user_message must carry the reason"
+[[ "$(print -rn -- "$out" | jq -r '.agent_message')" == '[worktree-guard] `git worktree remove` bypasses'*'`remove` subcommand'* ]] || fail "cursor agent_message must carry the English reason"
+[[ "$(print -rn -- "$out" | jq -r '.user_message')" == '[worktree-guard] `git worktree remove` 绕过了'*'`remove` 子命令'* ]] || fail "cursor user_message must carry the Chinese reason"
 [[ "$(print -rn -- "$out" | jq -r 'has("hookSpecificOutput")')" == false ]] || fail "cursor output must not use the Claude shape"
 (( count++ )); out=$(print -rn -- '{"hook_event_name":"beforeShellExecution","command":42}' | python3 "$hook"); [[ $? == 0 && -z $out ]] || fail "cursor bad command must allow"
 
-# ── 9. reasons are Chinese, open with the label and say how to proceed ───────
-(( count++ )); [[ "$(reason 'git worktree add ../x')" == '[worktree-guard] `git worktree add` '*'worktree-flow 的 `new` 子命令'* ]] || fail "add reason must point to new"
-(( count++ )); [[ "$(reason 'git worktree remove ../x')" == '[worktree-guard] '*'worktree-flow 的 `remove` 子命令'*'--yes'* ]] || fail "remove reason must point to remove"
-(( count++ )); [[ "$(reason 'git branch -D x')" == '[worktree-guard] '*'`remove` 子命令'*'--delete-branch'* ]] || fail "branch reason must point to remove --delete-branch"
-(( count++ )); [[ "$(reason 'git branch -D x')" == *'`worktree-flow remove --branch <分支>`'* ]] || fail "branch reason must name remove --branch for a branch without a worktree"
+# ── 9. reasons are English, open with the label and say how to proceed ───────
+(( count++ )); [[ "$(reason 'git worktree add ../x')" == '[worktree-guard] `git worktree add` '*"worktree-flow's \`new\` subcommand"* ]] || fail "add reason must point to new"
+(( count++ )); [[ "$(reason 'git worktree remove ../x')" == '[worktree-guard] '*"worktree-flow's \`remove\` subcommand"*'--yes'* ]] || fail "remove reason must point to remove"
+(( count++ )); [[ "$(reason 'git branch -D x')" == '[worktree-guard] '*'`remove` subcommand'*'--delete-branch'* ]] || fail "branch reason must point to remove --delete-branch"
+(( count++ )); [[ "$(reason 'git branch -D x')" == *'`worktree-flow remove --branch <branch>`'* ]] || fail "branch reason must name remove --branch for a branch without a worktree"
 (( count++ )); [[ "$(reason 'git branch -D x')" == *'`worktree-flow abandon`'* ]] || fail "branch reason must name abandon for unmerged work"
-(( count++ )); [[ "$(reason 'orca worktree rm --worktree x')" == '[worktree-guard] `orca worktree rm` '*'`remove` 子命令'*'abandon'* ]] || fail "orca rm reason must point to remove and abandon"
+(( count++ )); [[ "$(reason 'orca worktree rm --worktree x')" == '[worktree-guard] `orca worktree rm` '*'`remove` subcommand'*'abandon'* ]] || fail "orca rm reason must point to remove and abandon"
 (( count++ )); [[ "$(reason 'orca worktree create --name x')" == '[worktree-guard] `orca worktree create` '*'--display-name'* ]] || fail "orca create reason must ask for a title"
 (( count++ )); [[ "$(decision agy run_command 'orca worktree create --name x')" == deny ]] || fail "agy untitled create must deny"
-(( count++ )); [[ "$(reason 'git worktree add ../x')" == *'worktree-flow 技能文档'* ]] || fail "reason must name the skill's docs"
+(( count++ )); [[ "$(reason 'git worktree add ../x')" == *'worktree-flow skill docs'* ]] || fail "reason must name the skill's docs"
 (( count++ )); [[ "$(reason 'git worktree add ../x')" != *WORKTREE_GUARD* ]] || fail "reason must not reveal the off switch"
 (( count++ )); [[ "$(reason 'git worktree add ../x')" != *$'\n'* ]] || fail "reason must be one line"
 
@@ -248,7 +248,7 @@ allows_at "$wt" 'cd - && git switch main'
 allows_at "$wt" 'popd && git switch main'
 allows_at "$wt" "cd $tmp/repo && git switch main"
 allows_at "$wt" 'git checkout -d main'
-(( count++ )); [[ "$(jq -nc --arg c 'git switch main' --arg d "$wt" '{tool_name:"Bash",tool_input:{command:$c},cwd:$d}' | python3 "$hook" | jq -r '.hookSpecificOutput.permissionDecisionReason')" == '[worktree-guard] `git switch main（在 linked worktree 里）` 会让这个 worktree 占住主分支'*'回主 worktree 做'*'不用 --detach'*'Wrap-up'* ]] || fail "main reason must say where to go"
+(( count++ )); [[ "$(jq -nc --arg c 'git switch main' --arg d "$wt" '{tool_name:"Bash",tool_input:{command:$c},cwd:$d}' | python3 "$hook" | jq -r '.hookSpecificOutput.permissionDecisionReason')" == '[worktree-guard] `git switch main (in a linked worktree)` would make this worktree hold the default branch'*'in the main worktree'*'--detach'*'Wrap-up'* ]] || fail "main reason must say where to go"
 (( count++ )); [[ "$(jq -nc --arg c 'git switch main' --arg d "$wt" '{hook_event_name:"beforeShellExecution",command:$c,cwd:"",workspace_roots:[$d]}' | python3 "$hook" | jq -r '.permission')" == deny ]] || fail "cursor workspace_roots must count as cwd"
 (( count++ )); [[ "$(cd "$wt" && jq -nc '{toolCall:{name:"run_command",args:{CommandLine:"git switch main"}}}' | python3 "$hook" | jq -r '.decision')" == deny ]] || fail "agy falls back to the hook cwd"
 rm -rf -- "${tmp:?}"  # mktemp folder

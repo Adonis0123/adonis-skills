@@ -51,10 +51,10 @@ Every error, missing field or other tool allows the call (exit 0, no output). St
 
 ## What the agent sees
 
-Every reason opens with `[kill-guard] ` and is written in Chinese. For `pkill -f vite` (it says the command picks processes by name or command line, so it can also stop other projects, other agent sessions or the agent's own shell, and to record the pid when starting and stop it with the host's tool or `kill $(cat <pidfile>)`):
+Every reason opens with `[kill-guard] ` and is written in English, because the agent is its reader. Cursor also shows you a message of its own (`user_message`); that one is in Chinese. For `pkill -f vite`:
 
 ```text
-[kill-guard] `pkill -f vite` 按进程名或命令行匹配来停进程，会连带停掉别的项目、别的 agent 会话，甚至你自己的 shell。按 pid 停：起服务时记下 pid（用宿主的后台任务，或 `cmd > <log> 2>&1 & echo $! > <pidfile>`），停时用宿主的停止工具（Claude Code 用 TaskStop，Codex 对该会话 write_stdin 发 Ctrl-C，Grok 用 kill_command_or_subagent，Cursor 用后台命令返回的 PID，agy 用 pidfile）或 `kill $(cat <pidfile>)`。不知道 pid 就先单独跑 `pgrep -fl <名字>` 列出来，确认是你这次起的，再另起一条命令 `kill <pid>`。
+[kill-guard] `pkill -f vite` stops processes by matching a process name or command line, so it can also stop other projects, other agent sessions and even your own shell. Stop it by pid: record the pid when you start a service (with the host's background task, or `cmd > <log> 2>&1 & echo $! > <pidfile>`), and stop it with the host's stop tool (Claude Code: TaskStop; Codex: send Ctrl-C to that session with write_stdin; Grok: kill_command_or_subagent; Cursor: the PID its background command returned; agy: a pidfile) or `kill $(cat <pidfile>)`. If you do not know the pid, first run `pgrep -fl <name>` on its own to list candidates, confirm which one you started this time, then run `kill <pid>` as a separate command.
 ```
 
 For a port-based stop the reason says to stop only the listener with `kill $(lsof -nP -tiTCP:<port> -sTCP:LISTEN)`, to check its working directory with `lsof -a -p <pid> -d cwd` first, and to pick another port when another project holds it.

@@ -51,10 +51,10 @@ A linked worktree that checks out the default branch (`main`, `master`, or what 
 
 ## What the agent sees
 
-Every reason opens with `[worktree-guard] ` and is written in Chinese. For `git worktree add -b x ../x` (it says the command bypasses the worktree-flow skill, so the base/parent is not recorded or the pre-removal check is skipped, and to create the worktree with worktree-flow's `new` subcommand):
+Every reason opens with `[worktree-guard] ` and is written in English, because the agent is its reader. Cursor also shows you a message of its own (`user_message`); that one is in Chinese. For `git worktree add -b x ../x`:
 
 ```text
-[worktree-guard] `git worktree add` 绕过了 worktree-flow 技能，会漏记 base/parent 或跳过删除前的检查。新建改用 worktree-flow 的 `new` 子命令。用法见 worktree-flow 技能文档。
+[worktree-guard] `git worktree add` bypasses the worktree-flow skill, so the base/parent is not recorded or the pre-removal checks are skipped. To create a worktree, use worktree-flow's `new` subcommand. See the worktree-flow skill docs for usage.
 ```
 
 For removal and force branch deletes the reason points to worktree-flow's `remove` subcommand: a dry run first, `--yes` after the user confirms, and `--delete-branch` to also delete merged branches. A branch without a worktree is deleted with `worktree-flow remove --branch <branch>`, and unmerged work is dropped with `worktree-flow abandon`.

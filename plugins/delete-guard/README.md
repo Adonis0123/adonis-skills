@@ -21,7 +21,7 @@ It guards against accidents only. It is not a sandbox: `eval` of a variable, a P
 [cc-safety-net](https://github.com/kenryu42/cc-safety-net) covers similar ground, but two gaps mattered here:
 
 - Even in its Paranoid mode it allows `find . -name "*.bak" -exec rm {} \;`. delete-guard denies it.
-- Its deny message is fixed English text and cannot tell the agent to use the trash. delete-guard names `trash`, `trash-put` or `gio trash` depending on the system.
+- Its deny message is fixed text and cannot tell the agent to use the trash. delete-guard names `trash`, `trash-put` or `gio trash` depending on the system.
 
 ## How it works
 
@@ -47,10 +47,10 @@ Also denied: every spelling of recursive `rm` (`-R`, `--recursive`, `/bin/rm`, `
 
 ## What the agent sees
 
-Every reason opens with `[delete-guard] ` and is written in Chinese. On macOS, for `rm -rf src/old` (it says the command recursively deletes a path outside the temp directories, which cannot be recovered, and to use `trash <路径>` instead):
+Every reason opens with `[delete-guard] ` and is written in English, because the agent is its reader. Where it tells the agent to ask you something, it says to ask in Chinese. On macOS, for `rm -rf src/old`:
 
 ```text
-[delete-guard] 这条命令会递归删除临时目录以外的路径（src/old），删了找不回。改用 `trash <路径>`，删进废纸篓可找回。（目前只为 macOS 和 Linux（含 WSL）给出替代命令，其他系统欢迎提 PR：https://github.com/Adonis0123/adonis-skills）
+[delete-guard] This command recursively deletes paths outside the temp directories (src/old), and they cannot be recovered. Use `trash <path>` instead: files in the trash can be recovered. (Alternatives are given only for macOS and Linux, including WSL; PRs for other systems are welcome: https://github.com/Adonis0123/adonis-skills)
 ```
 
 The suggested command depends on the system:

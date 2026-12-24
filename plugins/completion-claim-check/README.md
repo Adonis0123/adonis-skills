@@ -45,10 +45,10 @@ Every error allows the stop (exit 0, no output). `git status` is abandoned after
 
 ## What the agent sees
 
-The reason is written in Chinese. It says the reply claims completion while the working tree has uncommitted changes and no verification evidence, and asks for the commands and results, or `UNVERIFIED` marks:
+The reason is written in English, because the agent is its reader. A reply that you read stays in Chinese:
 
 ```text
-你说已完成，但工作区有未提交改动，回复里没有验证证据。补上验证命令和结果，或把没验证的项标成 UNVERIFIED。
+You claimed completion, but the working tree has uncommitted changes and the reply has no verification evidence. Reply again with the verification commands and their results, or mark what was not verified as UNVERIFIED. If the user reads this reply, write it in Chinese.
 ```
 
 In Codex the reason arrives as a continuation prompt, and the agent replies once more.

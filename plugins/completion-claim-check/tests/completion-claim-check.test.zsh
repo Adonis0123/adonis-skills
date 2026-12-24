@@ -43,7 +43,7 @@ for agent in claude codex grok; do
   blocks $agent '已完成修改。' "$dirty" || fail "$agent: claim w/o evidence must block"
 done
 reason=$(run claude '改完了' "$dirty" | jq -r .reason)
-assert_equal '你说已完成，但工作区有未提交改动，回复里没有验证证据。补上验证命令和结果，或把没验证的项标成 UNVERIFIED。' "$reason" "block reason text"
+assert_equal 'You claimed completion, but the working tree has uncommitted changes and the reply has no verification evidence. Reply again with the verification commands and their results, or mark what was not verified as UNVERIFIED. If the user reads this reply, write it in Chinese.' "$reason" "block reason text"
 blocks codex 'All done, the bug is fixed.' "$dirty" || fail "English claim must block"
 # camelCase message must be read even when --agent says claude (no cross-field loss)
 out=$(jq -nc --arg c "$dirty" '{lastAssistantMessage:"搞定",cwd:$c,stopHookActive:false}' | sh "$hook" --agent claude)

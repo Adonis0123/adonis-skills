@@ -21,7 +21,7 @@
 
 - **Stop hook**：最终回复主要不是目标语言时，拦下这次结束。每轮最多拦两次：别的 Stop hook 同时拦下时，agent 常常只改那一项、又用错语言收尾，所以第二次仍拦并加重提示，第三次放行，避免死循环。别的 Stop hook 拦下后的重试照常判定。
 - **PostToolUse hook**：最近一段进度说明不是目标语言时，往 agent 上下文里加一条提醒。它从不拦截，每段说明只判一次。提醒会晚一次工具调用才出现。回复要等工具调用跑完，才写进 transcript（会话记录）。它只认 Claude Code 的 transcript 格式，在 Codex 里什么都不做。
-- **PreInvocation hook**（`--event pre-invocation`，只用于 Antigravity CLI）：每轮第一次模型调用前（`invocationNum` 为 0），注入一条写明目标语言的系统消息（`zh` 为 `面向用户的文字用中文（代码、命令、路径除外）。`）。回复一开始就用目标语言写，不用等 Stop 拦下再重写。在 `~/.gemini/config/hooks.json` 的 `PreInvocation` 键下接入。
+- **PreInvocation hook**（`--event pre-invocation`，只用于 Antigravity CLI）：每轮第一次模型调用前（`invocationNum` 为 0），注入一条写明目标语言的系统消息（`zh` 为 `Write user-facing text in Chinese (code, commands and paths excepted).`）。回复一开始就用目标语言写，不用等 Stop 拦下再重写。在 `~/.gemini/config/hooks.json` 的 `PreInvocation` 键下接入。
 
 只统计正文。先去掉代码块、行内代码、URL 和路径。在剩下的文字里，满足任一条就判不合格：
 
@@ -86,6 +86,7 @@ Codex 默认跳过没信任的插件 hook。打开 Codex，运行 `/hooks`，信
 | 变量                         | 含义                                                                                                 |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `REPLY_LANGUAGE`             | 目标语言 `zh`（`zh-CN`、`zh_CN` 也算）。优先于 `language` 设置和系统语言。`off` 或 `none` 关闭插件。 |
+| `REPLY_LANGUAGE_WORKER` | 设成 `1` 时，对由其他 agent 读取结果的 headless worker 关闭插件。宿主配置写死 `REPLY_LANGUAGE` 时同样有效。 |
 | `REPLY_LANGUAGE_CHECK_STATE` | 可选，每个会话的状态目录。默认 `$CLAUDE_PLUGIN_DATA`，没有则 `$TMPDIR/reply-language`。              |
 
 多数人不用配置。Claude Code 的 `language` 设成 `简体中文`，或系统语言是中文，就够了。要显式指定，在启动 Claude Code 的环境里设置，或写进 `settings.json`：

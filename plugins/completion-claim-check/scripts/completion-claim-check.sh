@@ -231,8 +231,8 @@ if [ -n "$baseline" ]; then
 fi
 
 if [ "$is_agy" = "1" ]; then
-  printf '%s\n' '{"decision":"continue","reason":"你说已完成，但工作区有未提交改动，回复里没有验证证据。补上验证命令和结果，或把没验证的项标成 UNVERIFIED。"}'
+  printf '%s\n' '{"decision":"continue","reason":"You claimed completion, but the working tree has uncommitted changes and the reply has no verification evidence. Reply again with the verification commands and their results, or mark what was not verified as UNVERIFIED. If the user reads this reply, write it in Chinese."}'
 else
-  printf '%s\n' '{"decision":"block","reason":"你说已完成，但工作区有未提交改动，回复里没有验证证据。补上验证命令和结果，或把没验证的项标成 UNVERIFIED。"}'
+  printf '%s\n' '{"decision":"block","reason":"You claimed completion, but the working tree has uncommitted changes and the reply has no verification evidence. Reply again with the verification commands and their results, or mark what was not verified as UNVERIFIED. If the user reads this reply, write it in Chinese."}'
 fi
 exit 0

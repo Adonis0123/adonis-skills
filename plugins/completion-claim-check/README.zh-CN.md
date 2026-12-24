@@ -46,8 +46,10 @@ agent 要结束回合时，`Stop` hook 运行 `scripts/completion-claim-check.sh
 
 ## 被拦下时 agent 会看到
 
+理由用英文写，因为读它的是 agent。它要求 agent 补上验证命令和结果，或把没验证的项标成 `UNVERIFIED`；给用户看的回复仍用中文：
+
 ```text
-你说已完成，但工作区有未提交改动，回复里没有验证证据。补上验证命令和结果，或把没验证的项标成 UNVERIFIED。
+You claimed completion, but the working tree has uncommitted changes and the reply has no verification evidence. Reply again with the verification commands and their results, or mark what was not verified as UNVERIFIED. If the user reads this reply, write it in Chinese.
 ```
 
 在 Codex 里，这段理由会作为续写提示，agent 会再回复一次。

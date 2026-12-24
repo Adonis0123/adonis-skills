@@ -9,6 +9,10 @@ PreInvocation (--event pre-invocation, Antigravity only): before the first model
 (invocationNum 0; the field is 0-based), inject a one-line system message naming the target language, so the reply is
 written in it instead of being rewritten after a Stop block. Always prints a JSON object ({} = nothing).
 
+REPLY_LANGUAGE_WORKER=1 turns every event off, whatever the target language is: a launcher sets it for a
+headless worker whose reader is another agent. It is a separate variable because a host's hook command or
+settings file often sets REPLY_LANGUAGE itself, which hides the value the launcher passed.
+
 The target language is the first of these that has a value; later sources are not read:
   1. the environment variable REPLY_LANGUAGE (`off` or `none` turns the hook off);
   2. Claude Code's `language` setting, from <cwd>/.claude/settings.local.json, <cwd>/.claude/settings.json,
@@ -91,7 +95,7 @@ NOTE_REMINDER = ("The last progress note shown to the user was mostly not in {na
                  "{name} (" + KEEP + "), starting with the next sentence.")
 
 # PreInvocation text per language code; a language without a line gets PROMPT_REMINDER_DEFAULT.
-PROMPT_REMINDER = {"zh": "面向用户的文字用中文（代码、命令、路径除外）。"}
+PROMPT_REMINDER = {"zh": "Write user-facing text in Chinese (code, commands and paths excepted)."}
 PROMPT_REMINDER_DEFAULT = "Write user-facing text in {name} (" + KEEP + ")."
 
 
@@ -354,7 +358,8 @@ def event_arg(args: list) -> str:
 
 def main() -> int:
     event = event_arg(sys.argv[1:])
-    if os.environ.get("REPLY_LANGUAGE", "").strip().lower() in OFF:
+    if (os.environ.get("REPLY_LANGUAGE_WORKER", "").strip() == "1"
+            or os.environ.get("REPLY_LANGUAGE", "").strip().lower() in OFF):
         if event == "pre-invocation":
             print("{}")
         return 0

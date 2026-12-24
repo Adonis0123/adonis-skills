@@ -185,7 +185,8 @@ reason=$(payload claude Bash 'lsof -ti tcp:3000 | xargs kill' | python3 "$hook" 
 reason=$(payload claude Bash 'pkill -f vite' | python3 "$hook" | jq -r '.hookSpecificOutput.permissionDecisionReason')
 [[ $reason == *"TaskStop"* && $reason == *"kill_command_or_subagent"* && $reason == *'echo $!'* ]] || fail "pattern reason must name the stop tools and pid file"
 cursor_out=$(payload cursor Shell 'pkill -f vite' | python3 "$hook")
-[[ $(print -rn -- "$cursor_out" | jq -r '.agent_message') == "[kill-guard] "* ]] || fail "cursor agent_message must carry the reason"
+[[ $(print -rn -- "$cursor_out" | jq -r '.agent_message') == "[kill-guard] \`pkill -f vite\` stops processes by matching"* ]] || fail "cursor agent_message must carry the English reason"
+[[ $(print -rn -- "$cursor_out" | jq -r '.user_message') == "[kill-guard] \`pkill -f vite\` 按进程名或命令行匹配来停进程"*"Claude Code 用 TaskStop"* ]] || fail "cursor user_message must carry the Chinese reason"
 
 # ── 9. other tools, bad input, size limit and the off switch ─
 decision claude Read 'pkill -f vite'; [[ -z $dec ]] || fail "other tools must pass"

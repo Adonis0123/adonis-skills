@@ -58,10 +58,10 @@ agent 最先想到的就是 `pkill -f <名字>`，而这个匹配会命中远比
 
 ## 被拦下时 agent 会看到
 
-每条理由都以 `[kill-guard] ` 开头。执行 `pkill -f vite` 时：
+每条理由都以 `[kill-guard] ` 开头，用英文写，因为读它的是 agent。Cursor 另有一条给用户看的提示（`user_message`），那条是中文。执行 `pkill -f vite` 时：
 
 ```text
-[kill-guard] `pkill -f vite` 按进程名或命令行匹配来停进程，会连带停掉别的项目、别的 agent 会话，甚至你自己的 shell。按 pid 停：起服务时记下 pid（用宿主的后台任务，或 `cmd > <log> 2>&1 & echo $! > <pidfile>`），停时用宿主的停止工具（Claude Code 用 TaskStop，Codex 对该会话 write_stdin 发 Ctrl-C，Grok 用 kill_command_or_subagent，Cursor 用后台命令返回的 PID，agy 用 pidfile）或 `kill $(cat <pidfile>)`。不知道 pid 就先单独跑 `pgrep -fl <名字>` 列出来，确认是你这次起的，再另起一条命令 `kill <pid>`。
+[kill-guard] `pkill -f vite` stops processes by matching a process name or command line, so it can also stop other projects, other agent sessions and even your own shell. Stop it by pid: record the pid when you start a service (with the host's background task, or `cmd > <log> 2>&1 & echo $! > <pidfile>`), and stop it with the host's stop tool (Claude Code: TaskStop; Codex: send Ctrl-C to that session with write_stdin; Grok: kill_command_or_subagent; Cursor: the PID its background command returned; agy: a pidfile) or `kill $(cat <pidfile>)`. If you do not know the pid, first run `pgrep -fl <name>` on its own to list candidates, confirm which one you started this time, then run `kill <pid>` as a separate command.
 ```
 
 按端口停被拦时，理由会提示三点：

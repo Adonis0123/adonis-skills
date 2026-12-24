@@ -28,7 +28,7 @@ directory comes from tool_input.cwd/workdir, else the payload's cwd.
 Output on deny: {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny",
 "permissionDecisionReason":...}}; all three hosts read it, and the reason opens with `[delete-guard] `.
 For rm and find the reason names a trash command for this system: `trash` on macOS, `trash-put` or
-`gio trash` on Linux (including WSL); without one it suggests `mv <路径> /tmp/` or asking the user.
+`gio trash` on Linux (including WSL); without one it suggests `mv <path> /tmp/` or asking the user.
 Exit code is always 0. Every error, missing
 field or non-shell tool allows the call (fail-open). Standard library only, no network.
 
@@ -51,14 +51,21 @@ TMPDIR_VAR = re.compile(r"^\$\{?TMPDIR(?::?-[^}]*)?\}?$")
 # Label that opens every deny reason, so this hook's denials can be counted from session logs
 REASON_TAG = "[delete-guard] "
 REPO_URL = "https://github.com/Adonis0123/adonis-skills"
-RM_REASON = ("这条命令会递归删除临时目录以外的路径（{target}），删了找不回。{alternative}")
-FIND_REASON = ("这条 `find` 会删除临时目录以外的文件（起点 {target}），删了找不回。{alternative}")
-GIT_REASON = ("`{target}` 会丢弃未提交的改动，丢了找不回。只想撤销自己刚改的内容，用编辑工具改回去；"
-              "确要丢弃，先存补丁 `git diff -- <路径> > \"$TMPDIR/discard.patch\"`，再请用户确认后执行。"
-              "不要改走 `git stash` 再 drop：drop 同样会被拦。")
-TRASH_HINT = "改用 `{command} <路径>`，删进废纸篓可找回。"
-NO_TRASH_HINT = "本机没找到废纸篓命令：改用 `mv <路径> /tmp/` 移到临时目录，或请用户自己删。"
-SUPPORT_NOTE = "（目前只为 macOS 和 Linux（含 WSL）给出替代命令，其他系统欢迎提 PR：" + REPO_URL + "）"
+# The agent acts on these reasons, so they are in English; anything it asks the user goes out in Chinese.
+RM_REASON = ("This command recursively deletes paths outside the temp directories ({target}), "
+             "and they cannot be recovered. {alternative}")
+FIND_REASON = ("This `find` deletes files outside the temp directories (starting at {target}), "
+               "and they cannot be recovered. {alternative}")
+GIT_REASON = ("`{target}` discards uncommitted changes, and they cannot be recovered. "
+              "To undo only what you just changed, revert it with the edit tool. "
+              "If the changes really must go, first save a patch with `git diff -- <path> > \"$TMPDIR/discard.patch\"`, "
+              "then ask the user in Chinese to confirm before running it. "
+              "Do not switch to `git stash` and then drop: drop is denied too.")
+TRASH_HINT = "Use `{command} <path>` instead: files in the trash can be recovered."
+NO_TRASH_HINT = ("No trash command was found on this machine: move the files to a temp directory with "
+                 "`mv <path> /tmp/`, or ask the user in Chinese to delete them.")
+SUPPORT_NOTE = (" (Alternatives are given only for macOS and Linux, including WSL; PRs for other systems are welcome: "
+                + REPO_URL + ")")
 
 
 def trash_command(platform=None, which=shutil.which):
@@ -583,14 +590,14 @@ def check_rm(args, cwds, via_xargs, ph_safe=False):
     if not recursive:
         return
     if via_xargs:
-        raise Deny(RM_REASON.format(target="xargs 传入的路径", alternative=alternative()))
+        raise Deny(RM_REASON.format(target="paths from xargs", alternative=alternative()))
     for w in targets:
         if ph_safe and is_placeholder(w) and ".." not in text_of(w):
             continue
         if not target_safe(w, cwds):
             raise Deny(RM_REASON.format(target=text_of(w), alternative=alternative()))
     if not targets:
-        raise Deny(RM_REASON.format(target="未指定", alternative=alternative()))
+        raise Deny(RM_REASON.format(target="none given", alternative=alternative()))
 
 
 def check_find(args, cwds, depth):
@@ -688,7 +695,7 @@ def check_git(args):
         if "b" in shorts or "B" in shorts or "orphan" in longs:
             return
         if dashdash:
-            raise Deny(GIT_REASON.format(target="git checkout -- <路径>"))
+            raise Deny(GIT_REASON.format(target="git checkout -- <path>"))
         if "." in pos:
             raise Deny(GIT_REASON.format(target="git checkout ."))
     if sub == "restore":

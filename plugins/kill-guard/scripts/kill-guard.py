@@ -59,32 +59,57 @@ RUNNERS = {"npx", "bunx", "pnpx"}
 
 # Label that opens every deny reason, so this hook's denials can be counted from session logs
 REASON_TAG = "[kill-guard] "
-HOW_PID = ("按 pid 停：起服务时记下 pid（用宿主的后台任务，或 `cmd > <log> 2>&1 & echo $! > <pidfile>`），"
-           "停时用宿主的停止工具（{tools}）或 `kill $(cat <pidfile>)`。"
-           "不知道 pid 就先单独跑 `pgrep -fl <名字>` 列出来，确认是你这次起的，再另起一条命令 `kill <pid>`。")
-HOW_PORT = ("只停监听这个端口的进程：`kill $(lsof -nP -tiTCP:<端口> -sTCP:LISTEN)`。"
-            "停之前用 `lsof -a -p <pid> -d cwd` 确认它的工作目录是你这个项目、是你起的；"
-            "端口被别的项目占着就换端口，不要停它。")
+# The agent acts on the reason, so every host gets it in English. Cursor also shows a separate message to
+# the user; the *_ZH texts say the same in Chinese for that field only.
+HOW_PID = ("Stop it by pid: record the pid when you start a service (with the host's background task, or "
+           "`cmd > <log> 2>&1 & echo $! > <pidfile>`), and stop it with the host's stop tool ({tools}) or "
+           "`kill $(cat <pidfile>)`. If you do not know the pid, first run `pgrep -fl <name>` on its own to list "
+           "candidates, confirm which one you started this time, then run `kill <pid>` as a separate command.")
+HOW_PORT = ("Stop only the process listening on the port: `kill $(lsof -nP -tiTCP:<port> -sTCP:LISTEN)`. "
+            "Before stopping it, run `lsof -a -p <pid> -d cwd` to confirm its working directory is your project "
+            "and that you started it. If another project holds the port, use a different port and leave it running.")
+HOW_PID_ZH = ("按 pid 停：起服务时记下 pid（用宿主的后台任务，或 `cmd > <log> 2>&1 & echo $! > <pidfile>`），"
+              "停时用宿主的停止工具（{tools}）或 `kill $(cat <pidfile>)`。"
+              "不知道 pid 就先单独跑 `pgrep -fl <名字>` 列出来，确认是你这次起的，再另起一条命令 `kill <pid>`。")
+HOW_PORT_ZH = ("只停监听这个端口的进程：`kill $(lsof -nP -tiTCP:<端口> -sTCP:LISTEN)`。"
+               "停之前用 `lsof -a -p <pid> -d cwd` 确认它的工作目录是你这个项目、是你起的；"
+               "端口被别的项目占着就换端口，不要停它。")
 # Host tools for a background command the agent started (checked 2026-12-13): Claude Code TaskStop, Codex
 # write_stdin with "\u0003" to the exec session, Grok kill_command_or_subagent; Cursor reports a PID for a
 # background Shell and has no stop tool; agy has no stop tool found, so a pid file is the way there.
-STOP_TOOLS = ("Claude Code 用 TaskStop，Codex 对该会话 write_stdin 发 Ctrl-C，Grok 用 kill_command_or_subagent，"
-              "Cursor 用后台命令返回的 PID，agy 用 pidfile")
-REASON_PATTERN = "`{target}` 按进程名或命令行匹配来停进程，会连带停掉别的项目、别的 agent 会话，甚至你自己的 shell。" + HOW_PID
-REASON_FED = "`{target}` 用 pgrep/ps 的查找结果直接去停进程，等于按名字批量停，会连带停掉别的项目和会话。" + HOW_PID
-REASON_PORT = ("`{target}` 按端口停进程但没限定 -sTCP:LISTEN，会把连着这个端口的浏览器等客户端一起停掉"
-               "（fuser -k、kill-port 也一样）。" + HOW_PORT)
-REASON_BROADCAST = "`{target}` 会给你能发信号的所有进程发信号，包括编辑器、浏览器和别的 agent。" + HOW_PID
+STOP_TOOLS = ("Claude Code: TaskStop; Codex: send Ctrl-C to that session with write_stdin; Grok: kill_command_or_subagent; "
+              "Cursor: the PID its background command returned; agy: a pidfile")
+STOP_TOOLS_ZH = ("Claude Code 用 TaskStop，Codex 对该会话 write_stdin 发 Ctrl-C，Grok 用 kill_command_or_subagent，"
+                 "Cursor 用后台命令返回的 PID，agy 用 pidfile")
+# (English for the agent, Chinese for Cursor's user_message)
+REASON_PATTERN = (
+    "`{target}` stops processes by matching a process name or command line, so it can also stop other projects, "
+    "other agent sessions and even your own shell. " + HOW_PID,
+    "`{target}` 按进程名或命令行匹配来停进程，会连带停掉别的项目、别的 agent 会话，甚至你自己的 shell。" + HOW_PID_ZH)
+REASON_FED = (
+    "`{target}` feeds pgrep/ps results straight into a kill, which is a bulk stop by name and can also stop "
+    "other projects and sessions. " + HOW_PID,
+    "`{target}` 用 pgrep/ps 的查找结果直接去停进程，等于按名字批量停，会连带停掉别的项目和会话。" + HOW_PID_ZH)
+REASON_PORT = (
+    "`{target}` stops processes by port without limiting it to -sTCP:LISTEN, so it also stops clients connected "
+    "to that port, such as the browser (fuser -k and kill-port do the same). " + HOW_PORT,
+    "`{target}` 按端口停进程但没限定 -sTCP:LISTEN，会把连着这个端口的浏览器等客户端一起停掉"
+    "（fuser -k、kill-port 也一样）。" + HOW_PORT_ZH)
+REASON_BROADCAST = (
+    "`{target}` signals every process you are allowed to signal, including editors, browsers and other agents. " + HOW_PID,
+    "`{target}` 会给你能发信号的所有进程发信号，包括编辑器、浏览器和别的 agent。" + HOW_PID_ZH)
 
 
 class Deny(Exception):
-    def __init__(self, reason):
+    def __init__(self, reason, user_reason):
         super().__init__(reason)
         self.reason = reason
+        self.user_reason = user_reason
 
 
-def deny(template, target):
-    raise Deny(template.format(target=target, tools=STOP_TOOLS))
+def deny(templates, target):
+    english, chinese = templates
+    raise Deny(english.format(target=target, tools=STOP_TOOLS), chinese.format(target=target, tools=STOP_TOOLS_ZH))
 
 
 
@@ -715,10 +740,11 @@ def check_text(command, depth=0, vars_=None):
 
 
 def deny_reason(command):
+    """(English reason for the agent, Chinese reason for the user), or None when the command may run."""
     try:
         check_text(command)
     except Deny as d:
-        return d.reason
+        return d.reason, d.user_reason
     return None
 
 
@@ -749,15 +775,16 @@ def main() -> int:
             command = " ".join("'" + c.replace("'", "'\\''") + "'" for c in command)
         if not isinstance(command, str) or len(command) > MAX_COMMAND_CHARS:
             return 0
-        reason = deny_reason(command)
-        if not reason:
+        denied = deny_reason(command)
+        if not denied:
             return 0
+        reason, user_reason = denied
         if is_agy:
             sys.stdout.write(json.dumps({"decision": "deny", "reason": REASON_TAG + reason}, ensure_ascii=False) + "\n")
         elif is_cursor:
             sys.stdout.write(json.dumps({
                 "permission": "deny",
-                "user_message": REASON_TAG + reason,
+                "user_message": REASON_TAG + user_reason,
                 "agent_message": REASON_TAG + reason,
             }, ensure_ascii=False) + "\n")
         else:

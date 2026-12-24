@@ -62,29 +62,50 @@ ORCA_VAR = re.compile(r"^\$\{?ORCA_CLI_COMMAND(?::?[-=][^}]*)?\}?$")
 
 # Label that opens every deny reason, so this hook's denials can be counted from session logs
 REASON_TAG = "[worktree-guard] "
-REASON = "`{target}` 绕过了 worktree-flow 技能，会漏记 base/parent 或跳过删除前的检查。{how}用法见 worktree-flow 技能文档。"
-REASON_MAIN = "`{target}` 会让这个 worktree 占住主分支，主 worktree 就切不回去了。{how}收尾规则见 worktree-flow 技能文档的 Wrap-up 一节。"
-HOW_NEW = "新建改用 worktree-flow 的 `new` 子命令。"
-REASON_TITLE = ("`orca worktree create` 不会设标题，Orca 侧边栏只会显示文件夹代号。{how}用法见 worktree-flow 技能文档。")
-HOW_TITLE = ("一般任务改用 worktree-flow 的 `new` 子命令并带 `--display-name \"<任务短标题>\"`；确实要用 Orca 自带终端时，"
-             "在同一条命令里用返回的路径接着设标题：`W=$(orca worktree create ... --json | jq -r .result.worktree.path); orca worktree set --worktree \"path:$W\" --display-name \"<任务短标题>\"`。")
-HOW_MAIN = ("要在主分支上做的事（发版、快进、pull）回主 worktree 做；主 worktree 不在主分支就停下报告，"
-            "不用 --detach 绕开，也不借用别的 worktree。")
-HOW_REMOVE = ("删 worktree 改用 worktree-flow 的 `remove` 子命令：先空跑，用户确认后加 `--yes`，加 `--delete-branch` 才删已合入的分支；"
-              "删没有 worktree 的分支用 `worktree-flow remove --branch <分支>`；放弃没合入的工作用 `worktree-flow abandon`。")
+# The agent acts on the reason, so every host gets it in English. Cursor also shows a separate message to
+# the user; the *_ZH texts say the same in Chinese for that field only.
+REASON = ("`{target}` bypasses the worktree-flow skill, so the base/parent is not recorded or the pre-removal checks "
+          "are skipped. {how} See the worktree-flow skill docs for usage.")
+REASON_MAIN = ("`{target}` would make this worktree hold the default branch, and the main worktree could no longer "
+               "switch back to it. {how} For the wrap-up rules, see the Wrap-up section of the worktree-flow skill docs.")
+HOW_NEW = "To create a worktree, use worktree-flow's `new` subcommand."
+REASON_TITLE = ("`orca worktree create` does not set a title, so the Orca sidebar would only show the folder's code name. "
+                "{how} See the worktree-flow skill docs for usage.")
+HOW_TITLE = ("For ordinary tasks, use worktree-flow's `new` subcommand with `--display-name \"<short task title>\"`. "
+             "If you really need Orca's own terminal, set the title in the same command, using the returned path: "
+             "`W=$(orca worktree create ... --json | jq -r .result.worktree.path); orca worktree set --worktree "
+             "\"path:$W\" --display-name \"<short task title>\"`. Write the title in Chinese: the user reads it on the card.")
+HOW_MAIN = ("Do work that belongs on the default branch (release, fast-forward, pull) in the main worktree. If the main "
+            "worktree is not on the default branch, stop and report that to the user in Chinese; do not work around it "
+            "with --detach, and do not borrow another worktree.")
+HOW_REMOVE = ("To remove a worktree, use worktree-flow's `remove` subcommand: do a dry run first, add `--yes` after the "
+              "user confirms (ask in Chinese), and add `--delete-branch` only to also delete a branch that has landed. "
+              "To delete a branch that has no worktree, use `worktree-flow remove --branch <branch>`. "
+              "To drop work that has not landed, use `worktree-flow abandon`.")
+REASON_ZH = "`{target}` 绕过了 worktree-flow 技能，会漏记 base/parent 或跳过删除前的检查。{how}用法见 worktree-flow 技能文档。"
+REASON_MAIN_ZH = "`{target}` 会让这个 worktree 占住主分支，主 worktree 就切不回去了。{how}收尾规则见 worktree-flow 技能文档的 Wrap-up 一节。"
+HOW_NEW_ZH = "新建改用 worktree-flow 的 `new` 子命令。"
+REASON_TITLE_ZH = ("`orca worktree create` 不会设标题，Orca 侧边栏只会显示文件夹代号。{how}用法见 worktree-flow 技能文档。")
+HOW_TITLE_ZH = ("一般任务改用 worktree-flow 的 `new` 子命令并带 `--display-name \"<任务短标题>\"`；确实要用 Orca 自带终端时，"
+                "在同一条命令里用返回的路径接着设标题：`W=$(orca worktree create ... --json | jq -r .result.worktree.path); orca worktree set --worktree \"path:$W\" --display-name \"<任务短标题>\"`。")
+HOW_MAIN_ZH = ("要在主分支上做的事（发版、快进、pull）回主 worktree 做；主 worktree 不在主分支就停下报告，"
+               "不用 --detach 绕开，也不借用别的 worktree。")
+HOW_REMOVE_ZH = ("删 worktree 改用 worktree-flow 的 `remove` 子命令：先空跑，用户确认后加 `--yes`，加 `--delete-branch` 才删已合入的分支；"
+                 "删没有 worktree 的分支用 `worktree-flow remove --branch <分支>`；放弃没合入的工作用 `worktree-flow abandon`。")
 
 # orca worktree create calls in this command not yet followed by a titled set (one process per command)
 CARDS = {"untitled": 0}
 
 
 class Deny(Exception):
-    def __init__(self, reason):
+    def __init__(self, reason, user_reason):
         super().__init__(reason)
         self.reason = reason
+        self.user_reason = user_reason
 
 
-def deny(target, how):
-    raise Deny((REASON_MAIN if how == HOW_MAIN else REASON).format(target=target, how=how))
+def deny(target, how, how_zh, target_zh=None, template=REASON, template_zh=REASON_ZH):
+    raise Deny(template.format(target=target, how=how), template_zh.format(target=target_zh or target, how=how_zh))
 
 
 # ── tokenizer (copied from delete-guard) ─────────────────────────────────────
@@ -541,7 +562,8 @@ def check_switch(sub, rest, folder):
         return
     common = linked_worktree(folder)
     if common and target in default_branches(common):
-        deny(f"git {sub} {target}（在 linked worktree 里）", HOW_MAIN)
+        deny(f"git {sub} {target} (in a linked worktree)", HOW_MAIN, HOW_MAIN_ZH,
+             f"git {sub} {target}（在 linked worktree 里）", REASON_MAIN, REASON_MAIN_ZH)
 
 
 # ── command checks ───────────────────────────────────────────────────────────
@@ -618,15 +640,15 @@ def check_git(args, cwd=None):
     if sub == "worktree":
         action = next((t for t in rest if not t.startswith("-")), None)
         if action == "add":
-            deny("git worktree add", HOW_NEW)
+            deny("git worktree add", HOW_NEW, HOW_NEW_ZH)
         if action == "remove":
-            deny("git worktree remove", HOW_REMOVE)
+            deny("git worktree remove", HOW_REMOVE, HOW_REMOVE_ZH)
     if sub == "branch":
         shorts, longs, _ = parse_opts(rest, short_val="u", long_val=BRANCH_OPTS_WITH_ARG)
         delete = "d" in shorts or long_opt(longs, "delete", 3)
         force = "f" in shorts or long_opt(longs, "force", 3)
         if "D" in shorts or (delete and force):
-            deny("git branch -D", HOW_REMOVE)
+            deny("git branch -D", HOW_REMOVE, HOW_REMOVE_ZH)
 
 
 def check_orca(args):
@@ -638,7 +660,7 @@ def check_orca(args):
         return
     action = next((t for t in words[i + 1:] if not t.startswith("-")), None)
     if action in ("rm", "remove"):
-        deny("orca worktree rm", HOW_REMOVE)
+        deny("orca worktree rm", HOW_REMOVE, HOW_REMOVE_ZH)
     if action == "create" and not {"--help", "-h"} & set(words):
         CARDS["untitled"] += 1
     if action == "set":
@@ -693,14 +715,15 @@ def check_text(command, depth=0, cwd=None):
 
 
 def deny_reason(tool, command, cwd=None):
+    """(English reason for the agent, Chinese reason for the user), or None when the call may run."""
     try:
         if tool in WORKTREE_TOOLS:
-            deny(tool + " 工具", HOW_NEW)
+            deny(tool + " tool", HOW_NEW, HOW_NEW_ZH, tool + " 工具")
         check_text(command, 0, cwd)
         if CARDS["untitled"]:
-            raise Deny(REASON_TITLE.format(how=HOW_TITLE))
+            raise Deny(REASON_TITLE.format(how=HOW_TITLE), REASON_TITLE_ZH.format(how=HOW_TITLE_ZH))
     except Deny as d:
-        return d.reason
+        return d.reason, d.user_reason
     return None
 
 
@@ -745,9 +768,10 @@ def main() -> int:
             cwd = roots[0]
         if not isinstance(cwd, str) or not cwd:
             cwd = os.getcwd()
-        reason = deny_reason(tool, command, cwd)
-        if not reason:
+        denied = deny_reason(tool, command, cwd)
+        if not denied:
             return 0
+        reason, user_reason = denied
         if is_agy:
             sys.stdout.write(json.dumps({
                 "decision": "deny",
@@ -756,7 +780,7 @@ def main() -> int:
         elif is_cursor:
             sys.stdout.write(json.dumps({
                 "permission": "deny",
-                "user_message": REASON_TAG + reason,
+                "user_message": REASON_TAG + user_reason,
                 "agent_message": REASON_TAG + reason,
             }, ensure_ascii=False) + "\n")
         else:

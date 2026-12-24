@@ -22,7 +22,7 @@ agent 开着全权限时，一条 `rm -rf` 删错目录，文件就找不回了�
 [cc-safety-net](https://github.com/kenryu42/cc-safety-net) 做的事类似，但有两处不够：
 
 - 它的 Paranoid 档也放行 `find . -name "*.bak" -exec rm {} \;`。delete-guard 会拦下。
-- 它的拒绝提示是固定英文，没法提示改用 trash。delete-guard 按系统给出 `trash`、`trash-put` 或 `gio trash`。
+- 它的拒绝提示是固定文案，没法提示改用 trash。delete-guard 按系统给出 `trash`、`trash-put` 或 `gio trash`。
 
 ## 怎么做到的
 
@@ -58,10 +58,10 @@ agent 开着全权限时，一条 `rm -rf` 删错目录，文件就找不回了�
 
 ## 被拦下时 agent 会看到
 
-每条理由都以 `[delete-guard] ` 开头。在 macOS 上执行 `rm -rf src/old` 时：
+每条理由都以 `[delete-guard] ` 开头，用英文写，因为读它的是 agent。要 agent 问用户的地方，理由会写明用中文问。在 macOS 上执行 `rm -rf src/old` 时：
 
 ```text
-[delete-guard] 这条命令会递归删除临时目录以外的路径（src/old），删了找不回。改用 `trash <路径>`，删进废纸篓可找回。（目前只为 macOS 和 Linux（含 WSL）给出替代命令，其他系统欢迎提 PR：https://github.com/Adonis0123/adonis-skills）
+[delete-guard] This command recursively deletes paths outside the temp directories (src/old), and they cannot be recovered. Use `trash <path>` instead: files in the trash can be recovered. (Alternatives are given only for macOS and Linux, including WSL; PRs for other systems are welcome: https://github.com/Adonis0123/adonis-skills)
 ```
 
 建议的命令随系统变化：

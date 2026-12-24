@@ -188,6 +188,10 @@ for value in 简体中文 中文 Chinese zh-CN; do
 done
 print -r -- '{"language":"English"}' > "$CLAUDE_CONFIG_DIR/settings.json"
 assert_equal '' "$(judge "$project")" "user settings language=English is unsupported: nothing"
+# REPLY_LANGUAGE_WORKER=1 wins over a REPLY_LANGUAGE=zh hard-coded in a host config
+assert_equal '' "$(REPLY_LANGUAGE_WORKER=1 REPLY_LANGUAGE=zh judge "$project")" "a headless worker may reply in English"
+assert_equal '{}' "$(REPLY_LANGUAGE_WORKER=1 REPLY_LANGUAGE=zh python3 "$hook" --event pre-invocation <<< '{"conversationId":"w","invocationNum":0}')" "a headless worker gets no language reminder"
+
 # REPLY_LANGUAGE wins over the settings, in both directions
 assert_equal block "$(REPLY_LANGUAGE=zh judge "$project")" "REPLY_LANGUAGE=zh wins over language=English"
 print -r -- '{"language":"简体中文"}' > "$CLAUDE_CONFIG_DIR/settings.json"
@@ -234,7 +238,7 @@ fi
 
 # ── 10. PreInvocation (Antigravity): name the target language before the first model calls of a turn ──
 pre() { print -rn -- "$1" | python3 "$hook" --event pre-invocation }
-zh_reminder='面向用户的文字用中文（代码、命令、路径除外）。'
+zh_reminder='Write user-facing text in Chinese (code, commands and paths excepted).'
 assert_equal "$zh_reminder" "$(REPLY_LANGUAGE=zh pre '{"conversationId":"c1","invocationNum":0}' | jq -r '.injectSteps[0].systemMessage.systemMessage')" "first call of a turn (invocationNum 0) gets the reminder"
 assert_equal '{}' "$(REPLY_LANGUAGE=zh pre '{"conversationId":"c1","invocationNum":1}')" "the second call of the turn (invocationNum 1) gets nothing: one reminder per turn"
 assert_equal '{}' "$(REPLY_LANGUAGE=zh pre '{"conversationId":"c1","invocationNum":2}')" "later calls of the turn get nothing"

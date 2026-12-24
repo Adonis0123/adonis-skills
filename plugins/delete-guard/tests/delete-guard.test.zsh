@@ -240,7 +240,7 @@ allows 'rm --force ~/a.txt'
 (( count++ )); out=$(jq -nc '{toolName:"run_terminal_command",toolInput:{command:"rm -rf build",cwd:"/tmp/w"},cwd:"/Users/you"}' | python3 "$hook")
 [[ -z $out ]] || fail "grok toolInput.cwd must win over the session cwd"
 
-# ── 10. reasons are Chinese and name the fix for this system ─────────────────
+# ── 10. reasons are English and name the fix for this system ─────────────────
 # The rm reason on this machine, with PATH limited to a scratch bin dir so the result does not
 # depend on which trash commands are installed. reason_with_bin <bin dir> <command>
 py=$(python3 -c 'import sys; print(sys.executable)')
@@ -253,11 +253,11 @@ bins=$(mktemp -d /tmp/delete-guard-bins.XXXXXX) || fail "cannot create a scratch
 trap 'rm -rf -- "$bins"' EXIT
 mkdir -p "$bins/none" "$bins/trash"
 for name in trash trash-put; do print '#!/bin/sh' > "$bins/trash/$name"; chmod +x "$bins/trash/$name"; done
-(( count++ )); [[ "$(reason_with_bin "$bins/trash" 'rm -rf ~/x')" == *'改用 `'*' <路径>`，删进废纸篓可找回。'*'macOS 和 Linux（含 WSL）'*'github.com/Adonis0123/adonis-skills'* ]] || fail "rm reason must suggest a trash command when one is on PATH"
-(( count++ )); [[ "$(reason_with_bin "$bins/none" 'rm -rf ~/x')" == *'本机没找到废纸篓命令：改用 `mv <路径> /tmp/`'*'macOS 和 Linux（含 WSL）'*'github.com/Adonis0123/adonis-skills'* ]] || fail "rm reason without a trash command must still give a <路径> command"
-(( count++ )); [[ "$(reason 'rm -rf ~/x')" == *'改用 `'*'<路径>'* ]] || fail "rm reason must give a command with <路径> on this machine"
-(( count++ )); [[ "$(reason 'git reset --hard')" == *'git diff --'*用户确认*'drop 同样会被拦'* ]] || fail "git reason must suggest saving a patch and warn against stash drop"
-(( count++ )); [[ "$(reason 'find ~ -delete')" == *废纸篓* ]] || fail "find reason must suggest trash"
+(( count++ )); [[ "$(reason_with_bin "$bins/trash" 'rm -rf ~/x')" == *'Use `'*' <path>` instead: files in the trash can be recovered.'*'macOS and Linux, including WSL'*'github.com/Adonis0123/adonis-skills'* ]] || fail "rm reason must suggest a trash command when one is on PATH"
+(( count++ )); [[ "$(reason_with_bin "$bins/none" 'rm -rf ~/x')" == *'No trash command was found on this machine: move the files to a temp directory with `mv <path> /tmp/`'*'macOS and Linux, including WSL'*'github.com/Adonis0123/adonis-skills'* ]] || fail "rm reason without a trash command must still give a <path> command"
+(( count++ )); [[ "$(reason 'rm -rf ~/x')" == *'<path>`'* ]] || fail "rm reason must give a command with <path> on this machine"
+(( count++ )); [[ "$(reason 'git reset --hard')" == *'git diff --'*'ask the user in Chinese to confirm'*'drop is denied too'* ]] || fail "git reason must suggest saving a patch and warn against stash drop"
+(( count++ )); [[ "$(reason 'find ~ -delete')" == *trash* ]] || fail "find reason must suggest trash"
 # hint <platform> <commands on PATH...> -> the alternative the reason gives on that system
 hint() {
   local platform=$1; shift
@@ -269,18 +269,18 @@ found = set(sys.argv[3:])
 print(mod.alternative(sys.argv[2], lambda name: "/bin/" + name if name in found else None))
 PY
 }
-(( count++ )); [[ "$(hint darwin trash)" == '改用 `trash <路径>`'* ]] || fail "macOS suggests trash"
-(( count++ )); [[ "$(hint linux gio trash-put)" == '改用 `trash-put <路径>`'* ]] || fail "Linux with both prefers trash-put"
-(( count++ )); [[ "$(hint linux trash-put)" == '改用 `trash-put <路径>`'* ]] || fail "Linux with trash-cli suggests trash-put"
-(( count++ )); [[ "$(hint linux gio)" == '改用 `gio trash <路径>`'* ]] || fail "Linux with only gio suggests gio trash"
-(( count++ )); [[ "$(hint linux)" == '本机没找到废纸篓命令：改用 `mv <路径> /tmp/`'*'请用户自己删'* ]] || fail "Linux without a trash command says to move or ask"
-(( count++ )); [[ "$(hint darwin)" == '本机没找到废纸篓命令'* ]] || fail "macOS without trash says to move or ask"
-(( count++ )); [[ "$(hint win32 trash gio)" == '本机没找到废纸篓命令'*'欢迎提 PR'* ]] || fail "other systems fall back and invite a PR"
+(( count++ )); [[ "$(hint darwin trash)" == 'Use `trash <path>` instead'* ]] || fail "macOS suggests trash"
+(( count++ )); [[ "$(hint linux gio trash-put)" == 'Use `trash-put <path>` instead'* ]] || fail "Linux with both prefers trash-put"
+(( count++ )); [[ "$(hint linux trash-put)" == 'Use `trash-put <path>` instead'* ]] || fail "Linux with trash-cli suggests trash-put"
+(( count++ )); [[ "$(hint linux gio)" == 'Use `gio trash <path>` instead'* ]] || fail "Linux with only gio suggests gio trash"
+(( count++ )); [[ "$(hint linux)" == 'No trash command was found on this machine'*'`mv <path> /tmp/`'*'ask the user in Chinese to delete them'* ]] || fail "Linux without a trash command says to move or ask"
+(( count++ )); [[ "$(hint darwin)" == 'No trash command was found on this machine'* ]] || fail "macOS without trash says to move or ask"
+(( count++ )); [[ "$(hint win32 trash gio)" == 'No trash command was found on this machine'*'PRs for other systems are welcome'* ]] || fail "other systems fall back and invite a PR"
 
 # ── 10b. every reason opens with the hook's label, for all three hosts ───────
-(( count++ )); [[ "$(reason 'rm -rf ~/x')" == '[delete-guard] 这条命令会递归删除'* ]] || fail "rm reason must open with the label"
+(( count++ )); [[ "$(reason 'rm -rf ~/x')" == '[delete-guard] This command recursively deletes'* ]] || fail "rm reason must open with the label"
 (( count++ )); [[ "$(reason 'git reset --hard')" == '[delete-guard] `git reset --hard`'* ]] || fail "git reason must open with the label"
-(( count++ )); [[ "$(reason 'find ~ -delete')" == '[delete-guard] 这条 `find`'* ]] || fail "find reason must open with the label"
+(( count++ )); [[ "$(reason 'find ~ -delete')" == '[delete-guard] This `find` deletes'* ]] || fail "find reason must open with the label"
 (( count++ )); [[ "$(reason_as codex Bash 'rm -rf ~/x')" == '[delete-guard] '* ]] || fail "codex reason must open with the label"
 (( count++ )); [[ "$(reason_as grok run_terminal_command 'rm -rf ~/x')" == '[delete-guard] '* ]] || fail "grok rm reason must open with the label"
 (( count++ )); [[ "$(reason_as grok run_terminal_command 'git reset --hard')" == '[delete-guard] '* ]] || fail "grok git reason must open with the label"

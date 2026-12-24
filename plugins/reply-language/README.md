@@ -20,7 +20,7 @@ In long sessions with many tool calls, replies drift into English without anyone
 
 - **Stop hook**: when the final reply is mostly not in the target language, it blocks the stop. A turn is blocked at most twice: when another Stop hook blocks at the same time, the agent often fixes that one and answers in the wrong language again, so the second off-language stop is blocked with a firmer message and the third is let through. A retry caused by another Stop hook's block is still judged.
 - **PostToolUse hook**: when the latest progress note the user already saw is mostly not in the target language, it adds a reminder to the agent's context. It never blocks and judges each note once. The reminder arrives one tool call late, because a reply is written to the transcript after its tool calls finish. It reads Claude Code's transcript format; in Codex it does nothing.
-- **PreInvocation hook** (`--event pre-invocation`, Antigravity CLI only): before the first model call of each turn (`invocationNum` 0), it injects one system message naming the target language (for `zh`: `面向用户的文字用中文（代码、命令、路径除外）。`), so the reply is written in it instead of being rewritten after a Stop block. Wire it in `~/.gemini/config/hooks.json` under a `PreInvocation` key.
+- **PreInvocation hook** (`--event pre-invocation`, Antigravity CLI only): before the first model call of each turn (`invocationNum` 0), it injects one system message naming the target language (for `zh`: `Write user-facing text in Chinese (code, commands and paths excepted).`), so the reply is written in it instead of being rewritten after a Stop block. Wire it in `~/.gemini/config/hooks.json` under a `PreInvocation` key.
 
 Only prose is measured. Code blocks, inline code, URLs and paths are removed first. A reply fails when, in what is left:
 
@@ -85,6 +85,7 @@ Requires `python3` on `PATH`. Supports macOS, Linux and WSL; native Windows is n
 | Variable                     | Meaning                                                                                                                               |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `REPLY_LANGUAGE`             | Target language, `zh` (also `zh-CN`, `zh_CN`). Wins over the `language` setting and the system. `off` or `none` turns the plugin off. |
+| `REPLY_LANGUAGE_WORKER` | `1` turns the plugin off for a headless worker whose reader is another agent. Works even when a host config sets `REPLY_LANGUAGE` itself. |
 | `REPLY_LANGUAGE_CHECK_STATE` | Optional directory for the per-session state. Default: `$CLAUDE_PLUGIN_DATA`, else `$TMPDIR/reply-language`.                          |
 
 Most people need no setup: a `language` of `简体中文` in Claude Code, or a Chinese system language, is enough. To set it explicitly, put it in the environment Claude Code starts from, or in `settings.json`:

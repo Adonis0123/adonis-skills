@@ -58,10 +58,10 @@ linked worktree 检出默认分支（`main`、`master` 或 `origin/HEAD` 指向�
 
 ## 被拦下时 agent 会看到
 
-每条理由都以 `[worktree-guard] ` 开头。执行 `git worktree add -b x ../x` 时：
+每条理由都以 `[worktree-guard] ` 开头，用英文写，因为读它的是 agent。Cursor 另有一条给用户看的提示（`user_message`），那条是中文。执行 `git worktree add -b x ../x` 时：
 
 ```text
-[worktree-guard] `git worktree add` 绕过了 worktree-flow 技能，会漏记 base/parent 或跳过删除前的检查。新建改用 worktree-flow 的 `new` 子命令。用法见 worktree-flow 技能文档。
+[worktree-guard] `git worktree add` bypasses the worktree-flow skill, so the base/parent is not recorded or the pre-removal checks are skipped. To create a worktree, use worktree-flow's `new` subcommand. See the worktree-flow skill docs for usage.
 ```
 
 删除 worktree 和强制删分支时，理由指向 worktree-flow 的 `remove` 子命令：先空跑，用户确认后加 `--yes`，加 `--delete-branch` 才删已合入的分支。没有 worktree 的分支用 `worktree-flow remove --branch <分支>` 删，放弃没合入的工作用 `worktree-flow abandon`。
