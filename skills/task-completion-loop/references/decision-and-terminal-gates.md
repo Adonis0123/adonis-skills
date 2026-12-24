@@ -90,6 +90,7 @@ If architecture invoked automated review, require final verdict, packet, lifecyc
 
 After verification plus the first two gates cover the current evidence, create a new read-only session on the selected Auditor product (see `SKILL.md`「盲审者选择」: user-named product/account first; otherwise the first available hard-read-only product in `review-loop prefs` that differs from both the host and Gate 1's reviewer; if only two products are available, open a brand-new read-only session on the non-host product). Never resume a discussion or earlier review session, and never substitute a generic subagent.
 
+- Write the audit prompt in English and request an English reply. Quote the user's objective, permissions, and limits verbatim.
 - Give it the original objective, frozen scope, exclusions, and evidence id, but not previous reviewer conclusions.
 - Review tracked diff, related untracked files, and actual `file:line` evidence.
 - Enforce a verifiable read-only boundary through the product adapter: repository reads and non-mutating checks only; no editing, Git control plane, deployment, or external writes.

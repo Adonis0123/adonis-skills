@@ -88,18 +88,19 @@ export function buildReviewerPrompt({
 }) {
   const schemaRound1 = `Output MUST include:
 1. A markdown findings table with columns:
-   ID | 严重度 | 标题 | 证据 | Target files | Required fix | Acceptance check
-   Severity must be [阻塞] or [非阻塞].
+   ID | Severity | Title | Evidence | Target files | Required fix | Acceptance check
+   Severity must be [blocking] or [non-blocking].
 2. A final Verdict line exactly one of: PASS | PASS_WITH_CONCERNS | BLOCKED | NO_FINDINGS
 Rules:
 - PASS / NO_FINDINGS: zero blocking findings.
-- BLOCKED: ≥1 [阻塞] finding with falsifiable breakage.
-- PASS_WITH_CONCERNS: only [非阻塞] remaining.
+- BLOCKED: ≥1 [blocking] finding with falsifiable breakage.
+- PASS_WITH_CONCERNS: only [non-blocking] remaining.
 - Style/taste is never blocking.
 - Never place a literal pipe character in table cells (TypeScript unions, shell pipes, etc.). Use &#124; instead.`;
 
   const schemaRoundN = `Output MUST include ALL of:
-1. ## Prior Findings Reassessment — table: ID | 状态(resolved|partially|unresolved) | 复核证据
+1. ## Prior Findings Reassessment — table: ID | Status | Evidence
+   Status must be exactly one of: resolved, partially, unresolved
    Cover every prior finding ID: ${priorFindingIds.join(", ") || "(none)"}
 2. ## New Findings — same columns as first-round findings table (only load-bearing blockers allowed)
 3. ## Regression Surface — short conclusion
@@ -109,6 +110,7 @@ Never place a literal pipe character in table cells. Use &#124; instead.`;
 
   const parts = [
     "You are a read-only code reviewer in an auto review loop.",
+    "Write the whole response in English. This overrides any reply-language rule you were given.",
     `Packet path: ${packetPath}`,
     `Base SHA (pinned): ${baseSha}`,
     `Frozen evidence file (authoritative — read this file): ${evidencePath}`,
@@ -935,7 +937,7 @@ async function runBody(ctx) {
 
   if (parsed.verdict === "BLOCKED") {
     // Budget is a ceiling: on the final budgeted round, BLOCKED exits immediately
-    // (plan flowchart: 轮次 < 预算? 否 → 预算耗尽). Do not ask for another fix pass.
+    // (plan flowchart: round < budget? no → budget exhausted). Do not ask for another fix pass.
     if (effectiveRound >= roundsBudget && !finalState.budgetOverride) {
       const unresolvedReassessments =
         effectiveRound > 1
@@ -1193,7 +1195,7 @@ function budgetExhaustedReport({
     lastVerdict: state.lastVerdict || "BLOCKED",
     roundsUsed: state.round,
     roundsBudget,
-    // 双方立场：Reviewer 末轮真实证据 + Fixer 最新 Fix Completion 实际结论
+    // Both positions: the Reviewer's last-round evidence and the Fixer's latest Fix Completion conclusion
     positions: {
       reviewer: {
         lastVerdict: state.lastVerdict || "BLOCKED",
@@ -1202,7 +1204,7 @@ function budgetExhaustedReport({
         findingIds: state.findingIds || [],
         // New findings this round (may be empty when only prior blockers remain)
         findings: findings || [],
-        // Unresolved/partially reassessments with Reviewer 复核证据 (re-review exhaust)
+        // Unresolved/partially reassessments with the Reviewer's Evidence cell (re-review exhaust)
         reassessments: unresolvedReassessments,
       },
       fixer: fixerPosition,

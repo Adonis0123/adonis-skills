@@ -28,13 +28,14 @@ PROMPT_TOKEN = "{{REVIEW_PROMPT_ID}}"
 SCOPE_DIGEST_TOKEN = "{{SCOPE_DIGEST}}"
 VERIFY_COMMAND_TOKEN = "{{VERIFY_COMMAND}}"
 PROMPT_TTL = timedelta(hours=24)
+# (heading to write, Chinese heading still accepted in bodies composed before prompts were English)
 REQUIRED_HEADINGS = (
-    "# 审核任务",
-    "## 工作区与范围",
-    "## 待验证目标",
-    "## 改动清单",
-    "## 审核重点",
-    "## 输出要求",
+    ("# Review task", "# 审核任务"),
+    ("## Workspace and scope", "## 工作区与范围"),
+    ("## Claims to test", "## 待验证目标"),
+    ("## Change list", "## 改动清单"),
+    ("## Review focus", "## 审核重点"),
+    ("## Output", "## 输出要求"),
 )
 PRIVATE_KEY_MARKER = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
 CREDENTIAL_URL = re.compile(
@@ -290,9 +291,9 @@ def ensure_review_handoff_excluded(repo: Path) -> Path:
 def validate_body(body: str) -> None:
     if not body.strip():
         raise WriterError("Prompt body must not be empty")
-    for heading in REQUIRED_HEADINGS:
-        if not any(line.startswith(heading) for line in body.splitlines()):
-            raise WriterError(f"Prompt body is missing required heading: {heading}")
+    for accepted in REQUIRED_HEADINGS:
+        if not any(line.startswith(accepted) for line in body.splitlines()):
+            raise WriterError(f"Prompt body is missing required heading: {accepted[0]}")
     if body.count(PROMPT_TOKEN) != 1:
         raise WriterError("Prompt body must contain exactly one review prompt ID token")
     if body.count(SCOPE_DIGEST_TOKEN) != 1:

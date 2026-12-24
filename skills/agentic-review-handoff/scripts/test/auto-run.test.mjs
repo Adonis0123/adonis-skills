@@ -14,6 +14,8 @@ import {
   parseReviewFindings,
   parseReReview,
   extractVerdict,
+  formatReviewFindingsStage,
+  formatReReviewStage,
 } from "../review-loop/schema.mjs";
 // parseReReview used by schema fail-closed tests
 import {
@@ -285,6 +287,65 @@ describe("schema parse", () => {
     const r = parseReReview(reReviewPass(["F1"]), ["F1"]);
     assert.equal(r.ok, true);
     assert.equal(r.verdict, "PASS");
+  });
+
+  it("accepts the English and the Chinese table format and writes English stages", () => {
+    const english = (text) =>
+      text
+        .replaceAll(
+          "| 严重度 | 标题 | 证据 |",
+          "| Severity | Title | Evidence |",
+        )
+        .replaceAll("| 状态 | 复核证据 |", "| Status | Evidence |")
+        .replaceAll("[阻塞]", "[blocking]")
+        .replaceAll("[非阻塞]", "[non-blocking]");
+    const chinese = blockedText().replace(
+      "\n\n## Verdict",
+      "\n| C1 | [非阻塞] | naming | style | demo.ts | rename | read |\n\n## Verdict",
+    );
+    for (const text of [chinese, english(chinese)]) {
+      const r = parseReviewFindings(text);
+      assert.equal(r.ok, true, r.error);
+      assert.deepEqual(
+        r.findings.map((f) => [f.id, f.title, f.evidence, f.blocking]),
+        [
+          ["F1", "off-by-one", "returns n+1", true],
+          ["C1", "naming", "style", false],
+        ],
+      );
+      const stage = formatReviewFindingsStage({
+        ...r,
+        reviewer: "codex",
+        baseSha: "abc",
+        evidencePath: "round-1.diff",
+      });
+      assert.match(stage, /\| ID \| Severity \| Title \| Evidence \|/);
+      assert.match(stage, /\| F1 \| \[blocking\] \|/);
+      assert.match(stage, /\| C1 \| \[non-blocking\] \|/);
+      assert.doesNotMatch(stage, /[\u4e00-\u9fff]/);
+    }
+
+    const rereview = reReviewPass(["F1"])
+      .replace("| F1 | resolved |", "| F1 | unresolved |")
+      .replace(
+        "| (none) | — | — | — | — | — | — |",
+        "| F2 | [阻塞] | crash | stack | demo.ts | guard | test |",
+      )
+      .replace("PASS\n", "BLOCKED\n");
+    for (const text of [rereview, english(rereview)]) {
+      const r = parseReReview(text, ["F1"]);
+      assert.equal(r.ok, true, r.error);
+      assert.equal(r.reassessments[0].evidence, "rechecked evidence file");
+      assert.equal(r.newFindings[0].blocking, true);
+      const stage = formatReReviewStage({
+        ...r,
+        reviewer: "codex",
+        round: 2,
+        evidencePath: "round-2.diff",
+      });
+      assert.match(stage, /\| ID \| Status \| Evidence \|/);
+      assert.doesNotMatch(stage, /[\u4e00-\u9fff]/);
+    }
   });
 
   it("rejects re-review missing Verdict", () => {

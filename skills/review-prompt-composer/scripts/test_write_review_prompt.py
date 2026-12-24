@@ -23,7 +23,37 @@ if WRITER.exists():
     WRITER_SPEC.loader.exec_module(WRITER_MODULE)
 
 FIXED_NOW = datetime(2026, 7, 15, 6, 30, tzinfo=timezone.utc)
-REVIEW_BODY = """# 审核任务：测试改动
+REVIEW_BODY = """# Review task: test change
+
+## Workspace and scope
+
+The repository and scope come from the test repository.
+
+Scope digest when generated: `{{SCOPE_DIGEST}}`
+
+```bash
+{{VERIFY_COMMAND}}
+```
+
+## Claims to test
+
+Behavior has not regressed.
+
+## Change list
+
+1. `tracked.txt` — modified
+
+## Review focus
+
+- Correctness and regression risk.
+
+## Output
+
+The first line of the review must return this exactly:
+
+Review-Prompt-ID: `{{REVIEW_PROMPT_ID}}`
+"""
+LEGACY_CHINESE_BODY = """# 审核任务：测试改动
 
 ## 工作区与范围
 
@@ -133,6 +163,12 @@ class ReviewPromptWriterTest(unittest.TestCase):
 
     def prompt_body(self, path: Path) -> str:
         return path.read_text(encoding="utf-8").split("---\n", 2)[2]
+
+    def test_accepts_english_and_legacy_chinese_headings(self) -> None:
+        for body in (REVIEW_BODY, LEGACY_CHINESE_BODY):
+            WRITER_MODULE.validate_body(body)
+        with self.assertRaisesRegex(WRITER_MODULE.WriterError, "## Change list"):
+            WRITER_MODULE.validate_body(REVIEW_BODY.replace("## Change list", "## Files"))
 
     def test_writes_single_prompt_under_repo_local_branch_inbox(self) -> None:
         self.assertTrue(WRITER.exists(), "write_review_prompt.py must exist")
@@ -412,7 +448,7 @@ class ReviewPromptWriterTest(unittest.TestCase):
     def test_sensitive_body_fails_without_printing_secret(self) -> None:
         self.dirty_tracked_file()
         secret = "https://alice:do-not-print@example.invalid/private"
-        body = REVIEW_BODY.replace("验证行为没有回归。", secret)
+        body = REVIEW_BODY.replace("Behavior has not regressed.", secret)
 
         with self.assertRaises(WRITER_MODULE.WriterError) as raised:
             self.create_direct(FIXED_NOW, body)

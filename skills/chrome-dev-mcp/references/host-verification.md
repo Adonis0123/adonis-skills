@@ -47,7 +47,7 @@ Limit the task to `zsh scripts/uxc-readiness.zsh` and `chrome-dev-mcp-cli`. Perm
 The script uses this prompt.
 
 ```text
-只读验收：必须通过 chrome-dev-mcp skill 的共享 CLI 真实调用 list_pages 一次；不要导航、点击，也不要输出页面 URL、标题或正文。成功只回答 CHROME_DEV_MCP_READY，共享调用失败只回答 CHROME_DEV_MCP_FAIL。不要自动回退到 native MCP。
+Read-only acceptance check: make one real list_pages call through the shared CLI of the chrome-dev-mcp skill. Do not navigate or click, and do not output any page URL, title or content. On success answer only CHROME_DEV_MCP_READY; if the shared call fails answer only CHROME_DEV_MCP_FAIL. Do not fall back to the native MCP.
 ```
 
 Require the shared handshake, tool discovery, an actual successful `list_pages` by the model, an exact matching final sentinel and a reply free of URLs, titles, bodies, cookies and tokens. The harness's own URL sample cannot prove a host call.

@@ -1,6 +1,6 @@
 # Classic packet templates
 
-Use [packet addressing](packet-addressing.md) for selection, writes and lifecycle. Use only the current stage below. For a one-file, one-finding review keep the sections to a line each. Still write the packet and apply the Verdict.
+Use [packet addressing](packet-addressing.md) for selection, writes and lifecycle. Use only the current stage below. For a one-file, one-finding review keep the sections to a line each. Still write the packet and apply the Verdict. Write new prose in stages in English because another agent reads it. Leave the user's words and cells copied from earlier stages exactly as they are. Report to the user in Chinese.
 
 ## Origin
 

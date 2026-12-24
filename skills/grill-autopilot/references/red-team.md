@@ -2,7 +2,7 @@
 
 Use the latest Gate's `totals.hardToReverseDecided`. Recheck the reserved seat after fallbacks. If no installed, active, web-capable third product remains unused by either role, log the skip and reason.
 
-Write `$RUN/redteam-question.md` with only those IDs, their decisions, reasons and evidence. Request exactly one `Q<n>: hold` or `Q<n>: overturn: <why>` line per ID. Make one fresh advisory consult with web access, **without** `--raw`.
+Write `$RUN/redteam-question.md` in English with only those IDs, their decisions, reasons and evidence. Request exactly one `Q<n>: hold` or `Q<n>: overturn: <why>` line per ID, with the reason in English. Make one fresh advisory consult with web access, **without** `--raw`.
 
 ```bash
 node "$RL" consult --repo "$REPO" --peer=<product> --web --question-file "$RUN/redteam-question.md"

@@ -366,7 +366,7 @@ describe("consult as code review: round budget and review framing", () => {
       assert.equal(result.ok, true);
       assert.equal(result.reviewRound.round, n);
       assert.equal(result.reviewRound.limit, 3);
-      assert.match(prompts[0], new RegExp(`第 ${n} 轮审查，上限 3 轮`));
+      assert.match(prompts[0], new RegExp(`review round ${n} of at most 3`));
     }
     const before = fs.readFileSync(s.stateFile, "utf8");
     const peer = fakePeer();
@@ -375,9 +375,12 @@ describe("consult as code review: round budget and review framing", () => {
     assert.equal(result.status, "review_round_limit");
     assert.equal(result.reviewRound.round, 4);
     assert.equal(peer.prompts.length, 0, "peer must not be called");
-    assert.match(lines.join("\n"), /已拒绝.*第 4 轮代码审查，上限 3 轮/);
-    assert.match(lines.join("\n"), /sideby unattended defer/);
-    assert.match(lines.join("\n"), /P0\/P1 时不合并/);
+    assert.match(
+      lines.join("\n"),
+      /Refused: this is code review round 4 .*the limit is 3 rounds/,
+    );
+    assert.match(lines.join("\n"), /sideby unattended defer "<N> 条审查发现/);
+    assert.match(lines.join("\n"), /any P0\/P1 remains, do not merge/);
     assert.equal(fs.readFileSync(s.stateFile, "utf8"), before);
   });
 
@@ -461,8 +464,11 @@ describe("consult as code review: round budget and review framing", () => {
       question: `第 2 轮复审：${reviewQuestion(s.dir)}`,
     });
     assert.equal(second.result.reviewRound.round, 2);
-    assert.match(second.prompts[0], /只核对上一轮的阻塞项是否修好/);
-    assert.match(second.prompts[0], /同类的其他实例/);
+    assert.match(
+      second.prompts[0],
+      /Check only whether the previous round's blocking findings are fixed/,
+    );
+    assert.match(second.prompts[0], /other instances of the same problem/);
 
     const qf = path.join(s.dir, "H4-review-r5-question.md");
     fs.writeFileSync(qf, reviewQuestion(s.dir));
@@ -544,12 +550,21 @@ describe("consult as code review: round budget and review framing", () => {
     const prompt = prompts[0];
     assert.doesNotMatch(prompt, /decision consult peer/);
     assert.match(prompt, /BLOCKED \/ PASS_WITH_CONCERNS \/ PASS/);
-    assert.match(prompt, /已复现、由本次 diff 引入、在真实用户路径上/);
-    assert.match(prompt, /StrictMode 双挂载/);
-    assert.match(prompt, /\[阻塞\]\/\[非阻塞\]、本次引入\/存量、已复现\/推测/);
-    assert.match(prompt, /优先于下方问题里的格式要求/);
-    assert.doesNotMatch(prompt, /只核对上一轮/);
-    assert.ok(prompt.endsWith(`--- 原问题 ---\n${q.trim()}`));
+    assert.match(
+      prompt,
+      /reproduced, introduced by this diff, and on a real user path/,
+    );
+    assert.match(prompt, /StrictMode double mounting/);
+    assert.match(
+      prompt,
+      /\[blocking\]\/\[non-blocking\], introduced\/pre-existing, reproduced\/speculative/,
+    );
+    assert.match(
+      prompt,
+      /takes precedence over any format requested in the question below/,
+    );
+    assert.doesNotMatch(prompt, /Check only whether the previous round/);
+    assert.ok(prompt.endsWith(`--- original question ---\n${q.trim()}`));
   });
 
   it("--raw keeps the prompt unchanged but still counts rounds", async () => {
@@ -573,6 +588,7 @@ describe("consult as code review: round budget and review framing", () => {
       question: "第 9 轮：worktree 布局该用 A 还是 B？",
     });
     assert.match(prompts[0], /decision consult peer/);
+    assert.match(prompts[0], /Respond in English/);
     assert.equal(result.reviewRound, undefined);
     const raw = await consultReview(s, {
       question: "You are the Proxy. Round 7: should the plan keep /tmp/x?",
@@ -582,7 +598,7 @@ describe("consult as code review: round budget and review framing", () => {
     assert.equal(fs.existsSync(s.stateFile), false);
   });
 
-  it("CLI exits non-zero with the Chinese next steps on stderr", () => {
+  it("CLI exits non-zero with the next steps on stderr", () => {
     const s = setup();
     const qf = path.join(s.dir, "H4-review-r4-question.md");
     fs.writeFileSync(qf, reviewQuestion(s.dir));
@@ -601,8 +617,8 @@ describe("consult as code review: round budget and review framing", () => {
       { encoding: "utf8", env },
     );
     assert.notEqual(run.status, 0);
-    assert.match(run.stderr, /已拒绝/);
-    assert.match(run.stderr, /下一步/);
+    assert.match(run.stderr, /Refused/);
+    assert.match(run.stderr, /Next steps/);
     assert.equal(JSON.parse(run.stdout).status, "review_round_limit");
   });
 });

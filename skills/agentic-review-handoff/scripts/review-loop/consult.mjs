@@ -148,6 +148,7 @@ export async function cmdConsult(opts) {
           "You are a decision consult peer (advisory only).",
           "The user retains final authority. Do not implement code. Do not claim consensus.",
           "Respond with: stance, key reasons, open risks, and what evidence would change your mind.",
+          "Respond in English. This overrides any reply-language rule you were given.",
           "",
           "--- question framing ---",
           framing,

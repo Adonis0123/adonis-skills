@@ -25,8 +25,9 @@ Require the right terminal Verdict and exact equality of `baseSha`, normalized `
 
 The headless Reviewer reads the frozen evidence and returns stdout only. The visible Fixer owns packet and worktree writes. Adapters enforce Codex read-only sandboxing, Grok tool and MCP restrictions or Claude safe mode and tool restrictions. Do not bypass them. Leave checks that need writes to the Fixer.
 
-- Round 1 requires a Markdown table with all seven columns `ID | 严重度 | 标题 | 证据 | Target files | Required fix | Acceptance check`. Use unique IDs, `[阻塞]` or `[非阻塞]` and nonempty cells. For no findings keep the full table and one `(none)` row. Encode any pipe inside cells as `&#124;`. A backslash still leaves a literal separator.
-- Round 2+ requires `## Prior Findings Reassessment` with `ID | 状态 | 复核证据`, every historical ID exactly once, `resolved` / `partially` / `unresolved` and concrete evidence. Then `## New Findings` with the full seven-column table, new unique blocking IDs only or the empty row. Add a nonempty `## Regression Surface` without extra H1s.
+- Round 1 requires a Markdown table with all seven columns `ID | Severity | Title | Evidence | Target files | Required fix | Acceptance check`. Use unique IDs, `[blocking]` or `[non-blocking]` and nonempty cells. For no findings keep the full table and one `(none)` row. Encode any pipe inside cells as `&#124;`. A backslash still leaves a literal separator.
+- Round 2+ requires `## Prior Findings Reassessment` with `ID | Status | Evidence`, every historical ID exactly once, `resolved` / `partially` / `unresolved` and concrete evidence. Then `## New Findings` with the full seven-column table, new unique blocking IDs only or the empty row. Add a nonempty `## Regression Surface` without extra H1s.
+- Reviewers answer in English. The parser still accepts the Chinese headers and tags of older packets (`严重度`, `标题`, `证据`, `状态`, `复核证据`, `[阻塞]`, `[非阻塞]`). New stages are written with the English forms only.
 - End with exactly one `## Verdict` followed by the bare verdict token, or one final `Verdict: TOKEN`. The parser may request one complete corrected response via resume. A second parse failure or invalid finding ledger stops the round (`malformed_reviewer_output`). Do not send your own correction or append a partial stage.
 
 ## Findings and lifecycle
@@ -56,7 +57,7 @@ Use the JSON report even when the process exits 2. Include `packetPath`, `lastVe
 Only at exhaustion, check `sideby unattended status --json` if available. `on: true` **or** an explicit host statement that nobody is present and questions are refused means unattended. This includes non-interactive `agy -p` / `run_workflow` with that statement. Missing or failing sideby and a non-interactive command alone do not establish absence.
 
 - **Present** — report and ask whether to grant more rounds. On authorization, finish any required fix and Fix Completion before `run --continue`. Add the granted `--rounds +N` or use `--rounds N` for an explicitly authorized absolute ceiling. Stop on deadlock with both positions, without resetting the budget.
-- **Unattended** — no questions, additional rounds, fixes, commits or merges of unresolved work. Record one deferred decision with `sideby unattended defer "$SUMMARY"` if available. Include only `unresolved.length`, branch (short SHA if detached), `roundsUsed` and `packet_id` from the packet. Exclude finding text. List the item in the terminal report even if deferral is unavailable or fails. Continue independent work only.
+- **Unattended** — no questions, additional rounds, fixes, commits or merges of unresolved work. Record one deferred decision with `sideby unattended defer "$SUMMARY"` if available. Write `$SUMMARY` in Chinese, because the user reads it. Include only `unresolved.length`, branch (short SHA if detached), `roundsUsed` and `packet_id` from the packet. Exclude finding text. List the item in the terminal report even if deferral is unavailable or fails. Continue independent work only.
 
 ## Consult as code review
 

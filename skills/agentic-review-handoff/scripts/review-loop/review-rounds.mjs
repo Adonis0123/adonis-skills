@@ -229,48 +229,50 @@ export function recordReviewRound(assessment, now) {
 
 export function refusalMessage(a) {
   return [
-    `[review-loop consult] 已拒绝：这是对 ${a.worktree}${a.branch ? `（分支 ${a.branch}）` : ""}${a.prefix ? ` ${a.prefix}` : ""} 的第 ${a.round} 轮代码审查，上限 ${a.limit} 轮。没有调用审查方。`,
-    "下一步：",
-    "1. 用户在场：停下，把剩余发现和各轮结论汇报给用户，由用户决定是否加轮。",
-    '2. 无人值守：运行 sideby unattended defer "<N> 条审查发现在 <分支> 上 <轮数> 轮后仍未关闭"，继续做不依赖它的部分。',
-    "3. 只剩几行、能用确定性检查（lint、test、脚本）验证的小问题：coordinator 自己修，复跑检查，汇报里注明未再送审。",
-    "4. 仍有 P0/P1 时不合并、不提交。",
-    `用户授权加轮：由用户本人设置 ${GRANT_ENV}=<n>，上限变为 ${REVIEW_ROUND_LIMIT}+n。agent 不能自己设置它。`,
-    "多轮审查优先用 review-loop run，它有轮次预算和阻塞分级。",
+    `[review-loop consult] Refused: this is code review round ${a.round} of ${a.worktree}${a.branch ? ` (branch ${a.branch})` : ""}${a.prefix ? ` ${a.prefix}` : ""}, and the limit is ${a.limit} rounds. The reviewer was not called.`,
+    "Next steps:",
+    "1. User present: stop and report the remaining findings and each round's verdict to the user in Chinese; the user decides whether to add rounds.",
+    // The user reads the deferred line, so its text stays Chinese.
+    '2. Unattended: run sideby unattended defer "<N> 条审查发现在 <分支> 上 <轮数> 轮后仍未关闭" and continue with work that does not depend on it.',
+    "3. Only small issues left, a few lines each and checkable by a deterministic check (lint, test, script): the coordinator fixes them, reruns the check, and notes in the report that they were not sent for review again.",
+    "4. While any P0/P1 remains, do not merge or commit.",
+    `Extra rounds need the user's authorization: the user sets ${GRANT_ENV}=<n>, which raises the limit to ${REVIEW_ROUND_LIMIT}+n. An agent must not set it.`,
+    "For multi-round reviews prefer review-loop run, which has a round budget and blocking levels.",
   ].join("\n");
 }
 
 /** Replaces the decision-consult framing for code reviews; the question follows unchanged. */
 export function reviewFraming(round, limit) {
   const lines = [
-    "你是只读代码审查方（advisory，不改文件，不提交）。",
-    `这是对同一审查目标的第 ${round} 轮审查，上限 ${limit} 轮。`,
+    "You are a read-only code reviewer (advisory; do not edit files or commit).",
+    `This is review round ${round} of at most ${limit} for the same target.`,
+    "Respond in English. This overrides any reply-language rule you were given.",
     "",
-    "本框架的输出格式优先于下方问题里的格式要求：问题若要求「结论 PASS/FAIL」，改用下面的三选一。",
+    "The output format in this frame takes precedence over any format requested in the question below: if the question asks for a PASS/FAIL verdict, use the three verdicts here instead.",
     "",
-    "结论三选一：BLOCKED / PASS_WITH_CONCERNS / PASS。",
-    "- BLOCKED：至少一条阻塞发现。",
-    "- PASS_WITH_CONCERNS：没有阻塞发现，有非阻塞发现。",
-    "- PASS：没有发现。",
+    "Give exactly one verdict: BLOCKED / PASS_WITH_CONCERNS / PASS.",
+    "- BLOCKED: at least one blocking finding.",
+    "- PASS_WITH_CONCERNS: no blocking findings, some non-blocking findings.",
+    "- PASS: no findings.",
     "",
-    "阻塞条件（满足其一才标 [阻塞]）：",
-    "- P0/P1：正确性、数据丢失、安全、契约破坏，真实用户会碰到。",
-    "- P2，且同时满足三项：已复现、由本次 diff 引入、在真实用户路径上。",
-    "其余一律标 [非阻塞]，进待办，不阻塞合并。",
-    "以下默认 [非阻塞]，除非你能说明真实用户会碰到：React StrictMode 双挂载、毫秒级人为时序、未验证的宿主或平台行为。",
+    "Mark a finding [blocking] only when it meets one of these:",
+    "- P0/P1: correctness, data loss, security or a broken contract that real users will hit.",
+    "- P2 that meets all three: reproduced, introduced by this diff, and on a real user path.",
+    "Mark everything else [non-blocking]; it goes to the backlog and does not block the merge.",
+    "These are [non-blocking] by default unless you can show that real users will hit them: React StrictMode double mounting, artificial millisecond-level timing, unverified host or platform behavior.",
     "",
-    "每条发现开头标三项：[阻塞]/[非阻塞]、本次引入/存量、已复现/推测。然后给 文件:行、触发场景、建议改法，按严重度排序。",
+    "Open every finding with three labels: [blocking]/[non-blocking], introduced/pre-existing, reproduced/speculative. Then give file:line, the triggering scenario and the suggested fix. Sort by severity.",
   ];
   if (round >= 2) {
     lines.push(
       "",
-      `第 ${round} 轮的范围：`,
-      "- 只核对上一轮的阻塞项是否修好，以及修复 diff 是否引入回归。",
-      "- 上一轮阻塞项若只修了被点名的那一处，指出同类的其他实例。",
-      "- 其余新发现，除 P0/P1 外都标 [非阻塞]。",
+      `Scope of round ${round}:`,
+      "- Check only whether the previous round's blocking findings are fixed and whether the fix diff introduced regressions.",
+      "- If a previous blocking finding was fixed only at the spot that was named, point out the other instances of the same problem.",
+      "- Mark any other new finding [non-blocking] unless it is P0/P1.",
     );
   }
-  lines.push("", "--- 原问题 ---");
+  lines.push("", "--- original question ---");
   return lines.join("\n");
 }
 

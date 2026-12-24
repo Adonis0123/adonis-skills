@@ -3,7 +3,7 @@ name: agentic-review-handoff
 description: "Git 审查与咨询（核实反馈、review-fix-re-review、DecisionConsult、DDD/cohesion） — ordinary implementation or commit-only requests do not start a review loop."
 metadata:
   author: adonis
-  version: "3.11.0"
+  version: "3.12.0"
 ---
 
 # Agentic Review Handoff
@@ -65,7 +65,7 @@ Each `run` drives one headless round. The visible Fixer owns all writes. Read JS
 
 Use the returned `packetPath` as `PACKET`. For "latest", verify active branch, scope and auto ownership. Continuation inherits scope, budget, current Reviewer and [unused fallbacks](references/reviewers.md#continuation).
 
-If the last H1 is `# Fix Completion` and `last_anchor=fix_completion`, run **only the second command**. For a new fix, fill `FIX_FILE` outside the diff with IDs, evidence, changes and results.
+If the last H1 is `# Fix Completion` and `last_anchor=fix_completion`, run **only the second command**. For a new fix, fill `FIX_FILE` in English outside the diff with IDs, evidence, changes and results.
 
 ```md
 # Fix Completion
@@ -102,6 +102,7 @@ node "$RL" consult --repo "$REPO" --resume "$RECORD" --question-file "$QUESTION_
 node "$RL" sessions --repo "$REPO" --product=codex
 ```
 
+- Write the question file in English and quote the user's words verbatim. Report the answer to the user in Chinese. With `--raw` the file itself must ask for an English reply.
 - Frame the question, options and risks. For a named peer replace `--host` with `--peer=codex`, `--peer=claude`, `--peer=grok` or `--peer=pi` (no web). For accounts add e.g. `--peer-command=grok002`. Only consult agy when requested, via `agent-dispatch` → `references/accounts.md` § Antigravity (agy). Never recommend it or pass `--peer=agy`.
 - Report advisory stance and reasons. No automatic adoption without "一致即采纳" this turn. Resume only a verified `recordPath` under `.review-handoff/runtime/consults/`. Report `contextLost`. `--web` adds search/fetch. `--raw` skips framing but keeps [code review limits](references/auto-loop-contract.md#consult-as-code-review).
 - Omit `--product` for all sessions. Match `packetId` or `consultRecord`. Return the valid `resume.interactive` or `resume.headless` command. If absent or unsafe, say so. Never invent IDs or launch a session just to list it.

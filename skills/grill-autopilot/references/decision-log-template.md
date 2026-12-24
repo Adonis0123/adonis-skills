@@ -2,6 +2,8 @@
 
 Use the target repo's `docs/grill/YYYY-MM-DD-<topic>.md`. Match question text from round files by ID. Copy decisions, reasons and verdicts from `ledger.json`, including the latest Proxy re-answer or explicit user answer. Never substitute the red-team's proposal. Mark missing required fields or unsupported citations `UNVERIFIED`. With no questions, record the empty frontier and zero counts.
 
+Write the log in Chinese, because the user reads it. The round files and ledger are English, so translate questions, decisions, reasons and verdicts faithfully, adding and softening nothing. Leave `ledger.json` untranslated. Keep the template's headings and field labels, IDs, status words, code, paths, URLs and the user's own words as they are.
+
 ```markdown
 # Grill: <topic>
 

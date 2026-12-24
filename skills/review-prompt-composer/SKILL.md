@@ -3,7 +3,7 @@ name: review-prompt-composer
 description: "Compose one repository-local, copy-ready Markdown prompt for another team or AI agent to review Git changes in the same working tree. Use for prompt-only requests covering committed ranges, staged, unstaged tracked, untracked, or all uncommitted changes when the reviewer can read the same repository and index. Persist under $repo_root/.review-handoff/prompts/ with branch-aware naming, 24-hour expiration, strict scope evidence, and a Review-Prompt-ID. Do not execute the review, run tests, modify reviewed code, commit, stage, stash, push, send the prompt, duplicate code, or use when the receiver lacks working-tree access. Use agentic-review-handoff to execute reviews, validate returned feedback, or run review-fix-re-review loops."
 metadata:
   author: adonis
-  version: "2.1.2"
+  version: "2.2.0"
 ---
 
 # Review Prompt Composer
@@ -67,41 +67,41 @@ Shared-worktree access does not weaken this gate.
 
 ### 4. Define falsifiable objectives and checks
 
-Write the central claim as a target the reviewer must try to disprove. Label only user-supplied intent as `用户声明的待验证目标`; do not add inferred guarantees to that claim. Put additional evidence-based hypotheses and safety checks under review focus, clearly as reviewer checks. If diff evidence conflicts with the claim, report the conflict before composing the prompt.
+Write the central claim as a target the reviewer must try to disprove. Label only user-supplied intent as `User-stated target to verify`, quoting the user's own words verbatim; do not add inferred guarantees to that claim. Put additional evidence-based hypotheses and safety checks under review focus, clearly as reviewer checks. If diff evidence conflicts with the claim, report the conflict before composing the prompt.
 
 Read applicable `AGENTS.md`, repository docs, package scripts, and CI configuration to find exact test, lint, typecheck, or build commands. Record commands and observable expected results; do not run them or claim they pass. Omit the checks section when reliable commands cannot be established, and state why.
 
 ### 5. Compose the prompt body
 
-Create this body with actual evidence. Include `{{REVIEW_PROMPT_ID}}`, `{{SCOPE_DIGEST}}`, and `{{VERIFY_COMMAND}}` exactly once each; the writer replaces them atomically.
+Create this body with actual evidence. Write it in English, because another agent reads it. Include `{{REVIEW_PROMPT_ID}}`, `{{SCOPE_DIGEST}}`, and `{{VERIFY_COMMAND}}` exactly once each; the writer replaces them atomically.
 
 Summarize changes in prose with repository-relative paths; do not paste source code or diff blocks into the prompt. The reviewer must read the current working tree through the scope checks above. Keep every user-included path in scope throughout the prompt. Discuss change-grouping concerns separately; do not ask the reviewer to exclude or reclassify explicitly included files as out of scope.
 
 ````markdown
-# 审核任务：<repository and change summary>
+# Review task: <repository and change summary>
 
-## 工作区与范围
+## Workspace and scope
 
-仓库：`<absolute repository root>`
-分支：`<actual branch>`
-起始 HEAD：`<actual SHA>`
-审核范围：`<canonical scope>`
-明确排除：<actual exclusions>
-生成时状态：
+Repository: `<absolute repository root>`
+Branch: `<actual branch>`
+Starting HEAD: `<actual SHA>`
+Review scope: `<canonical scope>`
+Explicitly excluded: <actual exclusions>
+Status when generated:
 
 ```text
 <exact git status --short output>
 ```
 
-生成时 scope digest：`{{SCOPE_DIGEST}}`
+Scope digest when generated: `{{SCOPE_DIGEST}}`
 
-开始审核前先运行 writer 提供的只读 freshness check：
+Before reviewing, run the writer's read-only freshness check:
 
 ```bash
 {{VERIFY_COMMAND}}
 ```
 
-只有它返回 `status: fresh` 才继续。`legacy_prompt_has_no_scope_digest`、HEAD/branch 变化或 `scope_digest_mismatch` 都表示提示词已失效。随后运行：
+Continue only if it returns `status: fresh`. `legacy_prompt_has_no_scope_digest`, a changed HEAD or branch, and `scope_digest_mismatch` all mean this prompt is stale. Then run:
 
 ```bash
 git rev-parse --show-toplevel
@@ -109,43 +109,43 @@ git rev-parse HEAD
 git status --short
 ```
 
-仓库或 HEAD 不一致时，停止并报告提示词已失效。完整 `git status` 只是上下文，不是独立 freshness 门禁：若变化只发生在提示词明确排除的路径，且 writer 的 `--verify-prompt` 对所选 canonical scope 返回 `status: fresh`，提示词仍可继续。若状态变化改变了 scope membership、影响 in-scope 内容，或 verifier 返回非 fresh，则停止。无论状态路径是否相同，仍须读取当前完整 in-scope diff / untracked 内容并逐项核对；`scope_digest` 才是所选范围内容的新鲜度权威。
+If the repository or HEAD differs, stop and report that the prompt is stale. The full `git status` is context only, not a separate freshness gate: if the only changes are in paths this prompt explicitly excludes, and the writer's `--verify-prompt` returns `status: fresh` for the selected canonical scope, the prompt is still usable. Stop if a status change alters scope membership or in-scope content, or if the verifier returns anything other than fresh. Whether or not the status paths match, read the complete current in-scope diff and untracked content and check it item by item; `scope_digest` is the authority on whether the selected scope is still current.
 
-## 待验证目标
+## Claims to test
 
-**用户声明的待验证目标：<falsifiable invariant>。请主动寻找反例。**
+**User-stated target to verify: <falsifiable invariant>. Actively look for counterexamples.**
 
-## 改动清单
+## Change list
 
 1. `<repository-relative path>` — <Git status and evidence-backed change>
 
-## 审核重点
+## Review focus
 
 - <counterexample and regression focus>
 - <boundary, security, compatibility, or public-contract risks>
 
-## 输出要求
+## Output
 
-审核结果第一行必须原样返回：
+Respond in English. The first line of the review must return this exactly:
 
 Review-Prompt-ID: `{{REVIEW_PROMPT_ID}}`
 
-1. 给出总体结论：通过 / 有保留通过 / 阻塞。
-2. 按严重程度列出发现，并附仓库相对路径、行号或 diff hunk 证据。
-3. 对改动清单逐项标注核对结果。
-4. 列出每条检查命令的实际结果；未运行时说明原因。
+1. Give the overall verdict: PASS / PASS_WITH_CONCERNS / BLOCKED.
+2. List findings by severity, with repository-relative paths and line numbers or diff hunks as evidence.
+3. Mark the result of checking each item in the change list.
+4. Give the actual result of every check command; if one was not run, say why.
 ````
 
 Only when step 4 establishes reliable repository commands, insert this section before output requirements:
 
 ````markdown
-## 检查命令
+## Check commands
 
 ```bash
 <exact repository-defined commands>
 ```
 
-预期：<observable result; never claim it already passed>。
+Expected: <observable result; never claim it already passed>.
 ````
 
 Otherwise omit the checks heading entirely and state the reason under review focus. Do not leave any other placeholder in the final body.

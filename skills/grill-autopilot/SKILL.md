@@ -3,7 +3,7 @@ name: grill-autopilot
 description: "Run a two-AI grill-with-docs interview (auto grill、自动互审设计). One AI questions, another researches answers. Escalate only user facts/risks at close."
 metadata:
   author: adonis
-  version: "1.1.0"
+  version: "1.2.0"
 disable-model-invocation: true
 ---
 
@@ -16,6 +16,7 @@ disable-model-invocation: true
 - The **Proxy** replaces grilling's user turns and closing confirmation. Never ask mid-session or confirm pairing. Only **Escalations** reach the user in one closing batch.
 - Interviewer, Proxy and red-team are read-only. Only the host writes target `GLOSSARY.md`, proposed decision records, `docs/grill/YYYY-MM-DD-<topic>.md` and `$RUN` files. Account for consult's automatic session files and Git ignore entry. No code edits, commits, pushes, installs, sends, deploys, DNS changes, payments or deletions. Product changes stay proposals.
 - `ledger.json` holds decisions from gated Proxy answers or the user's own Escalation answers only. Never invent or rewrite one. Keep secrets out of prompts and artifacts.
+- **Language.** The Interviewer, Proxy and red-team write in English, including your own round questions, so `round-<n>.md`, `answers-<n>.md` and `ledger.json` stay English. Quote the plan and the user's words verbatim. You write what the user reads in Chinese: the Decision Log, the closing Escalation batch and the final report.
 - One Proxy call per round plus at most one format repair. `export REVIEW_LOOP_TIMEOUT_MS=600000` (10 minutes). Target under 15 minutes total. Cap at **8 Proxy rounds**, including red-team re-answers and post-answer rounds. A repair or advisory consult consumes no round.
 
 ## Start

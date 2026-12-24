@@ -37,7 +37,7 @@ Change products/accounts only on explicit instruction, using the flag pairs abov
 
 ## Direct Grok
 
-Discover the requested `grok` or numbered launcher (e.g. `grok003`) in its defining shell. Prefer an existing executable for that name. From the subject repository, prepare one prompt file with the question or exact diff and scope. Ask for read-only findings with severity, evidence and locations, or a position with reasons and risks. No implementation.
+Discover the requested `grok` or numbered launcher (e.g. `grok003`) in its defining shell. Prefer an existing executable for that name. From the subject repository, prepare one prompt file in English with the question or exact diff and scope. Ask for an English reply with read-only findings with severity, evidence and locations, or a position with reasons and risks. No implementation.
 
 Set `GROK_COMMAND` to the verified bare name and `PROMPT_FILE` to the absolute prompt path. Choose the executable or shell function form, once.
 

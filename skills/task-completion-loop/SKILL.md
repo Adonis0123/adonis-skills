@@ -3,7 +3,7 @@ name: task-completion-loop
 description: "Execute a full named plan/spec end-to-end with ledger, Goal, review, architecture hardening & blind audit. Only for explicit full pipelines."
 metadata:
   author: adonis
-  version: "1.10.0"
+  version: "1.11.0"
 disable-model-invocation: true
 ---
 
@@ -115,7 +115,7 @@ Task Completion Result
 
 ### A. 独立立场
 
-宿主、真实 Peer A、真实 Peer B 分别读取同一组文档、代码和任务账本。每方写清范围、归属、假设、风险、排除项和可证伪验证。用 `review-loop sessions` 记录两个 Peer 的可恢复句柄；本步首条成功往返同时完成预检第 2 项。
+宿主、真实 Peer A、真实 Peer B 分别读取同一组文档、代码和任务账本。每方写清范围、归属、假设、风险、排除项和可证伪验证。发给 Peer、盲审者和 worker 的提示词用英文写，并要求对方用英文回复（如 `Respond in English`）；用户原话、授权和限制逐字引用，不翻译。对用户的汇报和提问仍用中文。用 `review-loop sessions` 记录两个 Peer 的可恢复句柄；本步首条成功往返同时完成预检第 2 项。
 
 ### 预算与并行
 

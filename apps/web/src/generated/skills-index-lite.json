@@ -152,14 +152,14 @@
     "description": "Git 审查与咨询（核实反馈、review-fix-re-review、DecisionConsult、DDD/cohesion） — ordinary implementation or commit-only requests do not start a review loop.",
     "metadata": {
       "author": "adonis",
-      "version": "3.11.0"
+      "version": "3.12.0"
     },
     "files": {
       "hasReferences": true,
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Auto Review Loop",
@@ -191,14 +191,14 @@
     "description": "Run bounded architecture scan-triage-fix-review-rescan loop on explicit code scope until no evidence-backed DDD/cohesion fixes remain.",
     "metadata": {
       "author": "adonis",
-      "version": "1.11.0"
+      "version": "1.12.0"
     },
     "files": {
       "hasReferences": true,
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Architecture Hardening",
@@ -305,7 +305,7 @@
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Chrome DevTools Bridge",
@@ -794,14 +794,14 @@
     "description": "Run a two-AI grill-with-docs interview (auto grill、自动互审设计). One AI questions, another researches answers. Escalate only user facts/risks at close.",
     "metadata": {
       "author": "adonis",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     "files": {
       "hasReferences": true,
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Grill Autopilot",
@@ -831,14 +831,14 @@
     "description": "Send one task from any coding agent to a cloud Grok Bot through its official webhook, then read the answer back from the Grok Bot app's local cache. Use for deep public-web research, X, Hacker News, Reddit or competitor tracking, long web-browsing jobs, image generation with a configured media Bot, or collecting an earlier reply. Triggers: 派给 Grok Bot, 让 Grok Bot 调研, 用 grokbot 查, 让 Grok Bot 生图, 收回 Grok Bot 结果, grokbot-dispatch. Not for editing local repositories, private code or data, quick lookups that need an answer in seconds, or the Grok Build CLI.",
     "metadata": {
       "author": "adonis",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     "files": {
       "hasReferences": false,
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-12-23T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Grok Bot Dispatch",
@@ -1047,14 +1047,14 @@
     "description": "Compose one repository-local, copy-ready Markdown prompt for another team or AI agent to review Git changes in the same working tree. Use for prompt-only requests covering committed ranges, staged, unstaged tracked, untracked, or all uncommitted changes when the reviewer can read the same repository and index. Persist under $repo_root/.review-handoff/prompts/ with branch-aware naming, 24-hour expiration, strict scope evidence, and a Review-Prompt-ID. Do not execute the review, run tests, modify reviewed code, commit, stage, stash, push, send the prompt, duplicate code, or use when the receiver lacks working-tree access. Use agentic-review-handoff to execute reviews, validate returned feedback, or run review-fix-re-review loops.",
     "metadata": {
       "author": "adonis",
-      "version": "2.1.2"
+      "version": "2.2.0"
     },
     "files": {
       "hasReferences": false,
       "hasSrc": false,
       "hasScripts": true
     },
-    "updatedAt": "2026-09-14T13:25:32.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Review Prompt Composer",
@@ -1083,13 +1083,13 @@
     "description": "Execute a full named plan/spec end-to-end with ledger, Goal, review, architecture hardening & blind audit. Only for explicit full pipelines.",
     "metadata": {
       "author": "adonis",
-      "version": "1.10.0"
+      "version": "1.11.0"
     },
     "files": {
       "hasReferences": true,
       "hasSrc": false
     },
-    "updatedAt": "2026-11-30T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
     "catalog": {
       "displayName": {
         "en": "Plan Completion Loop",

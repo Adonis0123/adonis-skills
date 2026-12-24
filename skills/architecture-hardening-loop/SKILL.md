@@ -3,7 +3,7 @@ name: architecture-hardening-loop
 description: "Run bounded architecture scan-triage-fix-review-rescan loop on explicit code scope until no evidence-backed DDD/cohesion fixes remain."
 metadata:
   author: adonis
-  version: "1.11.0"
+  version: "1.12.0"
 disable-model-invocation: true
 ---
 
@@ -38,6 +38,7 @@ disable-model-invocation: true
 - 每次扫描前选定本次 `scanEvidence`。首轮用 `review-loop evidence` 对当前 HEAD 和冻结路径取 E1。记录 `baseSha, pathFilter, digest, coveredPaths, sourceRound`，无评审轮次可填 `sourceRound: null`。修后用第 4 步核对的 E2。
 - 本会话刚生成的同范围 standalone 报告，若生成后范围内无编辑或 Git 变化，直接复用作首扫，仍记录 E1。无法证实报告新鲜就正常扫描。
 - 首次列出 `${AGENT_LESSONS_DIR:-$HOME/.local/state/agent-lessons}/architecture-hardening-loop/`。只读 cue 匹配的经验，与台账已决 fingerprint、仓库实际 ADR 目录一起提示 scanner。目录用 `find . -path ./node_modules -prune -o -type d -name adr -print` 查找。已决项只报新证据，经验不能替代当前代码证据。
+- 发给 scanner、worker 和 Reviewer 的提示词用英文写，并要求对方用英文回复（如 `Respond in English`）。用户原话、授权和限制逐字引用，不翻译。对用户的汇报和提问仍用中文。
 - 需要扫描时，传冻结范围做 `Explore + HTML`，只取候选报告（report-only）。停在报告，不问用户选哪项，不进入 `grilling` 或 `domain-modeling`。复扫只需标题、证据、拟议 Seam，无法跳过渲染则接受原输出，不额外等待或加轮。报告失败不得当作零 Fix。
 
 ## 3. 对账与准入

@@ -61,7 +61,7 @@ done
 /bin/mkdir -p "$out_dir"
 /bin/chmod 700 "$out_dir"
 
-prompt='只读验收：必须通过 chrome-dev-mcp skill 的共享 CLI 真实调用 list_pages 一次；不要导航、点击，也不要输出页面 URL、标题或正文。成功只回答 CHROME_DEV_MCP_READY，共享调用失败只回答 CHROME_DEV_MCP_FAIL。不要自动回退到 native MCP。'
+prompt='Read-only acceptance check: make one real list_pages call through the shared CLI of the chrome-dev-mcp skill. Do not navigate or click, and do not output any page URL, title or content. On success answer only CHROME_DEV_MCP_READY; if the shared call fails answer only CHROME_DEV_MCP_FAIL. Do not fall back to the native MCP.'
 
 # Commands each host may run, matching the skill's documented entry points.
 readiness_rule='zsh scripts/uxc-readiness.zsh'

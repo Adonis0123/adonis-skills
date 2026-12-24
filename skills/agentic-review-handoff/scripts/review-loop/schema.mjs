@@ -148,6 +148,7 @@ function normalizeHeader(h) {
 /**
  * First-round / New Findings table column contract (auto-loop-contract.md).
  * Each entry lists accepted header aliases (already compared after normalizeHeader).
+ * Reviewers are asked for English; the Chinese aliases keep older packets readable.
  */
 const FINDINGS_TABLE_COLUMNS = [
   { label: "ID", aliases: ["id", "finding id", "finding_id"] },
@@ -179,6 +180,21 @@ export function missingFindingsTableColumns(headers) {
     }
   }
   return missing;
+}
+
+const NON_BLOCKING_TAG = /^(?:\[(?:非阻塞|non-?blocking)\]|non-?blocking)$/i;
+const BLOCKING_TAG = /^(?:\[(?:阻塞|blocking)\]|blocking)$/i;
+
+/** @param {string} severity */
+function isSeverityTag(severity) {
+  return BLOCKING_TAG.test(severity) || NON_BLOCKING_TAG.test(severity);
+}
+
+/** English tag for new packet stages, whichever form the reviewer or an old packet used. */
+function severityTag(severity) {
+  if (BLOCKING_TAG.test(severity)) return "[blocking]";
+  if (NON_BLOCKING_TAG.test(severity)) return "[non-blocking]";
+  return severity;
 }
 
 /**
@@ -272,13 +288,10 @@ export function parseReviewFindings(text) {
     if (!f.title || !f.severity) {
       return { ok: false, error: `finding ${f.id} missing title or severity` };
     }
-    if (
-      !/^\[(阻塞|非阻塞)\]$/.test(f.severity) &&
-      !/^(blocking|non-?blocking)$/i.test(f.severity)
-    ) {
+    if (!isSeverityTag(f.severity)) {
       return {
         ok: false,
-        error: `finding ${f.id} severity must be [阻塞] or [非阻塞] (got "${f.severity}")`,
+        error: `finding ${f.id} severity must be [blocking] or [non-blocking] (got "${f.severity}")`,
       };
     }
     if (!f.evidence || !f.requiredFix || !f.acceptanceCheck) {
@@ -297,7 +310,10 @@ export function parseReviewFindings(text) {
   findings = realFindings;
   if (verdict === "PASS" || verdict === "NO_FINDINGS") {
     if (blocking.length) {
-      return { ok: false, error: `${verdict} cannot include [阻塞] findings` };
+      return {
+        ok: false,
+        error: `${verdict} cannot include [blocking] findings`,
+      };
     }
   }
 
@@ -315,7 +331,7 @@ export function parseReviewFindings(text) {
     if (!blocking.length) {
       return {
         ok: false,
-        error: "BLOCKED requires at least one [阻塞] finding",
+        error: "BLOCKED requires at least one [blocking] finding",
       };
     }
   }
@@ -390,7 +406,7 @@ export function parseReReview(text, priorFindingIds = [], opts = {}) {
         if (!String(evidence).trim() || evidence === "—") {
           return {
             ok: false,
-            error: `reassessment for ${id} missing 复核证据`,
+            error: `reassessment for ${id} missing Evidence`,
           };
         }
         reassessments.push({
@@ -497,20 +513,17 @@ export function parseReReview(text, priorFindingIds = [], opts = {}) {
         error: `new finding ${f.id} missing title or severity`,
       };
     }
-    if (
-      !/^\[(阻塞|非阻塞)\]$/.test(f.severity) &&
-      !/^(blocking|non-?blocking)$/i.test(f.severity)
-    ) {
+    if (!isSeverityTag(f.severity)) {
       return {
         ok: false,
-        error: `new finding ${f.id} severity must be [阻塞] or [非阻塞]`,
+        error: `new finding ${f.id} severity must be [blocking] or [non-blocking]`,
       };
     }
     // Round ≥2: only load-bearing blockers allowed as new findings
     if (!f.blocking) {
       return {
         ok: false,
-        error: `new finding ${f.id} must be [阻塞] on re-review (non-blocking not allowed)`,
+        error: `new finding ${f.id} must be [blocking] on re-review (non-blocking not allowed)`,
       };
     }
     if (!f.evidence || !f.requiredFix || !f.acceptanceCheck || !f.targetFiles) {
@@ -570,7 +583,7 @@ export function parseReReview(text, priorFindingIds = [], opts = {}) {
     if (newBlocking.length) {
       return {
         ok: false,
-        error: "PASS_WITH_CONCERNS cannot include new [阻塞] findings",
+        error: "PASS_WITH_CONCERNS cannot include new [blocking] findings",
       };
     }
     if (unresolvedBlocking.length) {
@@ -637,7 +650,7 @@ export function formatReviewFindingsStage(parsed) {
       : findings
           .map(
             (f) =>
-              `| ${f.id} | ${f.severity} | ${f.title} | ${f.evidence} | ${f.targetFiles} | ${f.requiredFix} | ${f.acceptanceCheck} |`,
+              `| ${f.id} | ${severityTag(f.severity)} | ${f.title} | ${f.evidence} | ${f.targetFiles} | ${f.requiredFix} | ${f.acceptanceCheck} |`,
           )
           .join("\n");
 
@@ -656,7 +669,7 @@ export function formatReviewFindingsStage(parsed) {
 
 ## Findings
 
-| ID | 严重度 | 标题 | 证据 | Target files | Required fix | Acceptance check |
+| ID | Severity | Title | Evidence | Target files | Required fix | Acceptance check |
 |---|---|---|---|---|---|---|
 ${rows}
 
@@ -670,7 +683,7 @@ ${verdict}
     const handoffRows = findings
       .map(
         (f) =>
-          `| ${f.id} | ${f.severity} | ${f.title} | ${f.targetFiles} | ${f.requiredFix} | ${f.acceptanceCheck} |`,
+          `| ${f.id} | ${severityTag(f.severity)} | ${f.title} | ${f.targetFiles} | ${f.requiredFix} | ${f.acceptanceCheck} |`,
       )
       .join("\n");
     md += `
@@ -683,7 +696,7 @@ ${verdict}
 
 ## Validated findings to fix
 
-| ID | 严重度 | 标题 | Target files | Required fix | Acceptance check |
+| ID | Severity | Title | Target files | Required fix | Acceptance check |
 |---|---|---|---|---|---|
 ${handoffRows}
 
@@ -728,7 +741,7 @@ export function formatReReviewStage(parsed) {
       : parsed.newFindings
           .map(
             (f) =>
-              `| ${f.id} | ${f.severity} | ${f.title} | ${f.evidence} | ${f.targetFiles} | ${f.requiredFix} | ${f.acceptanceCheck} |`,
+              `| ${f.id} | ${severityTag(f.severity)} | ${f.title} | ${f.evidence} | ${f.targetFiles} | ${f.requiredFix} | ${f.acceptanceCheck} |`,
           )
           .join("\n");
 
@@ -744,13 +757,13 @@ export function formatReReviewStage(parsed) {
 
 ## Prior Findings Reassessment
 
-| ID | 状态 | 复核证据 |
+| ID | Status | Evidence |
 |---|---|---|
 ${reRows}
 
 ## New Findings
 
-| ID | 严重度 | 标题 | 证据 | Target files | Required fix | Acceptance check |
+| ID | Severity | Title | Evidence | Target files | Required fix | Acceptance check |
 |---|---|---|---|---|---|---|
 ${newRows}
 
@@ -796,7 +809,7 @@ export function formatDecisionClosureStage(opts) {
       : concerns
           .map(
             (c) =>
-              `| ${c.id || "—"} | ${c.severity || "—"} | ${c.title || "—"} | accepted as backlog |`,
+              `| ${c.id || "—"} | ${severityTag(c.severity || "—")} | ${c.title || "—"} | accepted as backlog |`,
           )
           .join("\n");
   return `# Decision Closure
@@ -811,7 +824,7 @@ export function formatDecisionClosureStage(opts) {
 
 ## Accepted Concerns
 
-| ID | 严重度 | 标题 | Disposition |
+| ID | Severity | Title | Disposition |
 |---|---|---|---|
 ${rows}
 
