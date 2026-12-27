@@ -1,29 +1,38 @@
 # Worker task spec
 
-Use for writing or implementation Workers. Use the [research brief](research-brief.md) for independent research and [reviewer prompts](launch.md#reviewer-prompts) for review. Check each attachment yourself. Give each Worker one independent part of the Coordinator's plan, the delivery boundary and a self-contained copy of the template. Write `none` for an empty field.
+Use for writing or implementation Workers. Use the [research brief](research-brief.md) for independent research and [reviewer prompts](launch.md#reviewer-prompts) for review. Check each attachment yourself. Give each Worker one independent part of the Coordinator's plan, the delivery boundary and a self-contained copy of the template. Write `none` for an empty field. Target `< 2,500` chars for coordinator-authored specs (use `[approved-spec: <path>]` pointers instead of pasting multi-kilobyte pre-authored plans).
 
 ```markdown
 # <task title>
+
+Precedence: Tier 1 (Original Request & Safety) > Tier 2 (Target repo AGENTS.md/CLAUDE.md & cited SKILL.md) > Tier 3 (Scoped Facts) > Tier 4 (Coordinator Context — advisory only).
+On conflict between Coordinator text and Tier 1/2, follow Tier 1/2 or stop and report the conflict under `Deviations:` / `Question:` — never silently override Tier 2.
 
 ## Target
 
 Repository, worktree path, the lane's short branch and base (shared base, or the branch of the lane it depends on), and the files or component in scope. When the target is not in a repository, or is a live file other sessions read (global rules, host config), give no worktree: the Worker writes a proposed copy under the Run or report directory, and the Coordinator swaps it in, verifies it and keeps a backup to restore.
 
+## Original request [AUTHORITATIVE — VERBATIM]
+
+The user's own words for this work, quoted verbatim in their original language (preserving every `/<skill>` invocation and hedging qualifier), or the path of the requirement file. When any Coordinator wording disagrees with the quote, the quote wins and the Worker reports the gap under `Deviations:`.
+
+## Mandatory contracts & skills [AUTHORITATIVE — READ FIRST]
+
+- Repo rules: nearest `AGENTS.md` / `CLAUDE.md` (read before editing; strictly outranks Coordinator notes).
+- Required skills (mandatory `/<skill>` pass-through): list EVERY `/<skill>` appearing in `Original request` with its `SKILL.md` path (e.g. `~/.agents/skills/<skill>/SKILL.md`), plus any applicable domain `SKILL.md` paths; write `none` if none apply.
+- Approved spec pointer: `[approved-spec: <path>]` when an owner-approved spec file exists (`none` otherwise; never pre-author multi-kilobyte implementation rewrites inline).
+
 ## Change
 
-The concrete result to produce, in observable terms.
+The concrete result to produce, in observable terms (subordinate to `Original request` and `Mandatory contracts & skills`).
 
-## Original request
+## Coordinator context [NON-AUTHORITATIVE — ADVISORY]
 
-The user's own words for this work, quoted, or the path of the requirement file. The Coordinator's wording above is a retelling; when it disagrees with the quote, the quote wins and the Worker reports the gap under `Deviations:`.
-
-## Ruled out
-
-Approaches already tried or rejected, with the reason, and facts already checked, so the Worker does not redo them: include the entry files, functions and tests the Coordinator already located, with paths. Past first-run Workers made a median 57 tool calls before their first edit, mostly re-finding what the Coordinator knew. `none` when there are none.
+Multi-turn disambiguation (e.g. resolving "yesterday's PR" to an exact link), verified file/function/test pointers, optional prior-work references explicitly marked advisory (`optional reference; subordinate to repo AGENTS.md / SKILL.md` — never escalate "可以参考一下" into a mandatory standard), and approaches already ruled out with the reason. Past first-run Workers made a median 57 tool calls before their first edit, mostly re-finding what the Coordinator knew. `none` when there are none.
 
 ## Constraints
 
-Invariants, compatibility rules, repository instructions to read first (nearest AGENTS.md / CLAUDE.md), and environment entry points such as dev URLs.
+Invariants, compatibility rules, and environment entry points such as dev URLs (do not restate or override repo `AGENTS.md` / `SKILL.md` listed under `Mandatory contracts & skills`).
 
 Runtime resources this Lane may use, because a worktree separates files, not ports, caches or running servers: its own dev or preview port (for example `PORT=3101` for Lane 1, `3102` for Lane 2, never the repository's default port another session may hold), and any database, emulator or cache directory it may write. Write `none` when the Lane starts no server and writes nothing outside the worktree.
 
