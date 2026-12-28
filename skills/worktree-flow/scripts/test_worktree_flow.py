@@ -1300,6 +1300,403 @@ class CardTitleTests(Base):
         self.assertEqual([u["branch"] for u in res["repos"][0]["untitled"]], ["feat/bad"])
 
 
+class LandingBranchTests(Base):
+    """Every branch cut from another task's branch has a known Landing branch."""
+
+    def setUp(self):
+        super().setUp()
+        remote = str(self.base / "remote.git")
+        sh("git", "init", "--bare", "-q", remote, cwd=self.repo.path)
+        sh("git", "remote", "add", "origin", remote, cwd=self.repo.path)
+        self.topic = self.repo.worktree("feat/topic")
+        self.repo.commit(self.topic, "t1.txt")
+        sh("git", "push", "-q", "origin", "main", "feat/topic", cwd=self.repo.path)
+
+    def new(self, branch, parent=None, base=None, **kw):
+        return WT.new_worktree(self.repo.path, branch, parent, base, None, use_orca=False, **kw)
+
+    def conf(self, branch, key):
+        return WT.cfg_get(self.repo.path, f"branch.{branch}.{key}")
+
+    def test_new_refuses_a_task_base_without_a_landing_branch(self):
+        for base in ("origin/feat/topic", "feat/topic", "refs/remotes/origin/feat/topic"):
+            res = self.new("feat/fix", base=base)
+            self.assertIn("--parent feat/topic", res["error"])
+            self.assertIn("--parent main", res["error"])
+            self.assertFalse(res["created"])
+        self.assertFalse(WT.ref_exists(self.repo.path, "refs/heads/feat/fix"))
+        for base in (None, "main", "origin/main"):
+            res = self.new("feat/ok-" + (base or "none").replace("/", "-"), base=base)
+            self.assertTrue(res["created"], res)
+
+    def test_parent_alone_starts_from_the_newer_copy(self):
+        sh("git", "push", "-q", "origin", "feat/topic", cwd=self.repo.path)
+        newer = self.repo.commit(self.topic, "t2.txt")
+        sh("git", "push", "-q", "origin", "feat/topic", cwd=self.repo.path)
+        sh("git", "reset", "-q", "--hard", "HEAD~1", cwd=self.topic)
+        res = self.new("feat/a", "origin/feat/topic")
+        self.assertEqual((res.get("error"), res["base"]), (None, "refs/remotes/origin/feat/topic"))
+        self.assertEqual(WT.rev(self.repo.path, "feat/a"), newer)
+        self.assertEqual(self.conf("feat/a", "parent"), "feat/topic")
+        self.repo.commit(self.topic, "local-only.txt")  # diverged: the local copy wins
+        self.assertEqual(self.new("feat/b", "feat/topic")["base"], "refs/heads/feat/topic")
+
+    def test_parent_may_exist_only_on_origin_and_landing_reads_it(self):
+        sh("git", "worktree", "remove", "--force", self.topic, cwd=self.repo.path)
+        sh("git", "branch", "-D", "feat/topic", cwd=self.repo.path)
+        res = self.new("feat/part", "feat/topic")
+        self.assertTrue(res["created"], res)
+        self.repo.commit(res["path"], "p.txt")
+        land = lambda: WT.landing(WT.RepoCtx(self.repo.path), "feat/part", True)["state"]
+        self.assertEqual(land(), "in-progress")
+        sh("git", "push", "-q", "origin", "feat/part:feat/topic", cwd=self.repo.path)
+        self.assertEqual(land(), "in-parent")
+        self.assertIn("neither locally nor", self.new("feat/x", "feat/gone")["error"])
+
+    def test_base_that_carries_foreign_commits_into_the_parent_is_refused(self):
+        other = self.repo.worktree("feat/other")
+        self.repo.commit(other, "o1.txt")
+        self.repo.commit(other, "o2.txt")
+        for parent in ("feat/topic", "main"):
+            res = self.new("feat/menu", parent, "feat/other")
+            self.assertIn("2 commits that origin/" + parent, res["error"])
+            self.assertFalse(res["created"])
+        res = self.new("feat/menu", "feat/topic", "feat/other", carry_base=True)
+        self.assertTrue(res["created"], res)
+        self.assertEqual(self.conf("feat/menu", "parent"), "feat/topic")
+        self.assertTrue(self.new("feat/same", "feat/topic", "origin/feat/topic")["created"])
+
+    def test_direct_landing_is_recorded_but_is_not_an_integration_branch(self):
+        res = self.new("feat/solo", "main", "feat/topic", carry_base=True)
+        self.assertEqual(self.conf("feat/solo", "parent"), "main")
+        self.repo.commit(res["path"], "s.txt")
+        sh("git", "merge", "-q", "--no-ff", "-m", "solo", "feat/solo", cwd=self.repo.path)  # local main only
+        self.assertNotEqual(WT.landing(WT.RepoCtx(self.repo.path), "feat/solo", True)["state"], "in-parent")
+
+    def test_set_parent_updates_git_and_orca_and_refuses_cycles(self):
+        fix = self.repo.worktree("feat/fix")
+        calls = []
+        with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), \
+                mock.patch.object(WT, "orca_json", side_effect=lambda a, timeout=30: calls.append(a) or {}):
+            res = WT.set_parent(self.repo.path, "feat/fix", "origin/feat/topic", True)
+            self.assertIsNone(res.get("error"), res)
+            self.assertEqual(self.conf("feat/fix", "parent"), "feat/topic")
+            self.assertEqual([os.path.realpath(a.removeprefix("path:")) for a in calls[-1] if a.startswith("path:")],
+                             [os.path.realpath(fix), os.path.realpath(self.topic)])
+            self.assertIn("lands in feat/topic itself", WT.set_parent(self.repo.path, "feat/topic", "feat/fix", True)["error"])
+            self.assertIn("itself", WT.set_parent(self.repo.path, "feat/fix", "feat/fix", True)["error"])
+            WT.set_parent(self.repo.path, "feat/fix", "main", True)
+            self.assertIn("--no-parent", calls[-1])
+            for name in ("test", "prerelease"):
+                sh("git", "branch", name, cwd=self.repo.path)
+                self.assertIn("for testing", WT.set_parent(self.repo.path, "feat/fix", name, True)["error"])
+                self.assertIn("for testing", self.new("feat/t", name)["error"])
+            self.assertEqual(self.conf("feat/fix", "parent"), "main")
+        self.assertIn("long-lived", WT.set_parent(self.repo.path, "main", "feat/fix", False)["error"])
+
+    def sync(self, cards, dry=False, now=None):
+        nest = mock.Mock(side_effect=lambda p, q: cards[os.path.realpath(p)].update(parent=os.path.realpath(q) if q else None) or True)
+        with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), \
+                mock.patch.object(WT, "orca_worktrees", side_effect=lambda: {k: dict(v) for k, v in cards.items()}), \
+                mock.patch.object(WT, "orca_set_status", return_value=None), \
+                mock.patch.object(WT, "orca_card_parent", side_effect=now or (lambda p: (True, cards[os.path.realpath(p)]["parent"]))), \
+                mock.patch.object(WT, "orca_nest", nest):
+            res = WT.sync([self.repo.path], dry_run=dry, fetch=False, overdue_days=7, archive_days=30, use_orca=True)
+        return res["repos"][0], nest
+
+    def test_sync_nests_recorded_parents_and_respects_a_move_by_hand(self):
+        fix, other = self.repo.worktree("feat/fix"), self.repo.worktree("feat/other")
+        self.repo.commit(fix, "f.txt")
+        sh("git", "config", "branch.feat/fix.parent", "feat/topic", cwd=self.repo.path)
+        f = os.path.realpath(fix)
+        cards = {os.path.realpath(p): {"status": "in-progress", "displayName": "T", "parent": None}
+                 for p in (fix, other, self.topic)}
+        self.assertEqual(self.sync(cards, dry=True)[0]["nested"][0]["action"], "would-nest")
+        self.assertEqual(self.sync(cards)[0]["nested"][0]["action"], "nested")
+        self.assertEqual(cards[f]["parent"], os.path.realpath(self.topic))
+        self.assertEqual(self.sync(cards)[0]["nested"][0]["action"], "unchanged")
+        for moved in (os.path.realpath(other), None):
+            cards[f]["parent"] = moved
+            repo, nest = self.sync(cards)
+            self.assertEqual(repo["nested"][0]["action"], "user-edited")
+            nest.assert_not_called()
+
+    def test_sync_imports_explicit_nesting_only_and_lists_unknown_landing(self):
+        for name in ("feat/hand", "feat/auto"):
+            self.repo.commit(self.repo.worktree(name), name[5:] + ".txt")
+            sh("git", "config", f"branch.{name}.base", "refs/remotes/origin/feat/topic", cwd=self.repo.path)
+        self.repo.commit(self.repo.worktree("feat/from-sha"), "s.txt")
+        sh("git", "config", "branch.feat/from-sha.base", WT.rev(self.repo.path, "main"), cwd=self.repo.path)  # no branch to name
+        cards = {os.path.realpath(str(Path(self.repo.path, ".worktrees", n))):
+                 {"status": "in-progress", "displayName": "T", "parent": os.path.realpath(self.topic) if n != "feat/topic" else None,
+                  "parentExplicit": n == "feat/hand"} for n in ("feat/hand", "feat/auto", "feat/topic")}
+        dry, _ = self.sync(cards, dry=True)
+        self.assertEqual([p["action"] for p in dry["parentImported"]], ["would-import"])
+        self.assertIsNone(self.conf("feat/hand", "parent"))
+        repo, _ = self.sync(cards)
+        self.assertEqual([(p["branch"], p["parent"]) for p in repo["parentImported"]], [("feat/hand", "feat/topic")])
+        self.assertEqual(self.conf("feat/hand", "parent"), "feat/topic")
+        self.assertEqual(repo["noParent"], [{"branch": "feat/auto", "base": "feat/topic"}])
+
+    def test_origin_only_landing_is_confirmed_before_a_branch_is_deleted(self):
+        part = self.new("feat/part", "feat/topic")["path"]
+        self.repo.commit(part, "p.txt")
+        old = WT.rev(self.repo.path, "refs/remotes/origin/feat/topic")
+        sh("git", "push", "-q", "origin", "feat/part:feat/topic", cwd=self.repo.path)
+        sh("git", "worktree", "remove", part, cwd=self.repo.path)
+        remote = str(self.base / "remote.git")
+        landed = sh("git", "rev-parse", "feat/topic", cwd=remote).strip()
+        sh("git", "update-ref", "refs/heads/feat/topic", old, cwd=remote)  # reset after our last fetch
+        self.assertIn("not in-default or in-parent", WT.remove_branches(self.repo.path, ["feat/part"], True)["results"][0]["error"])
+        sh("git", "update-ref", "refs/remotes/origin/feat/topic", landed, cwd=self.repo.path)
+        sh("git", "update-ref", "-d", "refs/heads/feat/topic", cwd=remote)
+        res = {}
+        WT.delete_finished_branch(self.repo.path, "feat/part", res)
+        self.assertIn("could not be fetched", res["branchError"])
+        sh("git", "update-ref", "refs/heads/feat/topic", landed, cwd=remote)
+        self.assertTrue(WT.remove_branches(self.repo.path, ["feat/part"], True)["results"][0]["branchDeleted"])
+
+    def test_long_lived_base_merges_and_unpushed_landing_count_as_carried(self):
+        sh("git", "branch", "test", cwd=self.repo.path)
+        tw = str(self.base / "testwt")
+        sh("git", "worktree", "add", "-q", tw, "test", cwd=self.repo.path)
+        self.repo.commit(tw, "only-test.txt")
+        for parent in (None, "main"):
+            self.assertIn("commits that origin/main lacks", self.new("feat/x", parent, "test")["error"])
+        sh("git", "merge", "-q", "--no-ff", "-m", "local only", "feat/topic", cwd=self.repo.path)  # not pushed
+        self.assertIn("1 commits that origin/main", self.new("feat/x", "main", "feat/topic")["error"])
+
+    def test_merge_only_changes_count_and_squashed_content_does_not(self):
+        side = self.repo.worktree("feat/side")
+        sh("git", "merge", "-q", "--no-ff", "--no-commit", "feat/topic", cwd=side)
+        Path(side, "resolution.txt").write_text("only in the merge")
+        sh("git", "add", ".", cwd=side)
+        sh("git", "commit", "-qm", "merge", cwd=side)
+        self.assertIn("1 commits that origin/feat/topic", self.new("feat/y", "feat/topic", "feat/side")["error"])
+        self.repo.squash_into_main("feat/side")
+        sh("git", "push", "-q", "origin", "main", cwd=self.repo.path)
+        self.assertTrue(self.new("feat/z", "main", "feat/side")["created"])
+
+    def test_new_stops_when_git_cannot_compare(self):
+        real = WT.git
+        self.repo.commit(self.repo.worktree("feat/other"), "o.txt")
+        for answer in ((124, "timed out"), (128, "fatal"), (0, "garbage")):
+            with mock.patch.object(WT, "git", side_effect=lambda r, *a, **k: answer if a[:2] == ("rev-list", "--count") else real(r, *a, **k)):
+                self.assertIn("could not compare", self.new("feat/c", "feat/topic", "feat/other")["error"])
+        self.assertFalse(WT.ref_exists(self.repo.path, "refs/heads/feat/c"))
+
+    def test_default_branch_start_follows_origin(self):
+        self.repo.commit(self.repo.path, "m.txt")
+        sh("git", "push", "-q", "origin", "main", cwd=self.repo.path)
+        tip = WT.rev(self.repo.path, "main")
+        sh("git", "reset", "-q", "--hard", "HEAD~1", cwd=self.repo.path)  # local main is behind
+        for branch, parent in (("feat/a", "main"), ("feat/b", None)):
+            self.assertIsNone(self.new(branch, parent).get("error"))
+            self.assertEqual(WT.rev(self.repo.path, branch), tip)
+
+    def test_a_move_by_hand_right_after_our_write_survives_the_first_sync(self):
+        with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), mock.patch.object(WT, "orca_json", return_value={}):
+            path = WT.new_worktree(self.repo.path, "feat/fix", "feat/topic", None, "Fix it", use_orca=True)["path"]
+            other = self.repo.worktree("feat/other")
+            WT.set_parent(self.repo.path, "feat/other", "feat/topic", True)
+        cards = {os.path.realpath(p): {"status": "in-progress", "displayName": "T", "parent": None} for p in (path, other)}
+        repo, nest = self.sync(cards)
+        self.assertEqual([r["action"] for r in repo["nested"]], ["user-edited"] * 2)
+        nest.assert_not_called()
+
+    def test_a_failed_unnest_is_retried_by_sync(self):
+        fix = self.repo.worktree("feat/fix")
+        with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), mock.patch.object(WT, "orca_nest", return_value=False), \
+                mock.patch.object(WT, "orca_json", return_value={"worktree": {"parentWorktreeId": "r::" + self.topic}}):
+            self.assertIn("sync tries again", WT.set_parent(self.repo.path, "feat/fix", "main", True)["warnings"][0])
+        cards = {os.path.realpath(fix): {"status": "in-progress", "displayName": "T", "parent": os.path.realpath(self.topic)}}
+        f, other = os.path.realpath(fix), self.repo.worktree("feat/other")
+        cards[f]["parent"] = os.path.realpath(other)  # the user moved it after the failure
+        repo, nest = self.sync(cards)
+        self.assertEqual(repo["nested"][0]["action"], "user-edited")
+        nest.assert_not_called()
+        cards[f]["parent"] = os.path.realpath(self.topic)
+        repo, nest = self.sync(cards)
+        self.assertEqual(repo["nested"][0]["action"], "nested")
+        self.assertIsNone(nest.call_args.args[1])
+
+    def test_sync_does_not_write_over_a_move_it_has_not_seen(self):
+        fix = self.repo.worktree("feat/fix")
+        self.repo.commit(fix, "f.txt")
+        sh("git", "config", "branch.feat/fix.parent", "feat/topic", cwd=self.repo.path)
+        cards = {os.path.realpath(fix): {"status": "in-progress", "displayName": "T", "parent": None}}
+        for now in ((True, "/moved/during/the/fetch"), (False, None)):
+            repo, nest = self.sync(cards, now=lambda p: now)
+            self.assertEqual(repo["nested"][0]["action"], "left")
+            nest.assert_not_called()
+        with mock.patch.object(WT, "orca_cli", return_value="/x/orca"), mock.patch.object(WT, "orca_json", return_value=None):
+            self.assertIn("run set-parent again", WT.set_parent(self.repo.path, "feat/fix", "feat/topic", True)["warnings"][0])
+        repo, nest = self.sync(cards)  # at the top level, but nobody knows whether the user put it there
+        self.assertEqual(repo["nested"][0]["action"], "user-edited")
+        nest.assert_not_called()
+
+    def test_an_unknown_default_branch_needs_an_explicit_parent(self):
+        with mock.patch.object(WT, "default_branch", return_value=None):
+            res = self.new("hotfix/unknown", None, "main")
+        self.assertIn("default branch is unknown", res["error"])
+        self.assertFalse(WT.ref_exists(self.repo.path, "refs/heads/hotfix/unknown"))
+
+    def test_a_branch_that_moves_right_before_deletion_keeps_its_new_commit(self):
+        wt = self.repo.worktree("feat/done")
+        self.repo.commit(wt, "d.txt")
+        self.repo.squash_into_main("feat/done")
+        sh("git", "push", "-q", "origin", "main", cwd=self.repo.path)
+        sh("git", "worktree", "remove", wt, cwd=self.repo.path)
+        real, topic = WT.git, WT.rev(self.repo.path, "feat/topic")
+
+        def late(r, *a, **k):
+            if a[:2] == ("update-ref", "-d"):
+                real(r, "update-ref", "refs/heads/feat/done", topic)
+            return real(r, *a, **k)
+
+        res = {"branchDeleted": False}
+        with mock.patch.object(WT, "git", side_effect=late):
+            WT.delete_finished_branch(self.repo.path, "feat/done", res)
+        self.assertFalse(res["branchDeleted"])
+        self.assertIn("branch moved", res["branchError"])
+        self.assertEqual(WT.rev(self.repo.path, "feat/done"), topic)
+        sh("git", "update-ref", "refs/heads/feat/done", "main", cwd=self.repo.path)
+        sh("git", "config", "branch.feat/done.landed", "main", cwd=self.repo.path)
+        WT.delete_finished_branch(self.repo.path, "feat/done", res)
+        self.assertTrue(res["branchDeleted"])
+        self.assertIsNone(self.conf("feat/done", "landed"))
+
+    def test_same_parent_warns_when_it_went_back_and_a_lost_cut_point_is_reported(self):
+        self.new("feat/took", "feat/topic")
+        old = WT.rev(self.repo.path, "main")
+        for ref in ("refs/heads/feat/topic", "refs/remotes/origin/feat/topic"):
+            sh("git", "update-ref", ref, old, cwd=self.repo.path)
+        self.assertIn("with 1 commits", WT.set_parent(self.repo.path, "feat/took", "feat/topic", False)["warnings"][0])
+        real = WT.cfg_set
+        with mock.patch.object(WT, "cfg_set", side_effect=lambda r, k, v: False if k.endswith(".basecommit") else real(r, k, v)):
+            self.assertIn("basecommit", self.new("feat/z", "feat/topic")["warnings"][0])
+
+    def test_dry_run_uses_the_parent_it_would_import(self):
+        hand = self.repo.worktree("feat/hand")
+        self.repo.commit(hand, "h.txt")
+        sh("git", "merge", "-q", "--no-ff", "-m", "back", "feat/hand", cwd=self.topic)
+        cards = {os.path.realpath(hand): {"status": "in-progress", "displayName": "T", "parent": os.path.realpath(self.topic),
+                                          "parentExplicit": True}}
+        for dry in (True, False):
+            row = next(r for r in self.sync(cards, dry=dry)[0]["status"] if r["branch"] == "feat/hand")
+            self.assertEqual((row["landing"], row["to"]), ("in-parent", "completed"))
+
+    def test_reported_parent_is_the_recorded_one(self):
+        path = self.new("feat/part", "feat/topic")["path"]
+        sh("git", "worktree", "remove", path, cwd=self.repo.path)
+        self.assertEqual(self.new("feat/part")["parent"], "feat/topic")
+        real = WT.cfg_set
+        with mock.patch.object(WT, "cfg_set", side_effect=lambda r, k, v: False if k.endswith(".parent") else real(r, k, v)):
+            res = self.new("feat/q", "feat/topic")
+        self.assertEqual((res["created"], res["parent"]), (True, None))
+        self.assertIn("set-parent feat/q feat/topic", res["warnings"][0])
+        with mock.patch.object(WT, "cfg_set", side_effect=lambda r, k, v: False if k.endswith(".base") else real(r, k, v)):
+            res = self.new("feat/r", "feat/topic")
+        self.assertIn("branch.feat/r.base", res["warnings"][0])
+        self.assertEqual(WT.landing(WT.RepoCtx(self.repo.path), "feat/r", True)["state"], "in-progress")
+
+    def test_default_target_follows_the_repository_mode_and_compares_real_copies(self):
+        sh("git", "branch", "develop", cwd=self.repo.path)
+        dev = str(self.base / "dev")
+        sh("git", "worktree", "add", "-q", dev, "develop", cwd=self.repo.path)
+        self.repo.commit(dev, "d.txt")
+        sh("git", "config", "worktree-flow.trunk", "develop", cwd=self.repo.path)  # mode is branch
+        for parent in (None, "main"):
+            self.assertIn("lacks", self.new("feat/d", parent, "develop")["error"])
+        self.repo.commit(self.repo.path, "unpushed.txt")
+        self.assertIn("main has 1 commits that origin/main lacks", self.new("feat/e", "main", "main")["error"])
+
+    def test_reverted_cherry_pick_is_still_carried(self):
+        src = self.repo.worktree("feat/src")
+        pick = self.repo.commit(src, "c.txt")
+        self.repo.commit(self.repo.path, "between.txt")  # another parent, so the pick is another commit
+        sh("git", "cherry-pick", pick, cwd=self.repo.path)
+        sh("git", "revert", "--no-edit", "HEAD", cwd=self.repo.path)
+        sh("git", "push", "-q", "origin", "main", cwd=self.repo.path)
+        self.assertIn("lacks", self.new("feat/again", "main", "feat/src")["error"])
+
+    def test_the_checked_commit_is_the_one_created_from(self):
+        checked, real = WT.rev(self.repo.path, "feat/topic"), WT.carried
+
+        def moves(*a):
+            n = real(*a)
+            self.repo.commit(self.topic, "late.txt")
+            return n
+
+        with mock.patch.object(WT, "carried", side_effect=moves):
+            self.assertTrue(self.new("feat/p", "feat/topic", "feat/topic")["created"])
+        self.assertEqual(WT.rev(self.repo.path, "feat/p"), checked)
+
+    def test_deletion_stops_when_the_parent_or_branch_changes_during_the_check(self):
+        part = self.new("feat/part", "feat/topic")["path"]
+        self.repo.commit(part, "p.txt")
+        sh("git", "push", "-q", "origin", "feat/part:feat/topic", "feat/part:feat/b", cwd=self.repo.path)
+        sh("git", "worktree", "remove", part, cwd=self.repo.path)
+        real, tip = WT.git, WT.rev(self.repo.path, "feat/part")
+
+        def swap(r, *a, **k):
+            out = real(r, *a, **k)
+            if a[0] == "fetch":
+                real(r, "config", "branch.feat/part.parent", "feat/b")
+            return out
+
+        res = {}
+        with mock.patch.object(WT, "git", side_effect=swap):
+            WT.delete_finished_branch(self.repo.path, "feat/part", res)
+        self.assertIn("parent changed", res["branchError"])
+        real_land = WT.landing
+
+        def land_then_move(*a, **k):
+            info = real_land(*a, **k)
+            sh("git", "update-ref", "refs/heads/feat/part", "main", cwd=self.repo.path)
+            return info
+
+        self.repo.squash_into_main("feat/part")
+        sh("git", "push", "-q", "origin", "main", cwd=self.repo.path)
+        with mock.patch.object(WT, "landing", side_effect=land_then_move):
+            WT.delete_finished_branch(self.repo.path, "feat/part", res)
+        self.assertIn("branch moved", res["branchError"])
+        self.assertTrue(WT.ref_exists(self.repo.path, "refs/heads/feat/part") and tip)
+
+    def test_nesting_records_survive_interleaved_writers(self):
+        stale = WT.load_state()
+        with WT.ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(lambda i: WT.remember_nesting(f"/w/{i}", f"b{i}", "/w/top"), range(24)))
+        stale["/w/x"] = {"branch": "x", "status": "todo"}
+        WT.save_state(stale)  # a long sync saves what it loaded before
+        state = WT.load_state()
+        self.assertEqual((len(state["(parents)"]), state["/w/x"]["status"]), (24, "todo"))
+
+    def test_dry_run_uses_an_imported_base_and_parent_together(self):
+        path = self.new("feat/new", "feat/topic")["path"]
+        for key in ("base", "parent"):
+            sh("git", "config", "--unset", f"branch.feat/new.{key}", cwd=self.repo.path)
+        cards = {os.path.realpath(path): {"status": "in-progress", "displayName": "T", "baseRef": "refs/heads/feat/topic",
+                                          "parent": os.path.realpath(self.topic), "parentExplicit": True}}
+        for dry in (True, False):
+            row = next(r for r in self.sync(cards, dry=dry)[0]["status"] if r["branch"] == "feat/new")
+            self.assertEqual(row["landing"], "in-progress")
+
+    def test_set_parent_says_when_the_cut_point_is_unknown(self):
+        self.new("feat/took", "feat/topic")
+        sh("git", "config", "--unset", "branch.feat/took.basecommit", cwd=self.repo.path)
+        with mock.patch.object(WT, "created_at", return_value=None):  # reflog expired
+            self.assertIn("could not tell", WT.set_parent(self.repo.path, "feat/took", "main", False)["warnings"][0])
+
+    def test_set_parent_warning_follows_what_the_branch_took(self):
+        self.new("feat/clean", "main")
+        sh("git", "config", "branch.feat/clean.base", "refs/heads/feat/topic", cwd=self.repo.path)  # base moved on
+        self.assertEqual(WT.set_parent(self.repo.path, "feat/clean", "main", False)["warnings"], [])
+        self.new("feat/took", "feat/topic")
+        sh("git", "reset", "-q", "--hard", "HEAD~1", cwd=self.topic)  # base went back
+        self.assertIn("with 1 commits", WT.set_parent(self.repo.path, "feat/took", "main", False)["warnings"][0])
+
+
 class NewAndInUseTests(Base):
     def test_new_creates_worktree_with_lineage_and_refuses_conflicts(self):
         res = WT.new_worktree(self.repo.path, "feat/topic", None, None, None, use_orca=False)

@@ -35,15 +35,19 @@ A branch is Landed in a target branch when every change it carries is already in
 _Avoid_: merged (when you mean content), done
 
 **Landing state**:
-Where a branch's changes stand. `in-progress` includes branches with no own commits. `in-test` means Landed in test or prerelease and can change after a reset. `in-default` means Landed in the default target, `in-parent` in the local Integration branch. `needs-review` means a person must resolve conflicting evidence. `stray` means no Worktree and no Landing. `unknown` indicates missing evidence such as a missing branch or target. A branch is finished when it is `in-default`, or `in-parent` for a Sub-branch.
+Where a branch's changes stand. `in-progress` includes branches with no own commits. `in-test` means Landed in test or prerelease and can change after a reset. `in-default` means Landed in the default target, `in-parent` in the local or origin copy of the Integration branch. `needs-review` means a person must resolve conflicting evidence. `stray` means no Worktree and no Landing. `unknown` indicates missing evidence such as a missing branch or target. A branch is finished when it is `in-default`, or `in-parent` for a Sub-branch.
 _Avoid_: merge status, finished/unfinished
+
+**Landing branch**:
+The branch a branch is merged back into when it is done, recorded as `branch.<b>.parent` in git config, which is the authority. The Orca card nesting mirrors it. It answers "where does this go", while the base answers "what did it start from", and the two may differ. It is the default branch unless recorded otherwise. A branch that only collects work for testing is never one.
+_Avoid_: parent commit, upstream, base
 
 **Integration branch**:
 The one branch that gathers every Sub-branch of a single requirement split across several agents, and is the only one of them that goes on to the test and default branches. Another person's commits enter it only when the user names them.
 _Avoid_: summary branch, collection branch, epic branch
 
 **Sub-branch**:
-A branch cut from an Integration branch for one piece of that requirement. It is finished when it is `in-parent`.
+A branch whose Landing branch is an Integration branch, for one piece of or fix to that requirement. It is finished when it is `in-parent`.
 _Avoid_: child branch, feature fragment
 
 **Stray branch**:

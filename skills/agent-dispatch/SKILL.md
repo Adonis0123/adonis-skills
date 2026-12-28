@@ -16,7 +16,7 @@ One Coordinator plans, acts, integrates and reports. Choose the lightest setup. 
 
 ## Route first
 
-- **New work** → use the tier card below. A plain typo, explanation, one diff review (`agentic-review-handoff`) or Orca icon question needs no dispatch. If asked _how to dispatch_ even a tiny edit, give its tier.
+- **New work** → use the tier card below. A plain typo, explanation, one diff review (`agentic-review-handoff`) or Orca icon question needs no dispatch. If asked *how to dispatch* even a tiny edit, give its tier.
 - **Work already dispatched** → keep the same Run. Read [quick-card](references/quick-card.md) for status, opening the Board, answers, grants, stopping or closing. After compaction recover with `show --compact-pointer` or `show` before acting. For a change of Coordinator follow [Handoff](references/run-board.md#handoff) before other ledger commands. Never re-plan a status query.
 - **All sessions on the machine** → no Run. Use `sideby sessions --json` if available (exit 0, schemaVersion 1, valid `sessions` and `problems` arrays per `scripts/sideby_cli.py`). Explain in plain words, including gaps. Missing, malformed or timed out → `claude agents` / Orca sidebar.
 - **Another request mid-task** → keep clarifications, wider scope and questions answerable from context here. If it shares no files, needs no unlanded result and has its own acceptance check, use [Side Sessions](references/side-sessions.md) immediately. No new Lane, work here or permission question. Name the independence criteria. Respect the open limit. Tell the user where it is in one sentence and return.

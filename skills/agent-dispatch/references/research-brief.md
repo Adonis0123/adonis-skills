@@ -10,7 +10,7 @@
 
 ## Shared template
 
-One file, given unchanged to every researcher. Every field is required; write `none` rather than deleting a field.
+One file in English, given unchanged to every researcher, with the user's words quoted verbatim. Every field is required; write `none` rather than deleting a field.
 
 ```markdown
 # <question in one line>
@@ -37,5 +37,5 @@ At least N real sources with URLs (for design: GitHub projects of the same kind 
 
 ## Output
 
-Language, format, word limit, ranking (P0 / P1 / P2 with effort S / M / L), and what is out of scope (for example new backend features).
+Write in English, whatever global rules say about the reply language: the reader is another agent. Quote the user's words and UI copy verbatim. Format, word limit, ranking (P0 / P1 / P2 with effort S / M / L), and what is out of scope (for example new backend features).
 ```

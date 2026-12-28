@@ -75,7 +75,7 @@ class RoundsAndWatch(BoardTestCase):
         _, out, _ = self.run_cli("--run", rd, "ask", "add", "--id", "A1", "--question", "q", "--recommend", "r", "--evidence", "e", "--blocks", "b")
         self.assertIn("watch --timeout 600", out)
         _, _, err = self.run_cli("--run", rd, "lane", "add", "--id", "R2", "--kind", "subagent", "--parent", "coordinator", "--state", "done")
-        self.assertIn("R2 已完成但没有成果", err)
+        self.assertIn("R2 is done but has no result", err)
 
     def test_watch_wakes_on_a_new_end_only(self):
         rd, stream = self.start()
@@ -85,13 +85,13 @@ class RoundsAndWatch(BoardTestCase):
         with mock.patch.object(board.time, "sleep", side_effect=finish):
             code, out, _ = self.run_cli("--run", rd, "watch", "--timeout", "60", "--interval", "1")
         self.assertEqual(code, 0)
-        self.assertIn("卡片：做完了", out)
+        self.assertIn("卡片: finished", out)
         # already pending at start is not news: watch keeps waiting and times out instead of spinning
         clock = iter(range(0, 10_000, 50))
         with mock.patch.object(board.time, "sleep"), mock.patch.object(board.time, "time", side_effect=lambda: next(clock)):
             _, out, _ = self.run_cli("--run", rd, "watch", "--timeout", "60", "--interval", "1")
-        self.assertIn("内没有任务结束", out)
-        self.assertIn("再挂一次 watch --timeout 600", out)
+        self.assertIn("No task ended within 1m", out)
+        self.assertIn("Re-arm if needed: watch --timeout 600", out)
 
     def test_watch_does_not_wake_again_for_a_lane_that_was_already_silent(self):
         rd, stream = self.start()
@@ -100,11 +100,11 @@ class RoundsAndWatch(BoardTestCase):
         self.assertEqual(board.watch_events(board.derive(board.load_run(rd)))["A"][0], "stale")
         ages = iter(range(1_000))  # the silence text carries an age that changes on every read
         clock = iter(range(1_000_000, 1_010_000, 50))  # long after the stream's mtime, so the Lane stays silent
-        with mock.patch.object(board, "plain_age", side_effect=lambda _s: f"{next(ages)} 分钟"), \
+        with mock.patch.object(board, "age", side_effect=lambda _s: f"{next(ages)}m"), \
                 mock.patch.object(board.time, "sleep"), mock.patch.object(board.time, "time", side_effect=lambda: next(clock)):
             _, out, _ = self.run_cli("--run", rd, "watch", "--timeout", "60", "--interval", "1")
-        self.assertIn("内没有任务结束", out)
-        self.assertNotIn("没有动静，去看日志", out)
+        self.assertIn("No task ended within", out)
+        self.assertNotIn("check its log", out)
 
     def test_a_busy_session_with_a_quiet_stream_wakes_watch(self):
         _, text, _ = self.run_cli("init", "--objective", "测试", "--run-id", "r1", "--session-stale-seconds", "900")
@@ -136,8 +136,8 @@ class RoundsAndWatch(BoardTestCase):
                 mock.patch.object(board.time, "sleep", side_effect=go_quiet):
             code, out, _ = self.run_cli("--run", rd, "watch", "--timeout", "60", "--interval", "1")
         self.assertEqual(code, 0)
-        self.assertIn("卡片：", out)
-        self.assertIn("没有动静，去看日志", out)
+        self.assertIn("卡片: silent for", out)
+        self.assertIn("check its log", out)
 
     def test_technical_details_skip_duplicates_and_short_times_read_plainly(self):
         rd, _ = self.start()

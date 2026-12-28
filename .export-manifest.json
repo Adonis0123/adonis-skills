@@ -4,17 +4,12 @@
   "repo": "Adonis0123/adonis-skills",
   "sources": [
     {
-      "source": "Adonis0123/dotagents@55b9ceb2531f5edc9dece47a97dd13049e6cfe00",
-      "dirty": true
-    },
-    {
-      "source": "Adonis0123/dothermes@466d85af4e905a09833465b01ac6b5b907f17f31",
+      "source": "Adonis0123/dotagents@c76a3ecc21f7281900d09d670a9210edef58aa7f",
       "dirty": false
     }
   ],
   "managed": [
     "skills/agent-dispatch",
-    "skills/agent-skill-evaluation",
     "skills/dev-environment-roi-audit",
     "skills/worktree-flow"
   ],
@@ -125,7 +120,7 @@
     },
     {
       "path": "skills/agent-dispatch/references/accounts.md",
-      "sha256": "c00066ed90f5207a6042e40ba8dbe20cd845a795d1cb9a7818bcee1c3a85b150"
+      "sha256": "1cccbf218679a716eccc3309055f466f3b553d9c92f5cb8c540e575d76625daf"
     },
     {
       "path": "skills/agent-dispatch/references/context-budget.md",
@@ -137,7 +132,7 @@
     },
     {
       "path": "skills/agent-dispatch/references/launch.md",
-      "sha256": "0e5866684f3961da64c363ea0ad1d29882105119e7d26706018af4ff9696fecb"
+      "sha256": "e0acffa84c11bd8a5e3c04058c2bea4e4ef7bedfc66e0699334ed3426e884325"
     },
     {
       "path": "skills/agent-dispatch/references/measure.md",
@@ -149,19 +144,19 @@
     },
     {
       "path": "skills/agent-dispatch/references/research-brief.md",
-      "sha256": "b9b0126dc10acdecfbfa785104b3f0003be87f69c2cd4c828fa4f5d11fd5f42f"
+      "sha256": "6846ae86d602991bfb2602dbaa8e94ecd12a77b72e5727e4b87816cc640b9c80"
     },
     {
       "path": "skills/agent-dispatch/references/run-board.md",
-      "sha256": "2207f666ddc8cd651993c742e33880bf4391980b25f8cb034796b0a6d29b7380"
+      "sha256": "5bfa267579ad7ce3eeaf87fbc76cdd88094333a2575e460484a5f0458228c1f2"
     },
     {
       "path": "skills/agent-dispatch/references/side-sessions.md",
-      "sha256": "767059cb35e4094f10f3e7b3b69d79208a15d7d4013230b170503929967130b2"
+      "sha256": "52e9b6341f9495051cf533fde8d597676184cc34c2dff4cd15f611cedb5d9c88"
     },
     {
       "path": "skills/agent-dispatch/references/task-spec.md",
-      "sha256": "e7fbf1d9d6d119341ae981a5e055d3742e83405d118bd7550208b4936b069817"
+      "sha256": "7e7779dc9b91b257a235f3456ab2f6138337151889215a6e2bd8c21d0edc6ccb"
     },
     {
       "path": "skills/agent-dispatch/scripts/board.css",
@@ -181,7 +176,7 @@
     },
     {
       "path": "skills/agent-dispatch/scripts/dispatch_board.py",
-      "sha256": "963f729aa30c635e6cca3e9ee5faa13c56c381b3ad785ec5ba5c077f05f8480e"
+      "sha256": "caa0474c0ebb8359d57e739cf6ae583b312acf34fd871a070f11088b375bcc98"
     },
     {
       "path": "skills/agent-dispatch/scripts/isolated_case.py",
@@ -209,7 +204,7 @@
     },
     {
       "path": "skills/agent-dispatch/scripts/test_board_live_and_sync.py",
-      "sha256": "d02dfdd921b03e010f48532f34d9c7880f0502d72f3fa83fb3467d181a1fbcce"
+      "sha256": "5009ddc21086a00d4469ad8b9ea60554a68687c5a9023bb9c3050337f4eca117"
     },
     {
       "path": "skills/agent-dispatch/scripts/test_board_markdown.js",
@@ -245,7 +240,7 @@
     },
     {
       "path": "skills/agent-dispatch/scripts/test_rounds_and_watch.py",
-      "sha256": "9f704aa751a6378308327b7044b070ef41fdc81534d34cb15fb190b127e903ef"
+      "sha256": "a54e2c53a443732830d85b518bf9aba933cb3ea7861085e51fe2da3a67e581e3"
     },
     {
       "path": "skills/agent-dispatch/scripts/vendor/README.md",
@@ -258,70 +253,6 @@
     {
       "path": "skills/agent-dispatch/scripts/vendor/markdown-it.LICENSE",
       "sha256": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/SKILL.md",
-      "sha256": "742418ecae08dfba763a8fcb4c77244c0c5f77448f38c57eb05bbb29794a5568"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/conceptual-multi-agent-skill-trial.md",
-      "sha256": "224d836f1fb6ba7848016988ffd1922d499ca6e8a7f5be74cd009ebba8e94c99"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/image-producing-skill-trial.md",
-      "sha256": "d2ca15eb1845a3a01a9e5835530d08a7b0f6064fc986d33e6df8eb42f046403b"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/mattpocock-catalog-renames.md",
-      "sha256": "0c828340a6751a4cbdf4d67fad3b765e5e0d52bf8e6b65ff64d9e55a55e80f34"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/mattpocock-shortlist-20260807.md",
-      "sha256": "31a9014fad142972bb36da9d9bd949c008d2325ae3bc794c6298a3281c287492"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/mattpocock-skills-screening.md",
-      "sha256": "ceffb99ec03b4db613eaef0e8ece107c76513bd97200c0dd49d199e367f5e506"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/mattpocock-tdd-trial-20260807.md",
-      "sha256": "ab3111eebc6401aeabe59122df93a736334e8ea511cacc3974481e154ecd78cc"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/mattpocock-tdd-trial-20260908.md",
-      "sha256": "36225e5456eb17bc5f70f5bafce795ccab808f8990808432b9dc853143e29c18"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/mattpocock-to-prd-trial-20260807.md",
-      "sha256": "c188df2eac3fe7dbc3c3ce59a7aded50933fdc8849ec0c708836e5943d959fcf"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/mattpocock-wayfinder-trial-20260909.md",
-      "sha256": "3cf059b149d2fe935e114b64b20284a0c1ef23152dec53444602dc9ed03aaf96"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/output-style-skill-screening.md",
-      "sha256": "6b076f30cba0da4b6a42f685c275db7961316a0882d6bcac67534828b4824042"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/peer-review-cli.md",
-      "sha256": "a01c8d39216245ebdf1e368faed252d09d7034f093994a0696700a0c342d4410"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/single-skill-temp-trial.md",
-      "sha256": "55c5082c789f6d3df0fe220ea47cc62a12a928e26a4645e61430a2e5dd2b2a79"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/skill-eval-harness-trial.md",
-      "sha256": "cf8bda46b0f7c5c330306813a9edc1d7552a51506057668f65d30664ec00e27a"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/tdd-process-skill-trial.md",
-      "sha256": "953db2fdaf58f1eb56f5cf1b5bf1ed166a33a1d5ed244eb8a71edcdabf8e4fb0"
-    },
-    {
-      "path": "skills/agent-skill-evaluation/references/ui-design-ab-testing.md",
-      "sha256": "eff6221ba66ed2778331a814e436c6d8f6aed02c2a7639f44dc881ade274fcf4"
     },
     {
       "path": "skills/dev-environment-roi-audit/SKILL.md",
@@ -365,7 +296,7 @@
     },
     {
       "path": "skills/worktree-flow/SKILL.md",
-      "sha256": "a8a3c719d1220a203cc17759c88c8cd95e8101a4c882b68ef81339667712ae2a"
+      "sha256": "fe4cfe646d2cf704ea9021b1bb3af60e3a40743e73ea1d34c1dd4d5f2340e179"
     },
     {
       "path": "skills/worktree-flow/agents/openai.yaml",
@@ -377,11 +308,11 @@
     },
     {
       "path": "skills/worktree-flow/references/facts.md",
-      "sha256": "0af9e61211360b43053afc38c596eb69ba2380fcf512f84b6dba3b170f03b831"
+      "sha256": "e8c896461000bd5d919c4a23e4d74d869f3e66eb75d356e800188998750657da"
     },
     {
       "path": "skills/worktree-flow/references/glossary.md",
-      "sha256": "a2574ee41815108fc022cd8f35aa60194ff707e2b2402bf2317224b6cade173c"
+      "sha256": "a074f404d69d6059eed399708413d2f197e60c35ef569a9d04adf67d6cac116a"
     },
     {
       "path": "skills/worktree-flow/references/notify.md",
@@ -393,7 +324,7 @@
     },
     {
       "path": "skills/worktree-flow/references/sync.md",
-      "sha256": "fa90b0db4311b53678ba69fe7e8e78a6d878ff2aa6bf16ebccc9d8f959e69d32"
+      "sha256": "4d2d84bf8e7f4c39a314af9cf48e19a980806a7105c40afade51884f932f74a7"
     },
     {
       "path": "skills/worktree-flow/scripts/notify.zsh",
@@ -401,11 +332,11 @@
     },
     {
       "path": "skills/worktree-flow/scripts/test_worktree_flow.py",
-      "sha256": "005d86434e12d909c663cc7205c884f7f294e8590dd3ac15018f5ef6afa28011"
+      "sha256": "eb08f9deb8c8a5398364676bd55b60bcffc623e23f6f8d7f06ce17b6e4e59ee9"
     },
     {
       "path": "skills/worktree-flow/scripts/worktree_flow.py",
-      "sha256": "458b1ce67f9c8ae607110c9b845e4f4e1aeef17f47127d9b90754132da1697f0"
+      "sha256": "e73ec9d39ba3614d5c84fef901b7a8c9c8591b5d80f436d275eba082c529fbc4"
     }
   ]
 }

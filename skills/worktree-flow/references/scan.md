@@ -2,16 +2,16 @@
 
 ## 扫描 JSON
 
-| 字段                                             | 用法                                                                                                                                                                                                                      |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mode`、`modeReason`、`primary`                  | 主目录看 `path`、`branch`（游离时为空）、`offDefault`、`liveTerminals`、`othersWorking`。最后一项统计除 `$ORCA_PANE_KEY` 外处于 working 的 agent。                                                                        |
-| `strayBranches`、`reviewBranches`                | 无 Worktree 且分别为 `stray`、`needs-review` 的分支。要查其他已无目录的分支用 `landed`。                                                                                                                                  |
-| `shortHead`、`subject`、`landing`、`dirMismatch` | HEAD 前 7 位、标题、合入状态、路径结尾与分支名是否不符。Orca 工作区不会标记不符，游离时 `dirMismatch` 为 null。                                                                                                           |
-| `dirty`、`ignored`                               | 未提交路径数、不可再生成的忽略路径数。折叠目录通常计一条。一次 `git --no-optional-locks status` 读取。`dirtyFiles`、`ignoredFiles` 各最多取 10 条。                                                                       |
-| `branchSaved`                                    | 另一分支、标签或远端引用是否包含分支的全部提交。游离 HEAD 则看是否有引用包含它。                                                                                                                                          |
-| `saved`                                          | 更严格的 Saved。默认、trunk、test、prerelease（不含自身本地分支）、非 `mr/*` 远端分支或 Archive ref 可保住提交。只有 CI 临时 `mr/*` 时，`branchSaved=true` 仍可有 `saved=false`。没有合入记录可用时不能反向推断数据丢失。 |
-| `unpushed`                                       | 本地已知远端跟踪引用都不含的 HEAD 提交数。无远端引用或不可读时为 null。它不触发 fetch，0 也不等于 Saved。                                                                                                                 |
-| `branchDeletable`                                | 扫描时需有分支、`removable` 且 `landing` 为 `in-default` / `in-parent`。字段不授予删除权限。                                                                                                                              |
+| 字段 | 用法 |
+| --- | --- |
+| `mode`、`modeReason`、`primary` | 主目录看 `path`、`branch`（游离时为空）、`offDefault`、`liveTerminals`、`othersWorking`。最后一项统计除 `$ORCA_PANE_KEY` 外处于 working 的 agent。 |
+| `strayBranches`、`reviewBranches` | 无 Worktree 且分别为 `stray`、`needs-review` 的分支。要查其他已无目录的分支用 `landed`。 |
+| `shortHead`、`subject`、`landing`、`dirMismatch` | HEAD 前 7 位、标题、合入状态、路径结尾与分支名是否不符。Orca 工作区不会标记不符，游离时 `dirMismatch` 为 null。 |
+| `dirty`、`ignored` | 未提交路径数、不可再生成的忽略路径数。折叠目录通常计一条。一次 `git --no-optional-locks status` 读取。`dirtyFiles`、`ignoredFiles` 各最多取 10 条。 |
+| `branchSaved` | 另一分支、标签或远端引用是否包含分支的全部提交。游离 HEAD 则看是否有引用包含它。 |
+| `saved` | 更严格的 Saved。默认、trunk、test、prerelease（不含自身本地分支）、非 `mr/*` 远端分支或 Archive ref 可保住提交。只有 CI 临时 `mr/*` 时，`branchSaved=true` 仍可有 `saved=false`。没有合入记录可用时不能反向推断数据丢失。 |
+| `unpushed` | 本地已知远端跟踪引用都不含的 HEAD 提交数。无远端引用或不可读时为 null。它不触发 fetch，0 也不等于 Saved。 |
+| `branchDeletable` | 扫描时需有分支、`removable` 且 `landing` 为 `in-default` / `in-parent`。字段不授予删除权限。 |
 
 目录缺失时短提交号和标题为空，文件样本为空，忽略数为 0，`branchSaved=false`，`unpushed=null`。以 `missing` 或 `unreadable` 为准，不把空值当作检查通过。
 

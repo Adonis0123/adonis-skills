@@ -15,15 +15,16 @@ metadata:
 
 ## 按任务选一条
 
-| 用户要做什么                                 | 第一步                                                                                                                                                                    |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 查当前仓目录、分支、起点或仓库模式           | `python3 "$FLOW" --json scan --no-remote --repo . --no-prune`。读 `repos[].mode`、`primary` 和 `worktrees[]` 的 `path → branch → base → landing`，不查 Request 或清记录。 |
-| 新任务、接着做或临时看 PR                    | 已检出就复用。需要新目录时按「新建或复用」核对分支，再用 `new`。                                                                                                          |
-| “Is it merged?”、查是否进主干、test 或父分支 | 只用 `python3 "$FLOW" --json landed feat/a feat/b`。替换成实际本地分支名，同仓一次查完。                                                                                  |
-| 清理或只删分支                               | `python3 "$FLOW" scan` 默认扫描配置的全部范围，未配置范围时扫当前仓。按下方「清理」报告，需完整字段时在 `scan` 前加 `--json`。只看清单、不清记录时加 `--no-prune`。       |
-| 明确放弃未合入的工作                         | 读 [放弃与恢复](references/cleanup.md#放弃与恢复)，先预演 `abandon`。不要从普通清理自动转入。                                                                             |
-| trunk 任务完成，等用户合入                   | `python3 "$FLOW" ready feat/topic` 只记标记，下次同步才改看板。                                                                                                           |
-| 看板预演、交付后同步、超期或主目录提醒       | 按下方「同步」选 `sync`。发送提醒是单独操作。                                                                                                                             |
+| 用户要做什么 | 第一步 |
+| --- | --- |
+| 查当前仓目录、分支、起点或仓库模式 | `python3 "$FLOW" --json scan --no-remote --repo . --no-prune`。读 `repos[].mode`、`primary` 和 `worktrees[]` 的 `path → branch → base → landing`，不查 Request 或清记录。 |
+| 新任务、接着做或临时看 PR | 已检出就复用。需要新目录时按「新建或复用」核对分支，再用 `new`。 |
+| “Is it merged?”、查是否进主干、test 或父分支 | 只用 `python3 "$FLOW" --json landed feat/a feat/b`。替换成实际本地分支名，同仓一次查完。 |
+| 清理或只删分支 | `python3 "$FLOW" scan` 默认扫描配置的全部范围，未配置范围时扫当前仓。按下方「清理」报告，需完整字段时在 `scan` 前加 `--json`。只看清单、不清记录时加 `--no-prune`。 |
+| 明确放弃未合入的工作 | 读 [放弃与恢复](references/cleanup.md#放弃与恢复)，先预演 `abandon`。不要从普通清理自动转入。 |
+| 补记或改正分支合回哪里 | `python3 "$FLOW" set-parent feat/a feat/topic`。直接合进默认分支就写默认分支名。同时改 Git 记录和 Orca 层级，不手改 `git config` 或 Orca。 |
+| trunk 任务完成，等用户合入 | `python3 "$FLOW" ready feat/topic` 只记标记，下次同步才改看板。 |
+| 看板预演、交付后同步、超期或主目录提醒 | 按下方「同步」选 `sync`。发送提醒是单独操作。 |
 
 ## 所有任务
 
@@ -41,10 +42,19 @@ metadata:
 ```bash
 python3 "$FLOW" new feat/topic --display-name "主题 › 要做的事"
 python3 "$FLOW" new feat/topic-api --parent feat/topic --display-name "主题 › 接口"
+python3 "$FLOW" new hotfix/topic-qa --parent feat/topic --display-name "主题 › 修 QA 缺陷"
 python3 "$FLOW" new feat/someone-pr --display-name "看 PR › 改了什么"
 ```
 
-三行分别是新分支、Sub-branch 和已有分支。新分支从 `--base`、本地 `--parent`、本地 trunk/default 依次选起点，用 `--no-track`，记录完整 `branch.<b>.base` 和给定的 `.parent`。Sub-branch 用 `feat/<topic>-<part>`，父分支必须在本地。拆分任务时仅 Integration branch 走交付，不擅自带入他人提交。
+四行分别是新分支、Sub-branch、需求分支上的修复和已有分支。
+
+**先定合回哪里（Landing branch），再定从哪开始。** `--parent` 写合回的分支，不写就是默认分支。`--base` 只在起点和它不同时才写。
+
+- 不写 `--base` 时，从合回分支本地和 origin 两份里较新的一份开始，分叉时用本地。branch 模式下的默认分支总用 origin 那份。它可以只在 origin 上，但 `new` 不 fetch，要最新的先自己 fetch。
+- `--base` 是别的任务分支却没写 `--parent`，`new` 会拒绝。按报错三选一：合回起点、合回别的分支、直接进默认分支。看不出就问用户，不按起点猜。只收集改动供测试的分支不能当 Landing branch，只合到那里，上线会漏。`test`、`prerelease` 会被拒绝，其他名字工具认不出，要自己判断。
+- `--base` 带有合回分支没有的提交时也拒绝，因为合回时会一起带进去。首选去掉 `--base`。要改的代码还不在 `--parent` 里，先告诉用户，用户同意才加 `--carry-base`。
+
+新分支用 `--no-track`，记录 `branch.<b>.base`、`.basecommit`（切出时的提交）和 `.parent`。Sub-branch 用 `feat/<topic>-<part>`。拆分任务时仅 Integration branch 走交付，不擅自带入他人提交。
 
 只用 `new` 创建 `<repo>/.worktrees/<branch>/`，临时 PR 也一样。目录占用或 `feat/a` 与 `feat/a/b` 冲突时，新任务改名，指定分支则报冲突。不要换目录、裸跑 `git worktree add` 或用宿主另建。脚本尝试在 `info/exclude` 添加一次 `/.worktrees/`，有 Orca 时显示外部目录并同步给定的显示名和父目录。看返回路径和警告，别因看板失败重复建。
 
@@ -54,7 +64,7 @@ python3 "$FLOW" new feat/someone-pr --display-name "看 PR › 改了什么"
 
 `python3 "$FLOW" landed feat/topic` 可看单条。核对 `target`、`preDefault`、分支和 `fetch` 的成功标志、时间与错误。默认定向抓取主干和已知的 test/prerelease。抓取失败或 `--no-fetch` 只报本地证据，不能证明远端现状。实际目标是 main 就不能据此说进了 master。不可用提交祖先、Request 或看板代判，squash 和 cherry-pick 会改变提交号。
 
-- `in-default` 已进默认目标。trunk 按本地主干判，远端另看可选的 `originHas`。`in-parent` 只说明进本地集成分支。`in-test` 指进 test 或 prerelease。
+- `in-default` 已进默认目标。trunk 按本地主干判，远端另看可选的 `originHas`。`in-parent` 只说明进了集成分支的本地或 origin 副本，origin 副本不会自动 fetch。`in-test` 指进 test 或 prerelease。
 - `in-progress` 含尚无自身提交。`stray` 表示目录已无、还没合入。`needs-review`、回退或证据冲突交人判断。`unknown` 不下结论。
 - 不指定名称时查全部本地分支，跳过 `mr/*` 和长期分支。判读回退、固定结果或排查模式时读 [仓库与合入证据](references/facts.md)。
 

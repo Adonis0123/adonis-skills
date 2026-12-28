@@ -95,7 +95,6 @@ Each plugin's README covers what it blocks, configuration and limits. They suppo
 | **Local environment**                                                           |                                                                                                                                                                         |
 | [`agent-practice-audit`](./skills/agent-practice-audit)                         | Score your coding-agent usage from local session logs against verified official practices; local report with trends.                                                    |
 | [`dev-environment-roi-audit`](./skills/dev-environment-roi-audit)               | Audit MCP servers, skills, and instruction files with real logs; keep, narrow, or remove by ROI.                                                                        |
-| [`agent-skill-evaluation`](./skills/agent-skill-evaluation)                     | Trial agent skills before installing: run candidates on the same real task in a temp directory, score them, then keep, try or install.                                  |
 | [`disk-tidy`](./skills/disk-tidy)                                               | Find what filled a developer Mac's disk, rank caches and app data by risk, and clean only what you approve.                                                             |
 | [`file-tidy`](./skills/file-tidy)                                               | Sort Desktop, Downloads and home files into one numbered `~/Files` Root with verified, reversible moves.                                                                |
 | [`worktree-flow`](./skills/worktree-flow)                                       | Open worktrees with a recorded base, check whether a branch has landed (squash-aware), sync Orca status, and safely remove finished worktrees and branches you confirm. |
@@ -143,7 +142,7 @@ flowchart LR
   repo --> web["Web catalog<br/>adonis-skills.vercel.app"]
 ```
 
-- Some skills (`agent-dispatch`, `agent-skill-evaluation`, `dev-environment-roi-audit`; listed in `.export-manifest.json`) are exported from a private source. Machine- or company-specific details stay in `references/local-*.md` files that are never exported.
+- Some skills (`agent-dispatch`, `dev-environment-roi-audit`, `worktree-flow`; listed in `.export-manifest.json`) are exported from a private source. Machine- or company-specific details stay in `references/local-*.md` files that are never exported.
 - Third-party skills are only linked, never vendored.
 - Every skill is a directory `skills/<name>/` with a `SKILL.md` whose frontmatter `name` equals the directory name.
 

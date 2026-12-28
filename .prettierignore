@@ -1,8 +1,5 @@
 # Generated build inputs are written by scripts/generate-skills-index.mjs; formatting them by hand or in lint-staged creates churn.
 apps/web/src/generated/
-# Exported from a private source by an allowlist export (see .export-manifest.json); formatting them here would drift from the source.
-skills/installed-app-feature-inventory/
-skills/dev-environment-roi-audit/
 .export-manifest.json
 # Written by scripts/sync-brand-tokens.mjs; brand:check compares them byte for byte, so formatting breaks CI.
 apps/web/src/styles/brand/
@@ -11,3 +8,8 @@ apps/web/src/styles/theme-roles.css
 /DESIGN.md
 # Vendored third-party minified bundle: formatting would unminify it.
 skills/agent-dispatch/scripts/vendor/
+# BEGIN exported paths (written by the export; formatting them would drift from the source)
+skills/agent-dispatch
+skills/dev-environment-roi-audit
+skills/worktree-flow
+# END exported paths

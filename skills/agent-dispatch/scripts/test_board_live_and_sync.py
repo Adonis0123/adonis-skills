@@ -46,7 +46,7 @@ class BoardLiveAndSyncTests(BoardTestCase):
         with mock.patch.object(board.time, "sleep", side_effect=finish_stream):
             code, out, err = self.run_cli("--run", rd, "watch", "--timeout", "60", "--interval", "1")
         self.assertEqual(code, 0, err)
-        self.assertIn("卡片：做完了", out)
+        self.assertIn("卡片: finished", out)
         after_html = Path(page_path).read_text(encoding="utf-8")
         self.assertIn("待主控 AI 汇总", after_html)
         self.assertIn("看板自动刷新已修好", after_html)
@@ -77,7 +77,7 @@ class BoardLiveAndSyncTests(BoardTestCase):
                 mock.patch.object(board.time, "sleep", side_effect=finish):
             code, out, _ = self.run_cli("--run", rd, "watch", "--timeout", "60", "--interval", "1")
         self.assertEqual(code, 0)
-        self.assertIn("卡片：做完了", out)
+        self.assertIn("卡片: finished", out)
 
     # R1-02: watch + close race must never overwrite archived/closed board or recreate runs/<id>
     def test_r1_02_watch_cannot_overwrite_closed_board_on_concurrent_close(self):

@@ -17,16 +17,24 @@ python3 "$FLOW" sync --root ~/work --root ~/coding --report /tmp/worktree-flow.t
 
 脚本跳过长期任务分支和 `mr/*`，为关联目录导入存在的 `refs/heads/` 或 `refs/remotes/` 格式的 Orca `baseRef`。仅填缺失的 `branch.<b>.base`，不覆盖已有值。预演显示 `would-import`。
 
-| 关联目录的判据，按顺序匹配                                                       | 看板状态      |
-| -------------------------------------------------------------------------------- | ------------- |
-| `in-default` 或 `in-parent`                                                      | `completed`   |
-| `in-test`，或 branch 模式有 open Request，或 trunk 的 `in-progress` 已标 `ready` | `in-review`   |
-| 其余 `in-progress`                                                               | `in-progress` |
-| 其他                                                                             | 保持原状      |
+| 关联目录的判据，按顺序匹配 | 看板状态 |
+| --- | --- |
+| `in-default` 或 `in-parent` | `completed` |
+| `in-test`，或 branch 模式有 open Request，或 trunk 的 `in-progress` 已标 `ready` | `in-review` |
+| 其余 `in-progress` | `in-progress` |
+| 其他 | 保持原状 |
 
 - 主目录是仓库入口。有活跃终端、其他 working agent 或 2 天内 Orca 活动时为 `in-progress`，否则为 `todo`。上次实际写状态、标题或评论前 5 秒至后 60 秒内的活动忽略。未写入时不更新这个时间。
 - 首次设置时，标题为空、自动生成或恰为分支名才改成仓库目录名。手填但恰为分支名也算自动。评论为空且配置了 `ownerTags` 时填归属标签。例如 `{"~/work":"work","~/oss":"oss","~":"home"}`，按完整路径段取最长匹配。
 - 状态、标题和评论若与上次写入不同，保留用户改动。首次遇到已有非默认状态也不强改。上次值保存在 `$XDG_STATE_HOME/worktree-flow/orca-status.json`（默认 `~/.local/state/worktree-flow/orca-status.json`），标题和评论在 `(primary-labels)` 下。脚本不直接写 unread。Orca 实际改状态是否联动活动时间或未读数尚未核实。
+
+## 合回关系
+
+`branch.<b>.parent` 是唯一依据，Orca 层级是它的投影。`--dry-run` 只列出 `would-import` 和 `would-nest`。
+
+- 卡片和记录不一致、且不一致来自未完成的写入时补写，含挂上和移回顶层。用户手动挪过的不改回，报 `user-edited`。上次写入值在状态文件的 `(parents)` 下。
+- 没有记录、但有人在 Orca 里明确指定过父卡片时，导入到 Git 配置。Orca 按终端位置自动推断的不导入。
+- 起点是别的任务分支又没有记录的，在输出末尾列 `no parent`。先弄清合回哪里，再用行内的 `set-parent` 补，不按起点猜。
 
 ## 主目录偏离与超期
 

@@ -1474,6 +1474,17 @@ def answered_this_round(run: dict, lane: dict) -> bool:
                for a in run["asks"])
 
 
+# Why a Lane needs the Coordinator: the Board's text for the user, and watch's text for the Coordinator.
+ATTENTION_REASONS = {
+    "stream_failed": ("这个任务跑报错了，等主控 AI 处理", "the run ended in an error; handle it"),
+    "exited": ("这个 AI 窗口已关闭（Orca 进程退出），主控 AI 会接手检查", "its Orca window exited; check what it left"),
+    "failed": ("没做完，等主控 AI 处理", "reported failed; handle it"),
+    "handback": ("超出这个任务的范围，交回给主控 AI 重新安排", "handed back as out of scope; reassign it"),
+    "blocked": ("你的回答已收到，等主控 AI 转给它继续", "the user has answered; relay the answer so it can continue"),
+}
+COORDINATOR_REASONS = dict(ATTENTION_REASONS.values())
+
+
 def lane_state(facts: dict) -> tuple[str, str | None]:
     """The one state a Lane shows, and why it needs the Coordinator (a flag) or None.
 
@@ -1491,12 +1502,11 @@ def lane_state(facts: dict) -> tuple[str, str | None]:
     if facts["open_asks"] or "needs-you" in (facts["state"], facts["session"]) or (outcome == "blocked" and not facts["answered"]):
         return "needs-you", None
     if ended and facts["stream_failed"]:
-        return "attention", "这个任务跑报错了，等主控 AI 处理"
+        return "attention", ATTENTION_REASONS["stream_failed"][0]
     if exited:
-        return "attention", "这个 AI 窗口已关闭（Orca 进程退出），主控 AI 会接手检查"
+        return "attention", ATTENTION_REASONS["exited"][0]
     if outcome in ("failed", "handback", "blocked"):
-        return "attention", {"failed": "没做完，等主控 AI 处理", "handback": "超出这个任务的范围，交回给主控 AI 重新安排",
-                             "blocked": "你的回答已收到，等主控 AI 转给它继续"}[outcome]
+        return "attention", ATTENTION_REASONS[outcome][0]
     if outcome == "succeeded" or ended:
         return "finished", "这部分做完了，等主控 AI 汇总验收"
     if facts["state"] == "queued" or facts["waiting_on"]:
@@ -2129,13 +2139,13 @@ def watch_events(view: dict) -> dict[str, tuple[str, str]]:
     for lane in view["lanes"]:
         name = str(lane.get("title") or lane["id"])
         if lane["state"] == "needs-you":
-            events[lane["id"]] = ("needs-you", f"{name}：在等回答")
+            events[lane["id"]] = ("needs-you", f"{name}: waiting for an answer")
         elif lane["state"] == "attention":
-            events[lane["id"]] = ("attention", f"{name}：{lane.get('reason') or '等主控 AI 处理'}")
+            events[lane["id"]] = ("attention", f"{name}: {COORDINATOR_REASONS.get(lane.get('reason'), 'needs you to handle it')}")
         elif lane["state"] == "finished":
-            events[lane["id"]] = ("ended", f"{name}：做完了，去汇总验收")
+            events[lane["id"]] = ("ended", f"{name}: finished; integrate and verify")
         elif lane["state"] == "stale":
-            events[lane["id"]] = ("stale", f"{name}：{plain_age(lane['silent_for'])}没有动静，去看日志")
+            events[lane["id"]] = ("stale", f"{name}: silent for {age(lane['silent_for'])}; check its log")
     return events
 
 
@@ -2170,7 +2180,7 @@ def watch(run_dir: str, timeout: int, interval: int) -> int:
     refresh_board(orca_map, sessions_map)
     watched = [l for l in view["lanes"] if l["ledger_state"] in ("working", "needs-you") and (l.get("output") or l.get("session") or l.get("dispatch"))]
     if not watched:
-        print("没有可以盯的任务：在做的任务都没有 --output、--session 或 --dispatch")
+        print("Nothing to watch: no working task has --output, --session or --dispatch")
         return 0
     # Only a change wakes the Coordinator: things already pending at start were seen when it chose to wait.
     def report(events: dict) -> int:
@@ -2178,7 +2188,7 @@ def watch(run_dir: str, timeout: int, interval: int) -> int:
         print("\n".join(text for _, text in fresh.values()))
         pending = [text for k, (_, text) in events.items() if k not in fresh]
         if pending:
-            print("仍待处理：" + "；".join(pending))
+            print("Still pending: " + "; ".join(pending))
         return 0
 
     deadline = time.time() + max(1, timeout)
@@ -2187,14 +2197,14 @@ def watch(run_dir: str, timeout: int, interval: int) -> int:
         if stopped(run_dir):
             view, _, orca_map, sessions_map = current()
             refresh_board(orca_map, sessions_map)
-            print("Run 已叫停")
+            print("Run stopped (STOP marker)")
             return 0
         view, now_events, orca_map, sessions_map = current()
         refresh_board(orca_map, sessions_map)
         if any(before.get(k, ("",))[0] != v[0] for k, v in now_events.items()):
             return report(now_events)
     refresh_board(orca_map, sessions_map)
-    print(f"{plain_age(timeout)}内没有任务结束；{state_line(view)}。需要的话再挂一次 {WATCH_AGAIN}")
+    print(f"No task ended within {age(timeout)}; {state_line(view)}. Re-arm if needed: {WATCH_AGAIN}")
     return 0
 
 
@@ -2202,8 +2212,8 @@ def next_step_hint(run_dir: str, view: dict) -> str | None:
     """After dispatching or asking, the Coordinator must keep watching Lanes, not wait for the user."""
     if any(l.get("ledger_state", l["state"]) == "working" and (l.get("output") or l.get("session") or l.get("dispatch")) for l in view["lanes"]):
         script = os.path.abspath(__file__)
-        return (f"下一步：后台运行 python3 {script} --run {run_dir} {WATCH_AGAIN}（Claude Code 用 run_in_background），"
-                "任务结束、报错、要你回答或久无动静时它会退出提醒，满 10 分钟没有事件也会返回；别干等用户回复")
+        return (f"Next: run in the background: python3 {script} --run {run_dir} {WATCH_AGAIN} (Claude Code: run_in_background). "
+                "It exits when a task ends, fails, needs an answer or goes silent, or after 10 minutes without an event; do not sit waiting for a user reply")
     return None
 
 
@@ -2722,8 +2732,8 @@ def _main(argv: list[str] | None = None) -> int:
                     fields[key] = _read_utf8_field(getattr(args, flag), f"--{flag.replace('_', '-')}")
             lane = add_lane(run, fields, run_dir=run_dir) if args.action == "add" else set_lane(run, args.id, fields)
             if lane["state"] == "done" and lane.get("summary") is None and lane.get("result") is None and not lane.get("output"):
-                print(f"dispatch_board: 提醒：{lane['id']} 已完成但没有成果。补一条 lane set --id {lane['id']} --summary-file <摘要>，"
-                      "否则看板只写“完成”；子 agent 也要在派出前 lane add", file=sys.stderr)
+                print(f"dispatch_board: warning: {lane['id']} is done but has no result. Add one: lane set --id {lane['id']} --summary-file <summary>, "
+                      "otherwise the Board only says “完成”; register subagents with lane add before dispatch too", file=sys.stderr)
         elif args.cmd in ("step", "decision", "artifact", "commit"):
             record = {k: v for k, v in vars(args).items() if k not in ("run", "cmd", "action") and v is not None}
             rows = run.setdefault({"step": "steps", "decision": "decisions", "artifact": "artifacts", "commit": "commits"}[args.cmd], [])

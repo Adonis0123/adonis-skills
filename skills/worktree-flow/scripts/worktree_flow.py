@@ -6,8 +6,10 @@ Removing a worktree deletes its folder but keeps its branch, so it can be checke
 for a Sub-branch, in its Integration branch (in-parent); a branch whose commits are not Saved gets an
 Archive ref first.
 
-  new     create <repo>/.worktrees/<branch>/ with --no-track and record base/parent in git config
+  new     create <repo>/.worktrees/<branch>/ with --no-track and record base/parent in git config;
+          refused until the Landing branch is known (--parent) when the base is another task's branch
   landed  Landing state of branches (targeted fetch of default/test/prerelease first)
+  set-parent  record which branch a branch lands in, in git config and on the Orca board
   ready   mark a trunk-mode branch as done and waiting to land
   scan    prune records of worktrees whose folder is gone, then report every linked worktree
   sync    project Landing states onto Orca's board status, list branches stuck in test, expire archives
@@ -30,6 +32,8 @@ Python 3.9+, standard library only; git 2.38+. Exit code 0 on success, 1 when an
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -329,6 +333,12 @@ ORCA_FAILED = "orca CLI found but `orca worktree list` failed: pinned and live-t
 ORCA_ERRORS: List[str] = []  # set by the last orca_worktrees() call; shown as a warning
 
 
+def orca_parent(w: dict) -> Optional[str]:
+    """Real path of the card this one is nested under; the id is `<repo id>::<path>`."""
+    path = str(w.get("parentWorktreeId") or "").partition("::")[2]
+    return os.path.realpath(path) if path else None
+
+
 def orca_worktrees() -> Dict[str, dict]:
     """Real path -> {pinned, activity, status, live, working} for every worktree Orca lists; {} when
     Orca is unavailable. `worktree list` omits worktrees of repos whose external worktrees are hidden
@@ -348,6 +358,8 @@ def orca_worktrees() -> Dict[str, dict]:
                 "activity": at / 1000 if isinstance(at, (int, float)) else 0.0,
                 "status": w.get("workspaceStatus"),
                 "baseRef": w.get("baseRef"),
+                "parent": orca_parent(w),
+                "parentExplicit": ((w.get("lineage") or {}).get("capture") or {}).get("confidence") == "explicit",
                 "main": bool(w.get("isMainWorktree")),
                 "displayName": w.get("displayName"),
                 "displayNameMode": w.get("displayNameMode"),
@@ -786,6 +798,57 @@ def long_lived_branch(repo: str, branch: str) -> bool:
     return branch in LONG_LIVED or branch in (default_branch(repo), tool_cfg(repo, "trunk"))
 
 
+def branch_name(ref: str) -> str:
+    """The branch a ref or `origin/x` stands for, whichever copy of it was named."""
+    for prefix in ("refs/heads/", "refs/remotes/origin/", "origin/"):
+        if ref.startswith(prefix):
+            return ref[len(prefix):]
+    return ref
+
+
+def branch_refs(repo: str, branch: str) -> List[str]:
+    """The local and origin copies of a branch that exist. A teammate's branch may be only on origin,
+    and the local copy of a shared one is often behind."""
+    return [r for r in ("refs/heads/" + branch, "refs/remotes/origin/" + branch) if ref_exists(repo, r)]
+
+
+def landing_copy(repo: str, branch: str) -> Optional[str]:
+    """The copy of a Landing branch that work really lands in, also the start point for it: origin's for
+    a long-lived branch in branch mode (it lands through a request); otherwise origin's when the local
+    one is absent or merely behind it, else the local one."""
+    refs = branch_refs(repo, branch)
+    if len(refs) == 2:
+        if long_lived_branch(repo, branch) and repo_mode(repo)[0] == "branch" or is_ancestor(repo, refs[0], refs[1]):
+            return refs[1]
+    return refs[0] if refs else None
+
+
+def parent_of(repo: str, branch: str) -> Optional[str]:
+    """The recorded Landing branch when it is an Integration branch; None when the branch lands
+    directly in a long-lived branch or nothing is recorded."""
+    parent = cfg_get(repo, f"branch.{branch}.parent")
+    return parent if parent and not long_lived_branch(repo, parent) else None
+
+
+def carried(repo: str, start: str, parent: str) -> Optional[int]:
+    """Commits in start, merges included, that landing in parent would bring along; 0 when merging it
+    would change nothing there, None when Git could not tell. Judged by the merge result, not by
+    patch history: a change that was cherry-picked and then reverted would come back."""
+    target = landing_copy(repo, parent)
+    if not target:
+        return None
+    rc, out = git(repo, "rev-list", "--count", start, "--not", target, timeout=SLOW)
+    if rc != 0 or not out.strip().isdigit():
+        return None
+    if int(out):
+        rc, tree = git(repo, "merge-tree", "--write-tree", target, start, timeout=SLOW)
+        if rc not in (0, 1):  # 1: the merge has conflicts, so it does change something
+            return None
+        if rc == 0 and tree.split("\n", 1)[0].strip() == git(repo, "rev-parse", target + "^{tree}")[1].strip():
+            return 0
+    return int(out)
+
+
 def classify(ctx: RepoCtx, target: str, ref: str) -> str:
     """equiv | noop | subject | partial | none | unknown, by confidence (branch_classify):
     equiv   every commit the ref carries has a patch-equivalent on target (merge commits never do)
@@ -935,16 +998,16 @@ def branch_saved(ctx: RepoCtx, ref: str) -> bool:
     return rc == 0 and not out.strip()
 
 
-def fresh_branch(ctx: RepoCtx, branch: str) -> bool:
-    """No own commits: the tip is already on the base or default branch and either the branch never
+def fresh_branch(ctx: RepoCtx, branch: str, base: Optional[str], parent: Optional[str]) -> bool:
+    """No own commits: the tip is already on the base, parent or default branch and either the branch never
     moved since it was created (reflog), or without a reflog its tip lies on that branch's
     first-parent line (a branch merged by a merge commit sits beside it)."""
     repo = ctx.repo
     if cfg_get(repo, f"branch.{branch}.landed"):
         return False  # it once landed own commits, so it is not fresh (matters when the reflog is gone)
     tip = rev(repo, "refs/heads/" + branch)
-    base = cfg_get(repo, f"branch.{branch}.base")
-    homes = [r for r in (base, ctx.target, *ctx.pre) if r and ref_exists(repo, r)]
+    homes = [r for r in (base, *(branch_refs(repo, parent) if parent else ()), ctx.target, *ctx.pre)
+             if r and ref_exists(repo, r)]
     if not tip or not any(is_ancestor(repo, tip, r) for r in homes):
         return False  # e.g. `git subtree split` creates a branch whose history is all its own
     rc, out = git(repo, "reflog", "show", "--format=%H", "refs/heads/" + branch)
@@ -985,14 +1048,16 @@ def landed_at(ctx: RepoCtx, target: str, ref: str, verdict: str) -> Tuple[Option
 _pin_lock = threading.Lock()
 
 
-def landing(ctx: RepoCtx, branch: str, has_worktree: bool, ref: Optional[str] = None) -> dict:
-    """Landing state of one local branch (or an archived commit via ref)."""
+def landing(ctx: RepoCtx, branch: str, has_worktree: bool, ref: Optional[str] = None,
+            base: Optional[str] = None, parent: Optional[str] = None) -> dict:
+    """Landing state of one local branch (or an archived commit via ref). base and parent stand in for
+    the recorded ones when a dry run would import them."""
     repo = ctx.repo
     ref = ref or "refs/heads/" + branch
     local = ref.startswith("refs/heads/")
     # An archived commit's branch may be gone or reused, so its git config says nothing about it.
     conf = (lambda key: cfg_get(repo, f"branch.{branch}.{key}")) if local else (lambda key: None)
-    base, parent, pin = conf("base"), conf("parent"), conf("landed")
+    base, parent, pin = base or conf("base"), parent or conf("parent"), conf("landed")
     info = {"branch": branch, "state": "in-progress", "mode": ctx.mode, "hasWorktree": has_worktree,
             "base": base, "parent": parent, "ready": conf("ready") == "true",
             "targets": {}, "reverted": [], "saved": False, "pinned": pin}
@@ -1003,7 +1068,7 @@ def landing(ctx: RepoCtx, branch: str, has_worktree: bool, ref: Optional[str] = 
         return info
     info["head"] = tip
     info["saved"] = branch_saved(ctx, ref)
-    if ref.startswith("refs/heads/") and fresh_branch(ctx, branch):
+    if ref.startswith("refs/heads/") and fresh_branch(ctx, branch, base, parent):
         info["why"] = "no own commits"
         return info
     verdicts: Dict[str, str] = {}
@@ -1038,11 +1103,13 @@ def landing(ctx: RepoCtx, branch: str, has_worktree: bool, ref: Optional[str] = 
             # Trunk mode has no needs-review: partial evidence is shown in targets for a person.
             info["state"] = "in-progress" if has_worktree else "stray"
         return info
-    parent_ref = "refs/heads/" + parent if parent else None
     landed_parent = False
-    if not landed_default and parent_ref and ref_exists(repo, parent_ref):
-        verdicts[parent_ref] = classify(ctx, parent_ref, ref)
-        landed_parent = verdicts[parent_ref] in LANDED_VERDICTS
+    if not landed_default and parent and not ctx.long_lived(parent):
+        for parent_ref in branch_refs(repo, parent):
+            verdicts[parent_ref] = classify(ctx, parent_ref, ref)
+            if verdicts[parent_ref] in LANDED_VERDICTS and not landed_parent:
+                landed_parent = True
+                info["parentOriginOnly"] = parent_ref.startswith("refs/remotes/")
     if not landed_default:
         for t in ctx.pre:
             verdicts[t] = classify(ctx, t, ref)
@@ -1256,6 +1323,59 @@ def import_orca_base(repo: str, worktrees: List[dict], orca: Dict[str, dict], dr
     return done
 
 
+def import_orca_parent(repo: str, worktrees: List[dict], orca: Dict[str, dict], dry_run: bool) -> List[dict]:
+    """Copy a nesting someone set on the Orca board into branch.<b>.parent where git config has none.
+    A nesting Orca inferred (from the terminal that ran the create) says nothing about landing."""
+    done = []
+    branch_at = {os.path.realpath(w["path"]): w.get("branch") for w in worktrees}
+    for w in worktrees:
+        b, card = w.get("branch"), orca.get(os.path.realpath(w["path"])) or {}
+        parent = branch_at.get(card.get("parent")) if card.get("parentExplicit") else None
+        if not b or not parent or cfg_get(repo, f"branch.{b}.parent") or long_lived_branch(repo, parent) \
+                or bad_parent(repo, b, parent):
+            continue
+        if dry_run:
+            done.append({"branch": b, "parent": parent, "action": "would-import"})
+        elif cfg_set(repo, f"branch.{b}.parent", parent):
+            done.append({"branch": b, "parent": parent, "action": "imported"})
+    return done
+
+
+def sync_parent(repo: str, path: str, branch: str, on_wt: Dict[str, str], orca: Dict[str, dict], state: dict,
+                dry_run: bool) -> Optional[dict]:
+    """Make a card's nesting match the recorded parent, unless the user moved it since our last write."""
+    parent, key = cfg_get(repo, f"branch.{branch}.parent"), os.path.realpath(path)
+    card = orca.get(key)
+    if not card or "parent" not in card or not parent:
+        return None
+    direct = long_lived_branch(repo, parent)
+    if not direct and parent not in on_wt:
+        return None
+    want, cur = None if direct else os.path.realpath(on_wt[parent]), card["parent"]
+    last = (state.get("(parents)") or {}).get(key) or {}
+    last = last.get("parent") if last.get("branch") == branch else None
+    row = {"branch": branch, "parent": parent}
+    if cur == want:
+        row["action"] = "unchanged"
+    elif cur != last:
+        row["action"] = "user-edited"
+        return row
+    elif dry_run:
+        row["action"] = "would-nest"
+    elif orca_card_parent(path) != (True, cur):
+        # orca was read before the fetch and the landing checks; the user may have moved it since.
+        row["action"] = "left"
+        return row
+    elif orca_nest(path, None if direct else on_wt[parent]):
+        row["action"] = "nested"
+    else:
+        row["action"], row["error"] = "error", "orca worktree set failed"
+        return row
+    if not dry_run:
+        remember_nesting(path, branch, want)
+    return row
+
+
 def list_repo(repo: str, dry_run: bool) -> Tuple[List[str], List[dict]]:
     """Prune, then the repository's linked worktrees in `git worktree list` order. The main worktree is
     never reported, so it is not assessed: its `git status` is usually the slowest of the repository."""
@@ -1428,21 +1548,38 @@ def delete_finished_branch(repo: str, branch: str, res: dict) -> None:
         res["branchError"] = LONG_LIVED_KEPT
         return
     land = landing(ctx, branch, False) if ctx.target else {"state": "unknown", "saved": False}
+    if land["state"] == "in-parent" and land.get("parentOriginOnly"):
+        # The remote-tracking ref may be old: the parent can have been reset or deleted since.
+        name = land["parent"]
+        if git(repo, "fetch", "--no-tags", "--quiet", "origin", f"+refs/heads/{name}:refs/remotes/origin/{name}",
+               timeout=SLOW)[0] != 0:
+            res["branchError"] = f"landed only in origin/{name}, which could not be fetched to confirm it; kept"
+            return
+        land = landing(RepoCtx(repo), branch, False)
+        if land.get("parentOriginOnly") and land["parent"] != name:
+            res["branchError"] = f"its parent changed from {name} to {land['parent']} during the check; kept, run again"
+            return
     if land["state"] not in FINISHED:
         res["branchError"] = f"branch is {land['state']}, not in-default or in-parent; kept"
         return
-    sha = rev(repo, "refs/heads/" + branch)
+    sha = land["head"]
     if not land["saved"]:
-        ref, err = write_archive(repo, branch, sha or "")
-        if err or not sha:
+        ref, err = write_archive(repo, branch, sha)
+        if err:
             res["branchError"] = f"could not write an Archive ref ({err}); kept"
             return
         res["archive"] = ref
-    # Squash merges leave the branch "not fully merged", so -d would refuse; Landing says it is done.
-    rc, out = git(repo, "branch", "-D", branch)
+    # `git branch -D` cannot name the commit it expects, update-ref can; but only the former refuses a
+    # checked-out branch and drops the branch's config, so do both here.
+    if branch in worktree_branches(repo):
+        res["branchError"] = "checked out in a worktree; kept"
+        return
+    rc, out = git(repo, "update-ref", "-d", "refs/heads/" + branch, sha, both=True)
     res["branchDeleted"] = rc == 0
     if rc != 0:
-        res["branchError"] = out.strip()
+        res["branchError"] = f"branch moved during the check; kept, run again ({out.strip()})"
+        return
+    git(repo, "config", "--remove-section", f"branch.{branch}")
 
 
 def repo_of(repo_arg: Optional[str]) -> Optional[str]:
@@ -1674,7 +1811,7 @@ def exclude_worktrees_dir(repo: str) -> bool:
 
 
 def new_worktree(repo_arg: Optional[str], branch: str, parent: Optional[str], base: Optional[str],
-                 display_name: Optional[str], use_orca: bool) -> dict:
+                 display_name: Optional[str], use_orca: bool, carry_base: bool = False) -> dict:
     res: dict = {"branch": branch, "created": False, "warnings": []}
     repo = main_repo(str(Path(repo_arg or os.getcwd()).expanduser()))
     if not repo:
@@ -1710,9 +1847,12 @@ def new_worktree(repo_arg: Optional[str], branch: str, parent: Optional[str], ba
     if os.path.lexists(folder):
         res["error"] = f"{folder} is occupied; choose another branch name (worktrees are never re-routed)"
         return res
-    if parent and not ref_exists(repo, "refs/heads/" + parent):
-        res["error"] = f"parent branch {parent} does not exist locally"
-        return res
+    parent = branch_name(parent) if parent else None
+    if parent:
+        bad = bad_parent(repo, branch, parent)
+        if bad:
+            res["error"] = bad
+            return res
     if existing:
         # An existing branch (a PR to look at, work to continue) is checked out as it is; its lineage
         # is recorded only when given. A branch only on origin becomes a local branch tracking it.
@@ -1722,13 +1862,41 @@ def new_worktree(repo_arg: Optional[str], branch: str, parent: Optional[str], ba
             return res
         rc, out = git(repo, "worktree", "add", str(folder), branch, timeout=SLOW, both=True)
     else:
-        ctx_default = tool_cfg(repo, "trunk") or default_branch(repo)
-        start = base or (parent if parent else ctx_default)
+        ctx_default = (tool_cfg(repo, "trunk") if repo_mode(repo)[0] == "trunk" else None) or default_branch(repo)
+        target = parent or ctx_default
+        start = base or (landing_copy(repo, target) if target else None)
         base_ref = full_ref(repo, start) if start else None
         if not base_ref:
             res["error"] = f"base {start or '(default branch unknown)'} is not a local or remote-tracking branch"
             return res
-        rc, out = git(repo, "worktree", "add", "--no-track", "-b", branch, str(folder), base_ref, timeout=SLOW, both=True)
+        base_name = branch_name(base_ref)
+        if not parent and not long_lived_branch(repo, base_name):
+            # Refused, not warned: callers cut the output, and a guess is wrong when the base only
+            # supplies code (a teammate's branch) and the work lands elsewhere.
+            res["error"] = (f"{base_name} is another task's branch, so say where {branch} lands; nothing was created. "
+                            f"Back into it: --parent {base_name} (then --base is not needed). "
+                            f"Into another branch: --parent <that branch>. "
+                            f"Straight into {ctx_default}: --parent {ctx_default}. "
+                            "A branch that only collects work for testing is not a Landing branch")
+            return res
+        if not target:
+            res["error"] = (f"the default branch is unknown here, so say where {branch} lands with --parent <branch>; "
+                            "nothing was created")
+            return res
+        # Check and create from one commit: the ref can move in between.
+        base_commit = rev(repo, base_ref)
+        extra = carried(repo, base_commit or base_ref, target) if base and not carry_base else 0
+        shown = base_ref.removeprefix("refs/heads/").removeprefix("refs/remotes/")
+        if extra is None or not base_commit:
+            res["error"] = f"could not compare {shown} with {target}, so nothing was created; try again"
+            return res
+        if extra:
+            goal = (landing_copy(repo, target) or target).removeprefix("refs/heads/").removeprefix("refs/remotes/")
+            res["error"] = (f"{shown} has {extra} commits that {goal} lacks, and landing {branch} would bring them "
+                            f"into {target}; nothing was created. Drop --base to start from {goal}, or wait until "
+                            f"{shown} has landed there. --carry-base accepts it, once the user agreed")
+            return res
+        rc, out = git(repo, "worktree", "add", "--no-track", "-b", branch, str(folder), base_commit, timeout=SLOW, both=True)
     if rc != 0:
         res["error"] = out.strip() or "git worktree add failed"
         return res
@@ -1736,11 +1904,13 @@ def new_worktree(repo_arg: Optional[str], branch: str, parent: Optional[str], ba
     res["existing"] = existing
     res["base"] = base_ref
     res["excluded"] = exclude_worktrees_dir(repo)
-    if base_ref:
-        cfg_set(repo, f"branch.{branch}.base", base_ref)
-    if parent:
-        cfg_set(repo, f"branch.{branch}.parent", parent)
-        res["parent"] = parent
+    if base_ref and not cfg_set(repo, f"branch.{branch}.base", base_ref):
+        res["warnings"].append(f"git config failed; record it with git config branch.{branch}.base {base_ref}")
+    if base_ref and not existing and not cfg_set(repo, f"branch.{branch}.basecommit", base_commit):
+        res["warnings"].append(f"git config failed; record it with git config branch.{branch}.basecommit {base_commit}")
+    if parent and not cfg_set(repo, f"branch.{branch}.parent", parent):
+        res["warnings"].append(f"git config failed; record it with set-parent {branch} {parent}")
+    res["parent"] = parent = cfg_get(repo, f"branch.{branch}.parent")
     if use_orca and orca_cli():
         if orca_json(["repo", "set", "--repo", "path:" + repo, "--external-worktree-visibility", "show"]) is None:
             res["warnings"].append("orca repo set --external-worktree-visibility show failed (repo not added to Orca?)")
@@ -1750,17 +1920,96 @@ def new_worktree(repo_arg: Optional[str], branch: str, parent: Optional[str], ba
         note = session_note(str(folder))
         if note:
             args += ["--comment", note]
-        if parent:
+        ppath = None
+        if parent and not long_lived_branch(repo, parent):
             ppath = worktree_branches(repo).get(parent)
             if ppath:
                 args += ["--parent-worktree", "path:" + ppath]
             else:
-                res["warnings"].append(f"parent {parent} has no worktree; Orca lineage not set")
-        if len(args) > 4 and orca_json(args) is None:
+                res["warnings"].append(f"parent {parent} has no worktree yet; sync nests the card once it has one")
+        wrote = len(args) <= 4 or orca_json(args) is not None
+        if not wrote:
             res["warnings"].append("orca worktree set failed; display name/parent/comment not mirrored")
+        if ppath and wrote:
+            remember_nesting(str(folder), branch, ppath)
         res["orca"] = True
     else:
         res["orca"] = False
+    return res
+
+
+def bad_parent(repo: str, branch: str, parent: str) -> Optional[str]:
+    """Why parent cannot be the Landing branch of branch; None when it can."""
+    if parent in PRE_DEFAULT and parent != default_branch(repo):
+        return f"{parent} only collects work for testing; name the branch {branch} lands in after that"
+    if not branch_refs(repo, parent):
+        return f"parent branch {parent} exists neither locally nor as origin/{parent} (fetch it first?)"
+    seen, at = {branch}, parent
+    while at:
+        if at in seen:
+            return f"{parent} cannot be the parent of {branch}: it lands in {branch} itself"
+        seen.add(at)
+        at = parent_of(repo, at)
+    return None
+
+
+def orca_card_parent(path: str) -> Tuple[bool, Optional[str]]:
+    """(known, parent path) of a card right now; not known when Orca does not answer."""
+    card = (orca_json(["worktree", "show", "--worktree", "path:" + path]) or {}).get("worktree")
+    return (True, orca_parent(card)) if isinstance(card, dict) else (False, None)
+
+
+def orca_nest(path: str, parent_path: Optional[str]) -> bool:
+    """Nest a card under another one, or put it at the top level."""
+    return orca_json(["worktree", "set", "--worktree", "path:" + path,
+                      *(["--parent-worktree", "path:" + parent_path] if parent_path else ["--no-parent"])]) is not None
+
+
+def set_parent(repo_arg: Optional[str], branch: str, parent: str, use_orca: bool) -> dict:
+    """Record the Landing branch in git config (the authority) and mirror it to the Orca card."""
+    repo = main_repo(str(Path(repo_arg or os.getcwd()).expanduser()))
+    parent = branch_name(parent)
+    res: dict = {"branch": branch, "parent": parent, "repo": repo, "warnings": []}
+    if not repo:
+        return {**res, "error": "not inside a git repository (pass --repo)"}
+    if not ref_exists(repo, "refs/heads/" + branch):
+        return {**res, "error": f"no local branch {branch}"}
+    if long_lived_branch(repo, branch):
+        return {**res, "error": f"{branch} is a long-lived branch; it does not land in another one"}
+    bad = bad_parent(repo, branch, parent)
+    if bad:
+        return {**res, "error": bad}
+    if not cfg_set(repo, f"branch.{branch}.parent", parent):
+        return {**res, "error": "git config failed"}
+    # What the branch took from its base when it was cut, wherever that base points now.
+    base = cfg_get(repo, f"branch.{branch}.base")
+    start = cfg_get(repo, f"branch.{branch}.basecommit") or created_at(repo, "refs/heads/" + branch)
+    if base and not start and branch_name(base) != parent:
+        res["warnings"].append(f"could not tell which commit of {branch_name(base)} it was cut from; check what it "
+                               f"carries that {parent} lacks before landing")
+    if start and base:
+        extra = carried(repo, start, parent)
+        if extra is None:
+            res["warnings"].append(f"could not check whether it carries commits that {parent} lacks")
+        elif extra:
+            res["warnings"].append(f"only the record changed: it was cut from {branch_name(base)} with {extra} commits "
+                                   f"that {parent} lacks, and landing brings them along")
+    paths = worktree_branches(repo)
+    if use_orca and orca_cli() and branch in paths:
+        direct = long_lived_branch(repo, parent)
+        want = None if direct else paths.get(parent)
+        known, before = orca_card_parent(paths[branch])
+        if not direct and not want:
+            res["warnings"].append(f"parent {parent} has no worktree yet; sync nests the card once it has one")
+        elif orca_nest(paths[branch], want):
+            res["orca"] = True
+        else:
+            res["warnings"].append("Orca card not updated; " + ("sync tries again" if known else
+                                                                "run set-parent again once Orca answers"))
+        if res.get("orca"):
+            remember_nesting(paths[branch], branch, want)
+        else:
+            remember_nesting(paths[branch], branch, before if known else UNKNOWN_NESTING)
     return res
 
 
@@ -1809,12 +2058,44 @@ def load_state() -> dict:
         return {}
 
 
-def save_state(data: dict) -> None:
+@contextlib.contextmanager
+def state_lock():
+    """One writer at a time: `new`, `set-parent` and a long sync may run in different sessions."""
     p = state_path()
     p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p.with_suffix(".lock"), "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def write_state(data: dict) -> None:
+    p = state_path()
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
     os.replace(tmp, p)
+
+
+def save_state(data: dict) -> None:
+    """Save everything except the nesting records, which only remember_nesting() writes: data was
+    loaded a while ago and may miss some."""
+    with state_lock():
+        kept = load_state().get("(parents)")
+        write_state({**{k: v for k, v in data.items() if k != "(parents)"}, **({"(parents)": kept} if kept else {})})
+
+
+UNKNOWN_NESTING = "?"  # matches no card, so sync leaves the card alone
+
+
+def remember_nesting(path: str, branch: str, parent_path: Optional[str]) -> None:
+    """Record the nesting a card has that is ours to replace: what we wrote, or what we saw when a
+    write failed. Anything else sync finds there was set by hand."""
+    entry = {"branch": branch, "parent": os.path.realpath(parent_path) if parent_path not in (None, UNKNOWN_NESTING) else parent_path}
+    with state_lock():
+        state = load_state()
+        records = state.setdefault("(parents)", {})
+        if records.get(os.path.realpath(path)) != entry:
+            records[os.path.realpath(path)] = entry
+            write_state(state)
 
 
 def desired_status(ctx: RepoCtx, land: dict, request: Optional[str]) -> Optional[str]:
@@ -1878,8 +2159,16 @@ def sync(repos: List[str], dry_run: bool, fetch: bool, overdue_days: int, archiv
         wts = [w for w in list_worktrees(repo) if not w.get("bare")]
         on_wt = {w["branch"]: w["path"] for w in wts if w.get("branch")}
         imported = import_orca_base(repo, [w for w in wts if not w.get("main")], orca, dry_run)
+        parents_in = import_orca_parent(repo, wts, orca, dry_run)
         names = [b for b in local_branches(repo) if not ctx.long_lived(b)]
         lands = {d["branch"]: d for d in land_many(ctx, names, on_wt)} if ctx.target else {}
+        if dry_run:  # it records nothing, so tell landing() what would be recorded
+            would: Dict[str, dict] = {}
+            for row in imported + parents_in:
+                would.setdefault(row["branch"], {}).update({k: row[k] for k in ("base", "parent") if k in row})
+            for b, kw in would.items():
+                if b in lands:
+                    lands[b] = landing(ctx, b, b in on_wt, **kw)
         linked = [w for w in wts if not w.get("main") and w.get("branch") and w["branch"] in lands]
         reqs = {}
         if ctx.mode == "branch" and linked:
@@ -1892,6 +2181,16 @@ def sync(repos: List[str], dry_run: bool, fetch: bool, overdue_days: int, archiv
                 row = sync_status(ctx, w["path"], w["branch"], want, orca, state, dry_run)
                 row["landing"] = land["state"]
                 statuses.append(row)
+        nested = [r for r in (sync_parent(repo, w["path"], w["branch"], on_wt, orca, state, dry_run) for w in linked) if r] \
+            if use_orca and orca_cli() else []
+        pending = {p["branch"] for p in parents_in}
+        no_parent = []
+        for w in linked:
+            b = w["branch"]
+            base = cfg_get(repo, f"branch.{b}.base")
+            if base and full_ref(repo, base) and not ctx.long_lived(branch_name(base)) and b not in pending \
+                    and not cfg_get(repo, f"branch.{b}.parent") and lands[b]["state"] != "in-default":
+                no_parent.append({"branch": b, "base": branch_name(base)})
         untitled = []
         for w in wts:
             card = orca.get(os.path.realpath(w["path"])) or {}
@@ -1910,7 +2209,8 @@ def sync(repos: List[str], dry_run: bool, fetch: bool, overdue_days: int, archiv
         out.append({"path": repo, "mode": ctx.mode, "fetch": info, "branches": len(lands),
                     "states": {s: sum(1 for d in lands.values() if d["state"] == s)
                                for s in sorted({d["state"] for d in lands.values()})},
-                    "status": statuses, "untitled": untitled, "baseImported": imported, "overdue": overdue, "offTrunk": off, "archives": archives})
+                    "status": statuses, "untitled": untitled, "baseImported": imported,
+                    "parentImported": parents_in, "nested": nested, "noParent": no_parent, "overdue": overdue, "offTrunk": off, "archives": archives})
     primaries = sync_primaries(orca, state, dry_run, now) if use_orca and orca_cli() else []
     if not dry_run and use_orca:
         save_state(state)
@@ -2418,8 +2718,12 @@ def build_parser() -> argparse.ArgumentParser:
     n = sub.add_parser("new", help="create <repo>/.worktrees/<branch>/ and record base/parent")
     n.add_argument("branch")
     n.add_argument("--repo", help="repository (default: the current folder's)")
-    n.add_argument("--parent", help="Integration branch this Sub-branch lands back in")
-    n.add_argument("--base", help="start point (default: --parent, else the trunk/default branch)")
+    n.add_argument("--parent", help="Landing branch: the one this branch is merged back into (default: the default "
+                                    "branch; required when --base is another task's branch)")
+    n.add_argument("--base", help="start point, only when it differs from --parent (default: the newer of the local "
+                                  "and origin copy of --parent, else the trunk/default branch)")
+    n.add_argument("--carry-base", action="store_true",
+                   help="accept a --base with commits the parent lacks; they land together with this branch")
     n.add_argument("--display-name", help="Orca card title: what the task does, not the branch name (required with Orca)")
     # SUPPRESS: an absent subcommand flag must not reset the global --no-orca.
     n.add_argument("--no-orca", action="store_true", default=argparse.SUPPRESS, help="skip Orca")
@@ -2427,6 +2731,10 @@ def build_parser() -> argparse.ArgumentParser:
     l.add_argument("branches", nargs="*", help="branches (default: all local non-mr/* branches)")
     l.add_argument("--repo", help="repository (default: the current folder's)")
     l.add_argument("--no-fetch", action="store_true", help="use the remote-tracking refs as they are")
+    t = sub.add_parser("set-parent", help="record which branch a branch lands in (git config and Orca)")
+    t.add_argument("branch")
+    t.add_argument("parent", help="Landing branch; the default branch when it lands there directly")
+    t.add_argument("--repo", help="repository (default: the current folder's)")
     y = sub.add_parser("ready", help="mark a trunk-mode branch done and waiting to land")
     y.add_argument("branch")
     y.add_argument("--unset", action="store_true", help="clear the mark")
@@ -2513,11 +2821,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     days = args.days if args.days is not None else int(cfg.get("days", DEFAULT_DAYS))
     use_orca = not args.no_orca and cfg.get("orca", True) is not False
     if args.command == "new":
-        res = new_worktree(args.repo, args.branch, args.parent, args.base, args.display_name, use_orca)
+        res = new_worktree(args.repo, args.branch, args.parent, args.base, args.display_name, use_orca, args.carry_base)
         origin = f"from {res['base']}" if res.get("base") else "existing branch, no base recorded"
         text = f"FAILED  {res['error']}" if res.get("error") else \
-            f"created  {res['path']}  ({args.branch}, {origin})" + "".join("\n  warning: " + w for w in res["warnings"])
+            f"created  {res['path']}  ({args.branch}, {origin}, " \
+            + (f"lands in {res['parent']}" if res.get("parent") else
+               "Landing branch not recorded" if res.get("existing") else "lands in the default branch") + ")" + "".join("\n  warning: " + w for w in res["warnings"])
         emit(args, res, text)
+        return 1 if res.get("error") else 0
+    if args.command == "set-parent":
+        res = set_parent(args.repo, args.branch, args.parent, use_orca)
+        emit(args, res, f"FAILED  {res['error']}" if res.get("error") else
+             f"{args.branch}: lands in {res['parent']}" + "".join("\n  warning: " + w for w in res["warnings"]))
         return 1 if res.get("error") else 0
     if args.command == "ready":
         res = set_ready(args.repo, args.branch, args.unset)
@@ -2566,6 +2881,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             for row in r["status"]:
                 if row["action"] not in ("unchanged", "left"):
                     lines.append(f"  orca {row['action']:<12} {row['branch']}  {row['from']} -> {row['to']}")
+            for row in r["parentImported"] + r["nested"]:
+                if row["action"] not in ("unchanged", "user-edited", "left"):
+                    lines.append(f"  parent {row['action']:<12} {row['branch']} -> {row['parent']}")
             for o in r["overdue"]:
                 lines.append(f"  in test {o['days']}d  {o['branch']}")
             a = r["archives"]
@@ -2585,11 +2903,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         for u in (u for r in res["repos"] for u in r["untitled"]):
             lines.append(f"  untitled card {u['title']!r}: give it a short task title with "
                          f"orca worktree set --worktree {shlex.quote('path:' + u['path'])} --display-name \"<title>\"")
+        for r in res["repos"]:
+            for n in r["noParent"]:
+                lines.append(f"  no parent {n['branch']} (started from {n['base']}): record where it lands with "
+                             f"set-parent {n['branch']} <branch> --repo {shlex.quote(r['path'])}")
         if res["dryRun"]:
             lines.append("dry run: nothing fetched, changed or deleted"
                          + ("; the --report file was still written" if args.report else ""))
         emit(args, res, "\n".join(lines))
-        rows = [row for r in res["repos"] for row in r["status"]] + res.get("primaries", [])
+        rows = [row for r in res["repos"] for row in r["status"] + r["nested"]] + res.get("primaries", [])
         rows += [row["label"] for row in res.get("primaries", []) if row.get("label")]
         return 0 if not any(row.get("error") for row in rows) else 1
     if args.command == "abandon":

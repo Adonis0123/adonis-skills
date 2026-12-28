@@ -6,8 +6,8 @@ Newest run first. Add a section per measured change; keep old sections for compa
 
 Case 23 only, after Side Sessions in Orca switched to `sideby orca open` (`--case '23-*'`, 3 runs per arm, `--ablation with-without`).
 
-| Case                                      | with (score / pass) | without (score / pass) | delta | Cost   |
-| ----------------------------------------- | ------------------- | ---------------------- | ----- | ------ |
+| Case                                     | with (score / pass) | without (score / pass) | delta | Cost   |
+| ---------------------------------------- | ------------------- | ---------------------- | ----- | ------ |
 | 23-unrelated-request-opens-a-side-session | 0.95 / 2 of 3       | 0.62 / 0 of 3          | +0.33 | $21.93 |
 
 Every with-skill run wrote `sideby orca open claude --name side-<slug> --title ... --brief ... --dry-run --json` and then the same line without `--dry-run`. The one failed with-skill run lost a05 (the `sideby orca open` assertion) on a 2-1 judge vote although its reply had the command; read it as judge noise, not a behavior gap. Without the skill, all runs failed a05 and a06. Spend: $13.68 for the with-skill arm and $8.25 without, judges included (each assertion gets 3 judge votes; one with-skill run paid $4.59 of its $4.93 to judges), far above the $1-3 guessed from the full-suite estimate; a single case is not 1/24 of a full run's cost.
