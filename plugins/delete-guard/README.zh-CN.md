@@ -33,8 +33,10 @@ agent 开着全权限时，一条 `rm -rf` 删错目录，文件就找不回了�
 - 传给 `bash -c` / `sh -c` / `zsh -c` / `eval` 的字符串同样检查。
 - 相对路径按命令可能所在的每个目录解析，包括 `cd X && …`、`env -C`、`sudo -D`。
 - 递归删除的目标都在临时目录里才放行。
-- 临时目录指 `/tmp`、`/private/tmp`、`/var/folders`、`/private/var/folders` 和 `$TMPDIR`。
-- 解析不出的目标算在临时目录外，比如变量、花括号展开、`xargs` 输入。
+- 临时目录指 `/tmp`、`/private/tmp`、`/var/folders`、`/private/var/folders` 和 `$TMPDIR`，以及同一条扁平线性命令里前面赋值为安全字面量临时路径（`dir=/tmp/bar`、单参数 `export dir=/tmp/bar` 或 `export dir`）或安全绝对路径 `mktemp`（`TMP=$(mktemp -d) && …`、`TMP=$(mktemp -d) || exit 1; …`）的变量。
+- 未带 `&&` 或 `|| exit 1` 的 `mktemp` 变量仅放行裸双引号 `rm -rf "$TMP"`（空串不删文件）和强制非空 `"${TMP:?}/sub"`，拒绝 `"$TMP/sub"`、`"$TMP/"`、`"$TMP"/*` 等可能拼成根路径的写法。
+- 遇到复杂控制流（`if`、循环、`case`、`{…}`、`(…)`、函数、管道、`&`、`!`、其他 `||`）或变更型内建命令（`eval`、`source`、`unset`、`read`、`local`、`declare`、`readonly`、`trap`、`let`、`printf -v`/`%n` 以及其他 `export` 写法）会立刻清空已跟踪变量（默认拦截）。
+- 无法解析的删除目标（未知变量、花括号展开、`xargs` 输入）会直接被拒；但不执行删除的无关命令（如 `find "$unknown" -print`）不会清空其他已跟踪变量。
 
 任何异常、缺字段或非 shell 工具都放行（exit 0、无输出）。只用标准库，不联网，不调用模型。
 
