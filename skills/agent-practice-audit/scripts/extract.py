@@ -86,6 +86,9 @@ DONE_WHEN = re.compile(
     r"|(?:改完|做完|修完|修好|写完|完成后)[^，。,;；!！?？\n]{0,12}[验测跑]", re.I)
 # A first prompt that points at a handoff brief written by the previous session (sideby: .../handoffs/<id>/...).
 HANDOFF = re.compile(r"(?:^|[\s/`'\"(])handoffs/[\w.-]+")
+# A first prompt written by an orchestrator, not typed: an Orca coordinator brief, worker preamble or automation run.
+DISPATCHED = re.compile(r"^(?:Please carry out this task from my Orca coordinator|You are working inside Orca\b"
+                        r"|\[Orca sent this automation run|Continue work from the prior Orca session)")
 SHAPE_CHARS, SHAPE_MIN = 48, 20  # first-prompt "shape": normalised first 48 chars; shorter prompts get none
 # Idle gap (minutes) for ctx-compact-before-break, read from practices.json; None leaves gaps unrecorded.
 IDLE_GAP_MINUTES = (load_rules().get("ctx-compact-before-break") or {}).get("gap_minutes")
@@ -1082,6 +1085,8 @@ def add_prompt(r: dict, s: str) -> None:
         if HANDOFF.search(s[:2000]):
             r["handoff"] = True  # continues another session from a written brief (sideby handoff)
         head = s.lstrip()
+        if DISPATCHED.match(head):
+            r["dispatched"] = True
         if (SELF_MARKER and head.startswith(SELF_MARKER)) or OWN_RUN.search(head[:400]):
             r["self_audit"] = True
         if re.match(r"^/(?:[\w.-]+:)?code-review(?:\s|$)", head):
@@ -1415,6 +1420,7 @@ def _codex_call_failed(p: dict) -> bool:
 def codex(path: str) -> dict:
     r = new_row("codex", path)
     subagent = False
+    own_meta = False
     fallback = []
     with open(path, "rb") as f:
         for raw in f:
@@ -1431,6 +1437,9 @@ def codex(path: str) -> dict:
             p = d.get("payload") if isinstance(d.get("payload"), dict) else {}
             stamp(r, d.get("timestamp"))
             if t == "session_meta":
+                if own_meta:
+                    continue  # a fork replays its parent's history, parent session_meta included; the first is its own
+                own_meta = True
                 r["entry"] = p.get("originator")
                 r["cwd"] = p.get("cwd")
                 subagent = p.get("thread_source") not in (None, "user")

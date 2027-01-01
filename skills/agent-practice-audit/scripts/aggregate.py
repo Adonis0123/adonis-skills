@@ -454,7 +454,8 @@ def aggregate(rows: list[dict], errors: int = 0, rules: dict | None = None) -> d
                                                        for r in head if r["host"] == h and r.get("efforts")), 6)
                             for h in sorted({r["host"] for r in head})},
     }
-    out["human_repeated"] = repeated(human, hp["repeat_min"]) if hp else None
+    typed = [r for r in human if not (r.get("handoff") or r.get("dispatched"))]  # briefs a program wrote are not typed
+    out["human_repeated"] = repeated(typed, hp["repeat_min"]) if hp else None
     out["parallel"] = parallel(human, wp["max_span_hours"], wp["min_overlap_minutes"]) if wp else None
     out["subagent"] = {"sessions": sum(1 for r in rows if r["kind"] == "subagent")}
     out["unknown"] = {"sessions": sum(1 for r in rows if r["kind"] == "unknown"),

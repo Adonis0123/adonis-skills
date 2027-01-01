@@ -405,6 +405,24 @@ class F_Applicability(TmpCase):
         s = AG.aggregate(head + own)["headless"]
         self.assertEqual((s["self_audit"], s["repeated"]), (3, {"shapes": 1, "sessions": 3}))
 
+    def test_human_repeated_skips_program_written_openings(self):
+        typed = [self.row(i, prompt=f"Look at this screenshot and find the bug, case {i}") for i in range(3)]
+        orca = [self.row(10 + i, prompt=f"Please carry out this task from my Orca coordinator by following the brief {i}")
+                for i in range(3)]
+        hand = [self.row(20 + i, prompt=f"This task was handed over by sideby. Read ~/s/handoffs/h{i}/1.md first")
+                for i in range(3)]
+        self.assertEqual(AG.aggregate(typed + orca + hand)["human_repeated"], {"shapes": 1, "sessions": 3})
+
+    def test_codex_fork_keeps_its_own_session_meta(self):
+        rows = [{"type": "session_meta", "timestamp": "2026-10-02T09:00:00Z",
+                 "payload": {"id": "child", "originator": "codex-tui", "thread_source": "subagent",
+                             "parent_thread_id": "parent"}},
+                {"type": "session_meta", "timestamp": "2026-10-02T08:00:00Z",
+                 "payload": {"id": "parent", "originator": "codex-tui", "thread_source": "user"}},
+                {"type": "event_msg", "payload": {"type": "user_message", "message": "go"}}]
+        r = EX.codex(write_jsonl(self.tmp / "fork.jsonl", rows))
+        self.assertEqual((r["kind"], r["sid"], r.get("parent")), ("subagent", "child", "parent"))
+
     def test_wide_and_complex_cohorts(self):
         reads = tuple(("Read", {"file_path": f"/w/app/f{i}.py"}) for i in range(30))
         edits = tuple(("Edit", {"file_path": f"/w/app/e{i}.py"}) for i in range(5))
